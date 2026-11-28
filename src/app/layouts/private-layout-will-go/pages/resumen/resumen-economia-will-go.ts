@@ -64,13 +64,13 @@ const COLORES_FONDOS = ['#F97316', '#3B82F6', '#22C55E', '#A855F7', '#EF4444', '
           <div class="mt-3 flex flex-wrap gap-2" role="tablist">
             <button type="button" role="tab" [attr.aria-selected]="!paisBr75" (click)="paisBr75 = ''"
                     class="px-4 py-2 rounded-xl text-sm font-semibold border-2 transition" [class]="!paisBr75 ? 'bg-slate-800 border-slate-800 text-white' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'">
-              {{ 'wg.br75.total' | translate }} · {{ todo.total != null ? todo.total + ' %' : '—' }}
+              {{ 'wg.br75.total' | translate }} · {{ todo.total != null ? todo.total + ' %' : '—' }}@if (todo.bloques_sin_calificar) { <span class="ml-1 text-xs opacity-80">({{ 'wg.br75.realCorto' | translate: { n: todo.total_real ?? '—' } }})</span> }
             </button>
             @for (p of todo.paises; track p.pais_id) {
               <button type="button" role="tab" [attr.aria-selected]="paisBr75 === p.pais_id" (click)="paisBr75 = p.pais_id"
                       class="px-4 py-2 rounded-xl text-sm font-semibold border-2 transition bg-white"
                       [style.border-color]="paisBr75 === p.pais_id ? (p.color || '#1f2937') : '#e5e7eb'" [style.background]="paisBr75 === p.pais_id ? (p.color || '#1f2937') : '#fff'" [style.color]="paisBr75 === p.pais_id ? '#fff' : (p.color || '#374151')">
-                {{ p.nombre }} · {{ p.total != null ? p.total + ' %' : '—' }}
+                {{ p.nombre }} · {{ p.total != null ? p.total + ' %' : '—' }}@if (p.bloques_sin_calificar) { <span class="ml-1 text-xs opacity-80">({{ 'wg.br75.realCorto' | translate: { n: p.total_real ?? '—' } }})</span> }
               </button>
             }
           </div>
@@ -86,7 +86,16 @@ const COLORES_FONDOS = ['#F97316', '#3B82F6', '#22C55E', '#A855F7', '#EF4444', '
                 <div class="h-3 rounded-full" [style.width.%]="br.total ?? 0" [class]="claseBarra(br.total, todo.meta)"></div>
                 <span class="absolute -top-1 h-5 w-0.5 bg-gray-800" [style.left.%]="todo.meta" aria-hidden="true"></span>
               </div>
-              <div class="mt-5 grid grid-cols-2 gap-3">
+              <!-- Penalización: real frente a penalizado -->
+              <div class="mt-4 rounded-xl border px-4 py-3" [class]="br.bloques_sin_calificar ? 'bg-red-50 border-red-200' : 'bg-emerald-50 border-emerald-200'">
+                @if (br.bloques_sin_calificar) {
+                  <p class="text-sm font-semibold text-red-800">{{ 'wg.br75.resumenPenalizacion' | translate: { b: br.bloques_sin_calificar, e: br.penalizados } }}</p>
+                  <p class="text-sm text-red-700 mt-0.5">{{ 'wg.br75.resumenReal' | translate: { r: br.total_real ?? '—', p: br.total ?? '—' } }}</p>
+                } @else {
+                  <p class="text-sm font-semibold text-emerald-800">{{ 'wg.br75.sinPenalizaciones' | translate }}</p>
+                }
+              </div>
+              <div class="mt-3 grid grid-cols-2 gap-3">
                 <div class="rounded-xl bg-gray-50 px-4 py-3"><p class="text-xs text-gray-500">{{ 'wg.br75.calificados' | translate }}</p><p class="text-xl font-bold text-gray-900">{{ br.calificados }} <span class="text-sm font-semibold text-gray-500">/ {{ br.estudiantes }}</span></p></div>
                 <div class="rounded-xl bg-emerald-50 px-4 py-3"><p class="text-xs text-emerald-700">{{ 'wg.br75.enMeta' | translate: { n: todo.meta } }}</p><p class="text-xl font-bold text-emerald-700">{{ br.en_meta }} <span class="text-sm font-semibold text-emerald-600">/ {{ br.calificados }}</span></p></div>
               </div>

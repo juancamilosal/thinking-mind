@@ -744,7 +744,10 @@
       "realAcudiente": "Actual, without penalty (what the parent sees): {{n}}%",
       "sinCalificacion": "No rating",
       "bloqueSinCalificar": "Present, and nobody rated them in this block.",
-      "consolidadoPenalizacion": "Includes the penalty: each block without a rating for a present student counts as 0."
+      "consolidadoPenalizacion": "Includes the penalty: each block without a rating for a present student counts as 0.",
+      "resumenPenalizacion": "Penalty: {{b}} blocks without a rating across {{e}} present students.",
+      "resumenReal": "Without the penalty it would be {{r}}%; with it, {{p}}%.",
+      "sinPenalizaciones": "No penalties: every present student was rated in each block."
     },
     "cuentas": {
       "titulo": "Accounts and cards",

@@ -316,7 +316,7 @@ export interface DocenteTv { nombre: string; apellido: string; repartido: number
 export interface PaisTv { id: string; nombre: string; codigo_moneda: string; color: string | null; tasa_actual: number; historial: { ventana: string; tasa: number }[]; estudiantes: number; ranking: RankingPaisTv[]; docentes?: DocenteTv[]; }
 export interface RankingFondoTv { nombre: string; apellido: string; pais_id: string; pais: string; codigo_moneda: string; color: string | null; invertido: number; en_pesos: number; }
 export interface FondoTv { id: string; nombre: string; logo: string | null; riesgo: string | null; activo: boolean; puntos: { ronda: string | null; valor: number }[]; ultimo_rendimiento: number | null; ranking: RankingFondoTv[]; }
-export interface Br75Consolidado { total: number | null; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; calificados: number; estudiantes: number; en_meta: number; meta: number; }
+export interface Br75Consolidado { total: number | null; total_real?: number | null; bloques_sin_calificar?: number; penalizados?: number; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; calificados: number; estudiantes: number; en_meta: number; meta: number; }
 export interface DatosPantallaTv { edicion: { id: string; nombre: string; estado: string }; tasa_inicial: number; intervalo_minutos: number; ahora: string; rondas: number; paises: PaisTv[]; fondos: FondoTv[]; br75?: Br75Consolidado & { paises: (Br75Consolidado & { pais_id: string; nombre: string; color: string | null })[] }; }
 
 export interface EdicionVigente {

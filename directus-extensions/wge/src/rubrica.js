@@ -112,9 +112,14 @@ export async function sinCalificarPorEstudiante(db, edicionId) {
  */
 export function br75Consolidado(filas, estudiantes) {
 	const calificados = filas.filter((f) => Number(f.n) > 0 || Number(f.sin_calificar) > 0).map((f) => br75De(f, f.sin_calificar));
+	const reales = filas.filter((f) => Number(f.n) > 0).map((f) => br75De(f));
 	const prom = (vals) => (vals.length ? Math.round(vals.reduce((t, v) => t + v, 0) / vals.length) : null);
 	return {
 		total: prom(calificados.map((b) => b.total)),
+		// Sin penalización (lo que verían los acudientes) y cuánto pesó la penalización
+		total_real: prom(reales.map((b) => b.total)),
+		bloques_sin_calificar: filas.reduce((t, f) => t + (Number(f.sin_calificar) || 0), 0),
+		penalizados: filas.filter((f) => Number(f.sin_calificar) > 0).length,
 		criterios: Object.fromEntries(CRITERIOS.map((c) => [c, prom(calificados.map((b) => b.criterios[c]))])),
 		calificados: calificados.length,
 		estudiantes: Number(estudiantes ?? 0),

@@ -744,7 +744,10 @@
       "realAcudiente": "Real, sin penalización (lo que ve el acudiente): {{n}} %",
       "sinCalificacion": "Sin calificación",
       "bloqueSinCalificar": "Estaba presente y nadie lo calificó en este bloque.",
-      "consolidadoPenalizacion": "Incluye la penalización: cada bloque sin calificar de un estudiante presente cuenta como 0."
+      "consolidadoPenalizacion": "Incluye la penalización: cada bloque sin calificar de un estudiante presente cuenta como 0.",
+      "resumenPenalizacion": "Penalización: {{b}} bloques sin calificar en {{e}} estudiantes presentes.",
+      "resumenReal": "Sin penalización sería {{r}} %; con penalización queda en {{p}} %.",
+      "sinPenalizaciones": "Sin penalizaciones: todos los estudiantes presentes fueron calificados en cada bloque."
     },
     "cuentas": {
       "titulo": "Cuentas y tarjetas",

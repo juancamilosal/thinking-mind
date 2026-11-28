@@ -744,7 +744,10 @@
       "realAcudiente": "Réel, sans pénalité (ce que voit le parent) : {{n}} %",
       "sinCalificacion": "Sans évaluation",
       "bloqueSinCalificar": "Présent, et personne ne l'a évalué pendant ce bloc.",
-      "consolidadoPenalizacion": "Inclut la pénalité : chaque bloc sans évaluation d'un élève présent compte 0."
+      "consolidadoPenalizacion": "Inclut la pénalité : chaque bloc sans évaluation d'un élève présent compte 0.",
+      "resumenPenalizacion": "Pénalité : {{b}} blocs sans évaluation pour {{e}} élèves présents.",
+      "resumenReal": "Sans pénalité ce serait {{r}} % ; avec pénalité, {{p}} %.",
+      "sinPenalizaciones": "Aucune pénalité : chaque élève présent a été évalué à chaque bloc."
     },
     "cuentas": {
       "titulo": "Comptes et cartes",
