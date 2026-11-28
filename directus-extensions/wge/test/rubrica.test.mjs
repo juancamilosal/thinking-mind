@@ -52,3 +52,15 @@ test('pantalla: rendimiento acumulado de cada empresa y los 10 primeros', () => 
 	assert.equal(top[0].total, 11);
 	assert.ok(top.every((x) => x.total > 0));
 });
+
+import { br75De } from '../src/rubrica.js';
+
+test('BR75: % de cada criterio y total frente a la meta del 75 %', () => {
+	const b = br75De({ n: 4, uso_lengua: 2.25, iniciativa: 1.5, nivel_reto: 3, colaboracion: 2.25 });
+	assert.deepEqual(b.criterios, { uso_lengua: 75, iniciativa: 50, nivel_reto: 100, colaboracion: 75 });
+	assert.equal(b.total, 75);
+	assert.equal(b.meta, 75);
+	assert.equal(b.evaluaciones, 4);
+	assert.equal(br75De({ n: 0 }).total, null);
+	assert.equal(br75De(null).evaluaciones, 0);
+});

@@ -720,6 +720,17 @@
       },
       "quedan": "Reste {{n}}"
     },
+    "br75": {
+      "ayuda": "BR75 : % de la grille de l'élève (objectif 75 %)",
+      "verDe": "Voir le BR75 de {{nombre}}",
+      "sinCalificaciones": "Cet élève n'a pas encore d'évaluations.",
+      "total": "Grille totale",
+      "meta": "Objectif {{n}} %",
+      "nCalificaciones": "{{n}} évaluations",
+      "historial": "Évaluations",
+      "porDocente": "Par {{nombre}}",
+      "detalle": "Langue {{l}} · Initiative {{i}} · Défi {{r}} · Collaboration {{c}}"
+    },
     "cuentas": {
       "titulo": "Comptes et cartes",
       "subtitulo": "Déposez et retirez de l'argent sur les comptes des élèves.",

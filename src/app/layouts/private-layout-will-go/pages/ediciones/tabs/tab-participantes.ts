@@ -1,14 +1,15 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { formatearNumero } from '../../../numero-miles.directive';
-import { Edicion, Grupo, Pais, Participante, WillGoService, LOGO_WILL_GO_KIDS, esGrupoKids } from '../../../../../core/services/will-go.service';
+import { Edicion, Grupo, Pais, Participante, WillGoService, LOGO_WILL_GO_KIDS, esGrupoKids, RubricaEstudiante } from '../../../../../core/services/will-go.service';
 import { ConfirmacionService } from '../../../../../core/services/confirmacion.service';
 
 @Component({
   selector: 'app-tab-participantes',
   standalone: true,
-  imports: [FormsModule, TranslatePipe],
+  imports: [FormsModule, TranslatePipe, DatePipe],
   template: `
     <!-- Acciones -->
     <div class="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
@@ -159,13 +160,13 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
           <p class="text-sm text-gray-500 mt-1">{{ edicion.colegio_nombre ? ('wg.pestanas.participantes.sinInscritosAyudaColegio' | translate: { colegio: edicion.colegio_nombre }) : ('wg.pestanas.participantes.sinInscritosAyuda' | translate) }}</p>
         </div>
       } @else {
-        <div class="hidden xl:grid grid-cols-[2.5rem_1fr_11rem_11rem_5.5rem_5rem_5.5rem] gap-3 px-4 py-2 text-xs font-semibold text-gray-500 bg-gray-50 border-b border-gray-100">
+        <div class="hidden xl:grid grid-cols-[2.5rem_1fr_11rem_11rem_5.5rem_4.5rem_5rem_5.5rem] gap-3 px-4 py-2 text-xs font-semibold text-gray-500 bg-gray-50 border-b border-gray-100">
           <label class="flex items-center"><input type="checkbox" [checked]="todosSeleccionados" (change)="seleccionarTodos($any($event.target).checked)" [attr.aria-label]="'wg.pestanas.participantes.seleccionarTodos' | translate"></label>
-          <span>{{ 'wg.pestanas.participantes.estudiante' | translate }}</span><span>{{ 'wg.pestanas.comun.pais' | translate }}</span><span>{{ 'wg.pestanas.participantes.grupoWillGo' | translate }}</span><span class="text-right">{{ 'wg.pestanas.participantes.saldo' | translate }}</span><span class="text-center">{{ 'wg.pestanas.participantes.presente' | translate }}</span><span></span>
+          <span>{{ 'wg.pestanas.participantes.estudiante' | translate }}</span><span>{{ 'wg.pestanas.comun.pais' | translate }}</span><span>{{ 'wg.pestanas.participantes.grupoWillGo' | translate }}</span><span class="text-right">{{ 'wg.pestanas.participantes.saldo' | translate }}</span><span class="text-center" [title]="'wg.br75.ayuda' | translate">BR75</span><span class="text-center">{{ 'wg.pestanas.participantes.presente' | translate }}</span><span></span>
         </div>
         <ul class="divide-y divide-gray-100">
           @for (p of filtrados; track p.id) {
-            <li class="px-4 py-4 xl:py-3 xl:grid xl:grid-cols-[2.5rem_1fr_11rem_11rem_5.5rem_5rem_5.5rem] xl:gap-x-3 xl:items-center" [class.bg-gray-50]="p.retirado">
+            <li class="px-4 py-4 xl:py-3 xl:grid xl:grid-cols-[2.5rem_1fr_11rem_11rem_5.5rem_4.5rem_5rem_5.5rem] xl:gap-x-3 xl:items-center" [class.bg-gray-50]="p.retirado">
               <!-- Celular: nombre y código arriba, país a lo ancho, y abajo saldo, presente y retirar -->
               <div class="xl:hidden space-y-3">
                 <div class="flex items-start gap-3">
@@ -175,6 +176,9 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
                     <p class="text-xs text-gray-500">
                       @if (p.grado) { {{ 'wg.pestanas.participantes.grado' | translate: { n: curso(p.grado) } }} }
                     </p>
+                    @if (!esDeKids(p)) {
+                      <button type="button" (click)="verBr75(p)" class="mt-1 px-2 py-0.5 rounded-full text-xs font-bold ring-1" [class]="claseBr75(p.br75?.total)">BR75 · {{ p.br75?.total != null ? p.br75!.total + ' %' : '—' }}</button>
+                    }
                     @if (p.retirado) {
                       <p class="text-xs text-red-700">{{ 'wg.pestanas.participantes.retiradoMotivo' | translate: { motivo: p.motivo_retiro } }}</p>
                     } @else if (p.pidio_reembolso) {
@@ -239,6 +243,11 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
                   @if (grupoKids) { <option [ngValue]="grupoKids.id">{{ grupoKids.nombre }}</option> }
                 </select>
               <span class="col-start-2 xl:col-start-auto xl:text-right text-sm font-semibold text-gray-800">@if (esDeKids(p)) { <span class="text-gray-400">—</span> } @else { {{ miles(p.saldo) }} <span class="text-xs font-normal text-gray-500">{{ monedaDe(p.pais_id) }}</span> }</span>
+              <div class="text-center">
+                @if (!esDeKids(p)) {
+                <button type="button" (click)="verBr75(p)" class="min-w-[3.5rem] px-2 py-1 rounded-full text-xs font-bold ring-1" [class]="claseBr75(p.br75?.total)" [attr.aria-label]="'wg.br75.verDe' | translate: { nombre: p.nombre }">{{ p.br75?.total != null ? p.br75!.total + ' %' : '—' }}</button>
+                }
+              </div>
               <label class="col-start-2 xl:col-start-auto flex xl:justify-center items-center gap-2 text-sm text-gray-600">
                 <input type="checkbox" [checked]="p.presente" [disabled]="!!p.retirado" (change)="marcarPresente(p, $any($event.target).checked)">
                 <span class="xl:hidden">{{ 'wg.pestanas.participantes.presente' | translate }}</span>
@@ -257,6 +266,68 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
         @if (!filtrados.length) { <p class="p-6 text-center text-sm text-gray-500">{{ 'wg.pestanas.participantes.nadieCoincide' | translate }}</p> }
       }
     </div>
+
+    <!-- BR75: la rúbrica del estudiante -->
+    @if (br75De) {
+      <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-4" (click)="br75De = null">
+        <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="titulo-br75">
+          <div class="px-6 pt-5 pb-4 border-b border-gray-100 flex items-start gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-bold uppercase tracking-widest text-orange-600">BR75</p>
+              <h2 id="titulo-br75" class="text-lg font-bold text-gray-800 truncate">{{ br75De.nombre }} {{ br75De.apellido }}</h2>
+              <p class="text-sm text-gray-500">{{ br75De.grado ? ('wg.pestanas.participantes.grado' | translate: { n: curso(br75De.grado) }) : '' }}{{ br75De.grupo_id ? ' · ' + nombreGrupo(br75De.grupo_id) : '' }}</p>
+            </div>
+            <button type="button" (click)="br75De = null" class="ml-auto p-1 text-gray-400 hover:text-gray-600" [attr.aria-label]="'wg.pestanas.comun.cerrar' | translate">✕</button>
+          </div>
+          <div class="flex-1 overflow-y-auto px-6 py-5">
+            @if (cargandoBr75) {
+              <p class="py-8 text-center text-gray-500">{{ 'wg.pestanas.participantes.cargando' | translate }}</p>
+            } @else if (errorBr75) {
+              <p class="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{{ errorBr75 }}</p>
+            }
+            @if (!cargandoBr75 && rubricaBr75; as r) {
+              @if (r.br75.total == null) {
+                <p class="py-8 text-center text-gray-500">{{ 'wg.br75.sinCalificaciones' | translate }}</p>
+              } @else {
+                <!-- Total frente a la meta -->
+                <div class="flex items-end justify-between gap-3">
+                  <div><p class="text-sm text-gray-500">{{ 'wg.br75.total' | translate }}</p><p class="text-4xl font-extrabold" [class]="r.br75.total >= r.br75.meta ? 'text-emerald-600' : r.br75.total >= 50 ? 'text-amber-600' : 'text-red-600'">{{ r.br75.total }} %</p></div>
+                  <div class="text-right text-sm text-gray-500">{{ 'wg.br75.meta' | translate: { n: r.br75.meta } }}<br>{{ 'wg.br75.nCalificaciones' | translate: { n: r.br75.evaluaciones } }}</div>
+                </div>
+                <div class="relative mt-3 h-3 rounded-full bg-gray-100">
+                  <div class="h-3 rounded-full" [style.width.%]="r.br75.total" [class]="r.br75.total >= r.br75.meta ? 'bg-emerald-500' : r.br75.total >= 50 ? 'bg-amber-400' : 'bg-red-500'"></div>
+                  <span class="absolute -top-1 h-5 w-0.5 bg-gray-800" [style.left.%]="r.br75.meta" aria-hidden="true"></span>
+                </div>
+                <!-- Cada criterio -->
+                <ul class="mt-5 space-y-3">
+                  @for (c of criteriosBr75; track c) {
+                    <li>
+                      <div class="flex items-center justify-between text-sm"><span class="font-semibold text-gray-700">{{ ('wg.operacion.rubrica.criterios.' + c + '.titulo') | translate }}</span>
+                        <b [class]="(r.br75.criterios[c] ?? 0) >= r.br75.meta ? 'text-emerald-600' : (r.br75.criterios[c] ?? 0) >= 50 ? 'text-amber-600' : 'text-red-600'">{{ r.br75.criterios[c] }} %</b></div>
+                      <div class="relative mt-1.5 h-2 rounded-full bg-gray-100">
+                        <div class="h-2 rounded-full" [style.width.%]="r.br75.criterios[c]" [class]="(r.br75.criterios[c] ?? 0) >= r.br75.meta ? 'bg-emerald-500' : (r.br75.criterios[c] ?? 0) >= 50 ? 'bg-amber-400' : 'bg-red-500'"></div>
+                        <span class="absolute -top-0.5 h-3 w-0.5 bg-gray-700" [style.left.%]="r.br75.meta" aria-hidden="true"></span>
+                      </div>
+                    </li>
+                  }
+                </ul>
+                <!-- Calificaciones -->
+                <h3 class="mt-6 text-sm font-bold text-gray-800">{{ 'wg.br75.historial' | translate }}</h3>
+                <ul class="mt-2 divide-y divide-gray-100 border border-gray-100 rounded-2xl">
+                  @for (h of r.calificaciones; track h.id) {
+                    <li class="px-4 py-3 text-sm">
+                      <div class="flex items-center justify-between gap-3"><span class="font-semibold text-gray-800">{{ h.puntaje }} / 12</span><span class="text-xs text-gray-500">{{ h.date_created | date: 'd MMM, h:mm a' }}</span></div>
+                      <p class="text-xs text-gray-500 mt-0.5">{{ 'wg.br75.porDocente' | translate: { nombre: ((h.docente_nombre || '') + ' ' + (h.docente_apellido || '')).trim() || '—' } }} · {{ 'wg.br75.detalle' | translate: { l: h.uso_lengua, i: h.iniciativa, r: h.nivel_reto, c: h.colaboracion } }}</p>
+                      @if (h.evidencia) { <p class="text-xs text-gray-600 mt-1 italic">“{{ h.evidencia }}”</p> }
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
 
     @if (retiro) {
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="retiro = null">
@@ -366,6 +437,26 @@ export class TabParticipantes implements OnInit {
     const m = /^(\d{1,2})\s+(\d{2})$/.exec(g);
     return m ? `${m[1]}${m[2]}` : g;
   }
+  // ---- BR75 (rúbrica del estudiante) ----
+  readonly criteriosBr75 = ['uso_lengua', 'iniciativa', 'nivel_reto', 'colaboracion'] as const;
+  br75De: Participante | null = null;
+  rubricaBr75: RubricaEstudiante | null = null;
+  cargandoBr75 = false;
+  errorBr75 = '';
+  /** Verde: en la meta (75 % o más); ámbar: de 50 a 74 %; rojo: menos de 50 %; gris: sin calificaciones. */
+  claseBr75(v: number | null | undefined): string {
+    if (v == null) return 'bg-gray-50 text-gray-400 ring-gray-200';
+    return v >= 75 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : v >= 50 ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-red-50 text-red-700 ring-red-200';
+  }
+  verBr75(p: Participante): void {
+    this.br75De = p; this.rubricaBr75 = null; this.errorBr75 = ''; this.cargandoBr75 = true;
+    this.willGo.rubricaEstudiante(p.id).subscribe({
+      next: (r) => { this.rubricaBr75 = r; this.cargandoBr75 = false; },
+      error: (e) => { this.errorBr75 = WillGoService.mensajeDeError(e); this.cargandoBr75 = false; },
+    });
+  }
+  nombreGrupo(id: string | null | undefined): string { return this.gruposWillGo.find((g) => g.id === id)?.nombre ?? ''; }
+
   readonly logoKids = LOGO_WILL_GO_KIDS;
   esKids(nombre: string | null | undefined): boolean { return esGrupoKids(nombre); }
 

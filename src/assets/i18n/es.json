@@ -720,6 +720,17 @@
       },
       "quedan": "Quedan {{n}}"
     },
+    "br75": {
+      "ayuda": "BR75: % de la rúbrica del estudiante (meta 75 %)",
+      "verDe": "Ver el BR75 de {{nombre}}",
+      "sinCalificaciones": "Este estudiante todavía no tiene calificaciones en la rúbrica.",
+      "total": "Rúbrica total",
+      "meta": "Meta {{n}} %",
+      "nCalificaciones": "{{n}} calificaciones",
+      "historial": "Calificaciones",
+      "porDocente": "Por {{nombre}}",
+      "detalle": "Lengua {{l}} · Iniciativa {{i}} · Reto {{r}} · Colaboración {{c}}"
+    },
     "cuentas": {
       "titulo": "Cuentas y tarjetas",
       "subtitulo": "Consigna y retira dinero de las cuentas de los estudiantes.",
