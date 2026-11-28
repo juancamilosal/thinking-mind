@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { DatosPantallaTv, EdicionVigente, FondoTv, PaisTv, WillGoService } from '../../../../core/services/will-go.service';
+import { Br75Consolidado, DatosPantallaTv, EdicionVigente, FondoTv, PaisTv, WillGoService } from '../../../../core/services/will-go.service';
 import { IdiomaWillGoService } from '../../../../core/services/idioma-will-go.service';
 import { formatearNumero } from '../../numero-miles.directive';
 import { SelectorEdicionComponent } from '../../selector-edicion.component';
@@ -55,6 +55,56 @@ const COLORES_FONDOS = ['#F97316', '#3B82F6', '#22C55E', '#A855F7', '#EF4444', '
             </div>
           }
         </div>
+
+        <!-- BR75: consolidado de la rúbrica de los estudiantes -->
+        @if (datos.br75; as todo) {
+          <h2 class="mt-8 text-lg font-bold text-gray-800">{{ 'wg.br75.consolidado' | translate }}</h2>
+          <p class="text-sm text-gray-500">{{ 'wg.br75.consolidadoAyuda' | translate: { n: todo.meta } }}</p>
+          <!-- Total o un país -->
+          <div class="mt-3 flex flex-wrap gap-2" role="tablist">
+            <button type="button" role="tab" [attr.aria-selected]="!paisBr75" (click)="paisBr75 = ''"
+                    class="px-4 py-2 rounded-xl text-sm font-semibold border-2 transition" [class]="!paisBr75 ? 'bg-slate-800 border-slate-800 text-white' : 'bg-white border-gray-200 text-gray-700 hover:border-gray-300'">
+              {{ 'wg.br75.total' | translate }} · {{ todo.total != null ? todo.total + ' %' : '—' }}
+            </button>
+            @for (p of todo.paises; track p.pais_id) {
+              <button type="button" role="tab" [attr.aria-selected]="paisBr75 === p.pais_id" (click)="paisBr75 = p.pais_id"
+                      class="px-4 py-2 rounded-xl text-sm font-semibold border-2 transition bg-white"
+                      [style.border-color]="paisBr75 === p.pais_id ? (p.color || '#1f2937') : '#e5e7eb'" [style.background]="paisBr75 === p.pais_id ? (p.color || '#1f2937') : '#fff'" [style.color]="paisBr75 === p.pais_id ? '#fff' : (p.color || '#374151')">
+                {{ p.nombre }} · {{ p.total != null ? p.total + ' %' : '—' }}
+              </button>
+            }
+          </div>
+          @if (vistaBr75(todo); as br) {
+          <div class="mt-3 grid gap-4 lg:grid-cols-[1.1fr_1.4fr]">
+            <section class="bg-white rounded-2xl border-2 p-5" [style.border-color]="br.color || '#e5e7eb'">
+              <div class="flex items-end justify-between gap-3">
+                <div><p class="text-sm text-gray-500">{{ br.nombre || ('wg.br75.totalEstudiantes' | translate) }}</p>
+                  <p class="text-5xl font-extrabold" [class]="claseNum(br.total, todo.meta)">{{ br.total != null ? br.total + ' %' : '—' }}</p></div>
+                <div class="text-right text-sm text-gray-500">{{ 'wg.br75.meta' | translate: { n: todo.meta } }}</div>
+              </div>
+              <div class="relative mt-3 h-3 rounded-full bg-gray-100">
+                <div class="h-3 rounded-full" [style.width.%]="br.total ?? 0" [class]="claseBarra(br.total, todo.meta)"></div>
+                <span class="absolute -top-1 h-5 w-0.5 bg-gray-800" [style.left.%]="todo.meta" aria-hidden="true"></span>
+              </div>
+              <div class="mt-5 grid grid-cols-2 gap-3">
+                <div class="rounded-xl bg-gray-50 px-4 py-3"><p class="text-xs text-gray-500">{{ 'wg.br75.calificados' | translate }}</p><p class="text-xl font-bold text-gray-900">{{ br.calificados }} <span class="text-sm font-semibold text-gray-500">/ {{ br.estudiantes }}</span></p></div>
+                <div class="rounded-xl bg-emerald-50 px-4 py-3"><p class="text-xs text-emerald-700">{{ 'wg.br75.enMeta' | translate: { n: todo.meta } }}</p><p class="text-xl font-bold text-emerald-700">{{ br.en_meta }} <span class="text-sm font-semibold text-emerald-600">/ {{ br.calificados }}</span></p></div>
+              </div>
+            </section>
+            <section class="bg-white rounded-2xl border border-gray-200 p-5">
+              <p class="text-sm font-semibold text-gray-600">{{ 'wg.br75.porCriterio' | translate }}{{ br.nombre ? ' · ' + br.nombre : '' }}</p>
+              <ul class="mt-3 space-y-4">
+                @for (c of criterios; track c) {
+                  <li>
+                    <div class="flex items-center justify-between text-sm"><span class="font-semibold text-gray-700">{{ ('wg.operacion.rubrica.criterios.' + c + '.titulo') | translate }}</span><b [class]="claseNum(br.criterios[c], todo.meta)">{{ br.criterios[c] != null ? br.criterios[c] + ' %' : '—' }}</b></div>
+                    <div class="relative mt-1.5 h-2.5 rounded-full bg-gray-100"><div class="h-2.5 rounded-full" [style.width.%]="br.criterios[c] ?? 0" [class]="claseBarra(br.criterios[c], todo.meta)"></div><span class="absolute -top-0.5 h-3.5 w-0.5 bg-gray-700" [style.left.%]="todo.meta" aria-hidden="true"></span></div>
+                  </li>
+                }
+              </ul>
+            </section>
+          </div>
+          }
+        }
 
         <!-- Cada país -->
         @for (p of datos.paises; track p.id) {
@@ -215,6 +265,16 @@ export class ResumenEconomiaWillGo implements OnInit, OnDestroy {
       error: (e) => { this.error = WillGoService.mensajeDeError(e); this.cargando = false; },
     });
   }
+
+  readonly criterios = ['uso_lengua', 'iniciativa', 'nivel_reto', 'colaboracion'] as const;
+  /** Pestaña del BR75: '' = total de la edición; si no, el id del país. */
+  paisBr75 = '';
+  vistaBr75(todo: NonNullable<DatosPantallaTv['br75']>): Br75Consolidado & { nombre?: string; color?: string | null } {
+    return (this.paisBr75 && todo.paises.find((p) => p.pais_id === this.paisBr75)) || todo;
+  }
+  /** Verde: en la meta; ámbar: de 50 % a la meta; rojo: menos de 50 %. */
+  claseNum(v: number | null | undefined, meta: number): string { return v == null ? 'text-gray-400' : v >= meta ? 'text-emerald-600' : v >= 50 ? 'text-amber-600' : 'text-red-600'; }
+  claseBarra(v: number | null | undefined, meta: number): string { return v == null ? 'bg-gray-200' : v >= meta ? 'bg-emerald-500' : v >= 50 ? 'bg-amber-400' : 'bg-red-500'; }
 
   billete(p: PaisTv): string | null {
     const n = p.nombre.trim().toLowerCase();

@@ -729,7 +729,14 @@
       "nCalificaciones": "{{n}} évaluations",
       "historial": "Évaluations",
       "porDocente": "Par {{nombre}}",
-      "detalle": "Langue {{l}} · Initiative {{i}} · Défi {{r}} · Collaboration {{c}}"
+      "detalle": "Langue {{l}} · Initiative {{i}} · Défi {{r}} · Collaboration {{c}}",
+      "consolidado": "BR75 · Grille des élèves",
+      "consolidadoAyuda": "La moyenne de la grille de tous les élèves évalués (chacun compte autant). Objectif : {{n}} %.",
+      "totalEstudiantes": "Tous les élèves",
+      "calificados": "Élèves évalués",
+      "enMeta": "À l'objectif ({{n}} % ou plus)",
+      "porCriterio": "Par critère",
+      "resumenPais": "{{c}} sur {{n}} évalués · {{m}} à l'objectif"
     },
     "cuentas": {
       "titulo": "Comptes et cartes",

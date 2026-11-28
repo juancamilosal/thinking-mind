@@ -64,3 +64,18 @@ test('BR75: % de cada criterio y total frente a la meta del 75 %', () => {
 	assert.equal(br75De({ n: 0 }).total, null);
 	assert.equal(br75De(null).evaluaciones, 0);
 });
+
+import { br75Consolidado } from '../src/rubrica.js';
+
+test('BR75 consolidado: cada estudiante pesa lo mismo, cuántos están en la meta y cobertura', () => {
+	const c = br75Consolidado([
+		{ n: 10, uso_lengua: 3, iniciativa: 3, nivel_reto: 3, colaboracion: 3 }, // 100 %
+		{ n: 1, uso_lengua: 1.5, iniciativa: 1.5, nivel_reto: 1.5, colaboracion: 1.5 }, // 50 %
+	], 5);
+	assert.equal(c.total, 75);
+	assert.equal(c.criterios.uso_lengua, 75);
+	assert.equal(c.calificados, 2);
+	assert.equal(c.estudiantes, 5);
+	assert.equal(c.en_meta, 1);
+	assert.equal(br75Consolidado([], 3).total, null);
+});

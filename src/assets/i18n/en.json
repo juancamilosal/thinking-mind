@@ -729,7 +729,14 @@
       "nCalificaciones": "{{n}} ratings",
       "historial": "Ratings",
       "porDocente": "By {{nombre}}",
-      "detalle": "Language {{l}} · Initiative {{i}} · Challenge {{r}} · Collaboration {{c}}"
+      "detalle": "Language {{l}} · Initiative {{i}} · Challenge {{r}} · Collaboration {{c}}",
+      "consolidado": "BR75 · Students' rubric",
+      "consolidadoAyuda": "The average rubric of all rated students (each weighs the same). Goal: {{n}}%.",
+      "totalEstudiantes": "All students",
+      "calificados": "Rated students",
+      "enMeta": "At the goal ({{n}}% or more)",
+      "porCriterio": "By criterion",
+      "resumenPais": "{{c}} of {{n}} rated · {{m}} at the goal"
     },
     "cuentas": {
       "titulo": "Accounts and cards",
