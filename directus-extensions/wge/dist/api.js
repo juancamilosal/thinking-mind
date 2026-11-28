@@ -607,6 +607,69 @@ const TRADUCCIONES = [
 	['La ronda debe durar $1 minutos', 'The round must last $1 minutes', 'La manche doit durer $1 minutes'],
 	['Ya hay una ronda abierta; ciérrala antes de abrir otra', 'A round is already open; close it before opening another', "Une manche est déjà ouverte ; clôturez-la avant d'en ouvrir une autre"],
 	['Fuera del horario de la economía (o le quedan menos de 5 minutos)', 'Outside the economy schedule (or less than 5 minutes remain)', "En dehors de l'horaire de l'économie (ou il reste moins de 5 minutes)"],
+	// Títulos de movimientos (portal de familias y arqueo del banco)
+	["Entrada", "Money in", "Entrée"],
+	["Salida", "Money out", "Sortie"],
+	["Consignación en su cuenta", "Deposit to their account", "Dépôt sur son compte"],
+	["Consignó en su cuenta", "Deposited to their account", "A déposé sur son compte"],
+	["Retiro de su cuenta", "Withdrawal from their account", "Retrait de son compte"],
+	["Retiró de su cuenta", "Withdrew from their account", "A retiré de son compte"],
+	["Pagó con tarjeta en GO•STORE", "Paid by card at GO•STORE", "A payé par carte à GO•STORE"],
+	["Transferencia de su docente", "Transfer from their teacher", "Virement de son enseignant"],
+	["Transferencia de $1", "Transfer from $1", "Virement de $1"],
+	["Recibió de su docente", "Received from their teacher", "Reçu de son enseignant"],
+	["Recibió de $1", "Received from $1", "Reçu de $1"],
+	["Retiró su inversión de una empresa", "Withdrew their investment from a company", "A retiré son investissement d'une entreprise"],
+	["Retiró su inversión de $1", "Withdrew their investment from $1", "A retiré son investissement de $1"],
+	["Invirtió en una empresa", "Invested in a company", "A investi dans une entreprise"],
+	["Invirtió en $1", "Invested in $1", "A investi dans $1"],
+	["Dinero de bienvenida", "Welcome money", "Argent de bienvenue"],
+	["Compra en GO•STORE", "Purchase at GO•STORE", "Achat à GO•STORE"],
+	["Su cuenta volvió al banco", "Their account went back to the bank", "Son compte est retourné à la banque"],
+	["Devolvió su dinero al banco", "Returned their money to the bank", "A rendu son argent à la banque"],
+	["Recibido de la caja GO•STORE", "Received from the GO•STORE till", "Reçu de la caisse GO•STORE"],
+	["Transferencia a un docente", "Transfer to a teacher", "Virement à un enseignant"],
+	["Transferencia a $1", "Transfer to $1", "Virement à $1"],
+	["Entregado a un docente", "Handed to a teacher", "Remis à un enseignant"],
+	["Entregado a $1", "Handed to $1", "Remis à $1"],
+	["Pago con tarjeta en GO•STORE", "Card payment at GO•STORE", "Paiement par carte à GO•STORE"],
+	["Pago con tarjeta en GO•STORE · $1", "Card payment at GO•STORE · $1", "Paiement par carte à GO•STORE · $1"],
+	["Inversión de $1 en $2", "Investment by $1 in $2", "Investissement de $1 dans $2"],
+	["Inversión de $1", "Investment by $1", "Investissement de $1"],
+	["Retiro de $1 ($2)", "Withdrawal by $1 ($2)", "Retrait de $1 ($2)"],
+	["Retiro de $1", "Withdrawal by $1", "Retrait de $1"],
+	["Bienvenida a un estudiante", "Welcome money for a student", "Bienvenue d'un élève"],
+	["Bienvenida a $1", "Welcome money for $1", "Bienvenue de $1"],
+	["Devolución de un estudiante (retirado)", "Return from a student (withdrawn)", "Restitution d'un élève (retiré)"],
+	["Devolución de $1 (retirado)", "Return from $1 (withdrawn)", "Restitution de $1 (retiré)"],
+	["Reverso: el dinero volvió", "Reversal: the money came back", "Annulation : l'argent est revenu"],
+	["Reverso: dinero devuelto", "Reversal: money returned", "Annulation : argent rendu"],
+	["Reverso del dinero agregado al banco", "Reversal of money added to the bank", "Annulation de l'argent ajouté à la banque"],
+	["Saldo virtual cargado al banco", "Virtual balance loaded to the bank", "Solde virtuel chargé à la banque"],
+	["Dinero agregado al banco", "Money added to the bank", "Argent ajouté à la banque"],
+	["Dinero asignado al banco", "Money assigned to the bank", "Argent attribué à la banque"],
+	["Ajuste del dinero del banco", "Bank money adjustment", "Ajustement de l'argent de la banque"],
+	// Textos de las empresas de W-Funds que trae el sistema por defecto
+	["Sembramos bosques y producimos energía con el sol y el viento.", "We plant forests and produce energy from the sun and the wind.", "Nous plantons des forêts et produisons de l’énergie avec le soleil et le vent."],
+	["Todo el mundo necesita energía limpia", "Everyone needs clean energy", "Tout le monde a besoin d’énergie propre"],
+	["Crece despacio, pero seguro", "It grows slowly, but surely", "Elle grandit lentement, mais sûrement"],
+	["Cuidas el planeta mientras ganas", "You care for the planet while you earn", "Tu prends soin de la planète en gagnant"],
+	["Limpiamos los océanos y reciclamos el plástico que sacamos del mar.", "We clean the oceans and recycle the plastic we take out of the sea.", "Nous nettoyons les océans et recyclons le plastique retiré de la mer."],
+	["Cada vez más empresas pagan por reciclar", "More and more companies pay to recycle", "De plus en plus d’entreprises paient pour recycler"],
+	["Es la inversión más tranquila", "It is the calmest investment", "C’est l’investissement le plus tranquille"],
+	["Ayudas a salvar a los animales del mar", "You help save sea animals", "Tu aides à sauver les animaux marins"],
+	["Diseñamos juguetes y robots para aprender construyendo.", "We design toys and robots to learn by building.", "Nous concevons des jouets et des robots pour apprendre en construisant."],
+	["Niños de todo el mundo quieren nuestros productos", "Children all over the world want our products", "Les enfants du monde entier veulent nos produits"],
+	["Inventamos algo nuevo cada temporada", "We invent something new every season", "Nous inventons quelque chose de nouveau chaque saison"],
+	["Puede ganar más que un fondo tranquilo", "It can earn more than a calm fund", "Elle peut gagner plus qu’un fonds tranquille"],
+	["Producimos música, películas y arte de nuevos talentos.", "We produce music, films and art by new talents.", "Nous produisons de la musique, des films et de l’art de nouveaux talents."],
+	["Un solo éxito puede hacernos ganar mucho", "A single hit can make us earn a lot", "Un seul succès peut nous faire gagner beaucoup"],
+	["Trabajamos con artistas de todos los países", "We work with artists from every country", "Nous travaillons avec des artistes de tous les pays"],
+	["El público siempre busca algo nuevo", "Audiences are always looking for something new", "Le public cherche toujours quelque chose de nouveau"],
+	["Creamos inteligencia artificial que ayuda a las personas a resolver problemas e inventar el futuro.", "We create artificial intelligence that helps people solve problems and invent the future.", "Nous créons une intelligence artificielle qui aide les gens à résoudre des problèmes et à inventer l’avenir."],
+	["La inteligencia artificial está en todas partes", "Artificial intelligence is everywhere", "L’intelligence artificielle est partout"],
+	["Si nuestro invento funciona, es el fondo que más gana", "If our invention works, it is the fund that earns the most", "Si notre invention fonctionne, c’est le fonds qui gagne le plus"],
+	["Ojo: si el invento falla, puedes perder dinero", "Careful: if the invention fails, you can lose money", "Attention : si l’invention échoue, tu peux perdre de l’argent"],
 ];
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -640,6 +703,13 @@ function traducirMensaje(mensaje, idioma) {
 		if (m) return patron[idioma].replace(/\$(\d)/g, (_, n) => m[Number(n)] ?? '');
 	}
 	return mensaje;
+}
+
+/** Textos de una empresa de W-Funds en el idioma pedido (los que trae el sistema; los escritos a mano quedan tal cual). */
+function traducirFondo(f, idioma) {
+	if (!f || (idioma !== 'en' && idioma !== 'fr')) return f;
+	const lineas = (v) => (v == null ? v : String(v).split('\n').map((l) => traducirMensaje(l.trim(), idioma)).join('\n'));
+	return { ...f, a_que_se_dedica: lineas(f.a_que_se_dedica), por_que_invertir: lineas(f.por_que_invertir) };
 }
 
 // Funcionarios de WILL-GO ECONOMY: quién soy, cambio de clave y perfiles que crea el Administrativo.
@@ -1324,6 +1394,12 @@ function rutasAdmin(router, { ruta, db, services, getSchema, env, logger }) {
 		}
 		if (['colegio_id', 'curso_id', 'edicion_programa'].some((k) => k in fila)) {
 			await validarOferta({ colegio_id: e.colegio_id, curso_id: e.curso_id, edicion_programa: e.edicion_programa, ...fila }, e.id);
+		}
+		if (fila.parametros_fx) {
+			// La pausa no se edita desde aquí: se conserva tal como está
+			const { pausada, pausada_desde, ...resto } = JSON.parse(fila.parametros_fx);
+			const actual = parametrosDe(e);
+			fila.parametros_fx = JSON.stringify({ ...resto, ...(actual.pausada ? { pausada: true, pausada_desde: actual.pausada_desde ?? null } : {}) });
 		}
 		if (fila.responsable_caja) {
 			const esCajero = await tieneRol(db, fila.responsable_caja, ROLES.CAJERO);
@@ -2423,6 +2499,7 @@ function rutasArqueo(router, { ruta, db }) {
 			Object.assign(p, Object.fromEntries(Object.entries(await virtualDelBanco(db, edicion.id, p.id)).map(([k, v]) => [`virtual_${k}`, v])));
 			p.inventario = await inventarioBanco(db, edicion.id, p.id);
 			Object.assign(p, await movimientosBanco(db, edicion.id, p.id));
+			for (const m of p.movimientos ?? []) m.titulo = traducirMensaje(m.titulo, idiomaDe(req));
 		}
 		const historial = await db('wge_arqueos as a').leftJoin('directus_users as u', 'u.id', 'a.user_created')
 			.where('a.edicion_id', edicion.id).orderBy('a.date_created', 'desc').limit(50)
@@ -2696,8 +2773,8 @@ function rutasWfunds(router, { ruta, db }) {
 		const rondas = (await db('wge_rondas').where('edicion_id', edicion.id).orderBy('apertura', 'desc')
 			.select('id', 'nombre', 'estado', 'apertura', 'cierre', 'resultados', 'duracion_minutos', 'cierre_programado')).map((r) => ({ ...r, resultados: leerJson(r.resultados) ?? [] }));
 		const abierta = rondas.find((r) => r.estado === 'abierta') ?? null;
-		const fondos = await db('wge_fondos').where('edicion_id', edicion.id).orderBy('orden')
-			.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir', 'activo');
+		const fondos = (await db('wge_fondos').where('edicion_id', edicion.id).orderBy('orden')
+			.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir', 'activo')).map((f) => traducirFondo(f, idiomaDe(req)));
 
 		const consulta = db('wge_paises').where('edicion_id', edicion.id).orderBy('orden').select('id', 'nombre', 'codigo_moneda', 'color');
 		if (rol !== ROLES.ADMIN && rol !== ROLES.ADMIN_WG) consulta.where('responsable_banco', req.accountability.user);
@@ -3982,6 +4059,7 @@ function rutasAcudientes(router, { db, services, getSchema, logger, env }) {
 				db.raw('coalesce(b.saldo, 0)::int as saldo'), db.raw('coalesce(c.saldo, 0)::int as cuenta'));
 		for (const h of hijos) {
 			Object.assign(h, h.pais_id ? await movimientosEstudiante(db, h.id, h.pais_id) : { movimientos: [], total_entro: 0, total_salio: 0 });
+			for (const m of h.movimientos) m.titulo = traducirMensaje(m.titulo, idiomaDe(req));
 			delete h.pais_id;
 			h.rubrica = resumenCalificaciones(await db('wge_evaluaciones').where('participante_id', h.id).select(...CRITERIOS, 'date_created'));
 			h.inversiones = (await db('wge_inversiones as i').join('wge_fondos as f', 'f.id', 'i.fondo_id').join('wge_rondas as r', 'r.id', 'i.ronda_id')
@@ -3995,8 +4073,8 @@ function rutasAcudientes(router, { db, services, getSchema, logger, env }) {
 			const ronda = await db('wge_rondas').where({ edicion_id: edicionId, estado: 'abierta' })
 				.first('id', 'nombre', 'apertura', 'cierre_programado', 'duracion_minutos');
 			const votos = ronda ? await db('wge_votos').where({ acudiente_id: acudienteId, ronda_id: ronda.id }).orderBy('date_created').pluck('fondo_id') : [];
-			const fondos = await db('wge_fondos').where({ edicion_id: edicionId, activo: true }).orderBy('orden')
-				.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir');
+			const fondos = (await db('wge_fondos').where({ edicion_id: edicionId, activo: true }).orderBy('orden')
+				.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir')).map((f) => traducirFondo(f, idiomaDe(req)));
 			const cerradas = (await db('wge_rondas').where({ edicion_id: edicionId, estado: 'liquidada' }).orderBy('apertura')
 				.select('id', 'nombre', 'resultados')).map((r) => ({ ...r, resultados: (deJson(r.resultados) ?? []).map((x) => ({ fondo_id: x.fondo_id, rendimiento: x.rendimiento })) }));
 			const { proxima } = ronda ? { proxima: null } : await estadoRondas(db, edicionId);

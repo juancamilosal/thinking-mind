@@ -3,6 +3,7 @@
 // su valor sube o baja con el rendimiento de la empresa (interés compuesto, redondeado hacia arriba) hasta que
 // el estudiante pide retirarla; entonces recibe lo que vale en ese momento.
 import { WgeError, ROLES, exigirRol, exigirEquipo, exigirResponsableBanco, limitar, aleatorioConSemilla, finDeFranja, proximoInicio, billeteraBloqueada, moverSaldo, exigirEconomiaActiva, economiaPausada } from './lib.js';
+import { idiomaDe, traducirFondo } from './mensajes.js';
 import { DENOMINACIONES, inventarioBanco, totalDelConteo } from './arqueo.js';
 
 /**
@@ -240,8 +241,8 @@ export function rutasWfunds(router, { ruta, db }) {
 		const rondas = (await db('wge_rondas').where('edicion_id', edicion.id).orderBy('apertura', 'desc')
 			.select('id', 'nombre', 'estado', 'apertura', 'cierre', 'resultados', 'duracion_minutos', 'cierre_programado')).map((r) => ({ ...r, resultados: leerJson(r.resultados) ?? [] }));
 		const abierta = rondas.find((r) => r.estado === 'abierta') ?? null;
-		const fondos = await db('wge_fondos').where('edicion_id', edicion.id).orderBy('orden')
-			.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir', 'activo');
+		const fondos = (await db('wge_fondos').where('edicion_id', edicion.id).orderBy('orden')
+			.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir', 'activo')).map((f) => traducirFondo(f, idiomaDe(req)));
 
 		const consulta = db('wge_paises').where('edicion_id', edicion.id).orderBy('orden').select('id', 'nombre', 'codigo_moneda', 'color');
 		if (rol !== ROLES.ADMIN && rol !== ROLES.ADMIN_WG) consulta.where('responsable_banco', req.accountability.user);

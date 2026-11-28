@@ -7,7 +7,7 @@ import { movimientosEstudiante } from './arqueo.js';
 import { estadoRondas } from './wfunds.js';
 import { CRITERIOS, resumenCalificaciones } from './rubrica.js';
 import { datosTipoCambio } from './tipocambio.js';
-import { idiomaDe, traducirMensaje } from './mensajes.js';
+import { idiomaDe, traducirMensaje, traducirFondo } from './mensajes.js';
 
 const MINUTOS_CODIGO = 10;
 const MAX_INTENTOS = 5;
@@ -192,6 +192,7 @@ export function rutasAcudientes(router, { db, services, getSchema, logger, env }
 				db.raw('coalesce(b.saldo, 0)::int as saldo'), db.raw('coalesce(c.saldo, 0)::int as cuenta'));
 		for (const h of hijos) {
 			Object.assign(h, h.pais_id ? await movimientosEstudiante(db, h.id, h.pais_id) : { movimientos: [], total_entro: 0, total_salio: 0 });
+			for (const m of h.movimientos) m.titulo = traducirMensaje(m.titulo, idiomaDe(req));
 			delete h.pais_id;
 			h.rubrica = resumenCalificaciones(await db('wge_evaluaciones').where('participante_id', h.id).select(...CRITERIOS, 'date_created'));
 			h.inversiones = (await db('wge_inversiones as i').join('wge_fondos as f', 'f.id', 'i.fondo_id').join('wge_rondas as r', 'r.id', 'i.ronda_id')
@@ -205,8 +206,8 @@ export function rutasAcudientes(router, { db, services, getSchema, logger, env }
 			const ronda = await db('wge_rondas').where({ edicion_id: edicionId, estado: 'abierta' })
 				.first('id', 'nombre', 'apertura', 'cierre_programado', 'duracion_minutos');
 			const votos = ronda ? await db('wge_votos').where({ acudiente_id: acudienteId, ronda_id: ronda.id }).orderBy('date_created').pluck('fondo_id') : [];
-			const fondos = await db('wge_fondos').where({ edicion_id: edicionId, activo: true }).orderBy('orden')
-				.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir');
+			const fondos = (await db('wge_fondos').where({ edicion_id: edicionId, activo: true }).orderBy('orden')
+				.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir')).map((f) => traducirFondo(f, idiomaDe(req)));
 			const cerradas = (await db('wge_rondas').where({ edicion_id: edicionId, estado: 'liquidada' }).orderBy('apertura')
 				.select('id', 'nombre', 'resultados')).map((r) => ({ ...r, resultados: (deJson(r.resultados) ?? []).map((x) => ({ fondo_id: x.fondo_id, rendimiento: x.rendimiento })) }));
 			const { proxima } = ronda ? { proxima: null } : await estadoRondas(db, edicionId);
