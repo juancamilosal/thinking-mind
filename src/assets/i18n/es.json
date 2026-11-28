@@ -538,7 +538,20 @@
         "avisoCerrada": "Edición cerrada.",
         "avisoRondaCerrada": "Se cerró la ronda abierta.",
         "avisoInversion": "{{n}} inversión volvió al saldo de los estudiantes.",
-        "avisoInversiones": "{{n}} inversiones volvieron al saldo de los estudiantes."
+        "avisoInversiones": "{{n}} inversiones volvieron al saldo de los estudiantes.",
+        "pausar": "Pausar economía",
+        "reanudar": "Reanudar economía",
+        "enPausa": "Economía en pausa desde {{hora}}",
+        "pausaTitulo": "¿Pausar la economía?",
+        "pausaTexto": "Mientras esté en pausa:",
+        "pausa1": "Nadie puede mover dinero: ni el banco, ni los docentes, ni la tienda.",
+        "pausa2": "La tasa de cambio no se recalcula y no cuentan bloques para el BR75.",
+        "pausa3": "La ronda de W-Funds se congela y al reanudar recupera el tiempo.",
+        "pausa4": "Los docentes no pueden calificar la rúbrica.",
+        "pausando": "Pausando…",
+        "reanudando": "Reanudando…",
+        "avisoPausada": "La economía quedó en pausa.",
+        "avisoReanudada": "La economía se reanudó."
       },
       "gen": {
         "colegio": "Colegio",
@@ -1746,7 +1759,14 @@
           "caja": "Caja GO•STORE",
           "cuenta": "Cuenta de {{nombre}}",
           "estudiante": "{{nombre}} (efectivo)"
-        }
+        },
+        "reversar": "Reversar",
+        "reversada": "Reversada",
+        "reversarTitulo": "¿Reversar este movimiento?",
+        "reversarTexto": "Los {{monto}} {{moneda}} vuelven a {{origen}}. Esto no se puede deshacer.",
+        "reversarTextoBanco": "Se quitan {{monto}} {{moneda}} del banco ({{pais}}).",
+        "reversando": "Reversando…",
+        "avisoReversado": "Movimiento reversado."
       }
     },
     "proyectar": {

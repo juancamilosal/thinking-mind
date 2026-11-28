@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { totalDelConteo, montoOConteo, virtualDelBanco } from './arqueo.js';
 import { retirarInversion } from './wfunds.js';
 import { br75De, CRITERIOS, sinCalificarPorEstudiante } from './rubrica.js';
-import { WgeError, ROLES, exigirRol, exigirTexto, traerInscritos, darBienvenida, billeteraBloqueada, moverSaldo, sqlCorresponde, sqlCursosDelPrograma, tieneRol, rolesDe, llavesDe, asegurarGrupoKids, esGrupoKids } from './lib.js';
+import { WgeError, ROLES, exigirRol, exigirTexto, traerInscritos, darBienvenida, billeteraBloqueada, moverSaldo, sqlCorresponde, sqlCursosDelPrograma, tieneRol, rolesDe, llavesDe, asegurarGrupoKids, esGrupoKids, parametrosDe } from './lib.js';
 
 const CAMPOS_JSON = ['horario', 'parametros_fx'];
 /** Cada cuántos minutos puede recalcularse el tipo de cambio (dividen la hora exacta, así los cálculos caen en horas redondas). */
@@ -275,6 +275,12 @@ export function rutasAdmin(router, { ruta, db, services, getSchema, env, logger 
 		if (['colegio_id', 'curso_id', 'edicion_programa'].some((k) => k in fila)) {
 			await validarOferta({ colegio_id: e.colegio_id, curso_id: e.curso_id, edicion_programa: e.edicion_programa, ...fila }, e.id);
 		}
+		if (fila.parametros_fx) {
+			// La pausa no se edita desde aquí: se conserva tal como está
+			const { pausada, pausada_desde, ...resto } = JSON.parse(fila.parametros_fx);
+			const actual = parametrosDe(e);
+			fila.parametros_fx = JSON.stringify({ ...resto, ...(actual.pausada ? { pausada: true, pausada_desde: actual.pausada_desde ?? null } : {}) });
+		}
 		if (fila.responsable_caja) {
 			const esCajero = await tieneRol(db, fila.responsable_caja, ROLES.CAJERO);
 			if (!esCajero) throw new WgeError(400, 'VALOR_INVALIDO', 'El encargado de la caja debe ser un colaborador con rol Cajero');
@@ -450,6 +456,101 @@ export function rutasAdmin(router, { ruta, db, services, getSchema, env, logger 
 			await trx('wge_grupos').where('id', g.id).delete();
 		});
 		return { borrado: true };
+	}));
+
+	/**
+	 * POST /wge/admin/ediciones/:id/pausa { pausada }: pausa o reanuda la economía. En pausa no se recalcula la tasa
+	 * (ni hay bloques para la penalización del BR75), la ronda de W-Funds se congela y no se mueve dinero ni se califica.
+	 * Al reanudar, la ronda abierta recupera el tiempo que estuvo en pausa.
+	 */
+	router.post('/admin/ediciones/:id/pausa', ruta(async (req, rol) => {
+		soloAdmin(rol);
+		const pausar = req.body?.pausada === true;
+		return db.transaction(async (trx) => {
+			const e = await trx('wge_ediciones').where('id', req.params.id).forUpdate().first();
+			if (!e) throw new WgeError(404, 'NO_EXISTE', 'La edición no existe');
+			if (e.estado !== 'abierta') throw new WgeError(409, 'EDICION_CERRADA', 'La edición no está abierta');
+			const p = parametrosDe(e);
+			if (pausar === (p.pausada === true)) return { pausada: pausar, pausada_desde: p.pausada_desde ?? null };
+			const ahora = new Date();
+			if (!pausar && p.pausada_desde) {
+				const ms = ahora.getTime() - new Date(p.pausada_desde).getTime();
+				const abiertas = await trx('wge_rondas').where({ edicion_id: e.id, estado: 'abierta' }).whereNotNull('cierre_programado').select('id', 'cierre_programado');
+				for (const r of abiertas) await trx('wge_rondas').where('id', r.id).update({ cierre_programado: new Date(new Date(r.cierre_programado).getTime() + ms) });
+			}
+			const nuevos = { ...p, pausada: pausar, pausada_desde: pausar ? ahora.toISOString() : null };
+			await trx('wge_ediciones').where('id', e.id).update({ parametros_fx: JSON.stringify(nuevos) });
+			return { pausada: pausar, pausada_desde: nuevos.pausada_desde };
+		});
+	}));
+
+	/** Bloquea las billeteras en orden fijo (evita bloqueos cruzados) y las devuelve por id. */
+	const bloquear = async (trx, ids) => {
+		const filas = await trx('wge_billeteras').whereIn('id', [...new Set(ids)].sort()).orderBy('id').forUpdate().select('*');
+		return new Map(filas.map((b) => [b.id, b]));
+	};
+	const nombreDueno = async (trx, b) => {
+		if (b.participante_id) { const e = await trx('wge_participantes as p').join('estudiantes as e', 'e.id', 'p.estudiante_id').where('p.id', b.participante_id).first('e.nombre', 'e.apellido'); return `${e?.nombre ?? ''} ${e?.apellido ?? ''}`.trim(); }
+		if (b.docente_id) { const u = await trx('directus_users').where('id', b.docente_id).first('first_name', 'last_name'); return `${u?.first_name ?? ''} ${u?.last_name ?? ''}`.trim(); }
+		return 'El banco';
+	};
+
+	/**
+	 * POST /wge/admin/reversar { referencia_tipo, referencia_id }  (solo el administrativo)
+	 * - transferencia: banco → docente o docente → estudiante (en billetes o entre cuentas). El dinero vuelve al origen
+	 *   y la transferencia queda «reversada» (sus billetes vuelven al inventario de quien los entregó).
+	 * - provision_adicional / carga_virtual (referencia_id = el movimiento): el dinero que el administrativo agregó al banco.
+	 * Quien recibió el dinero debe tenerlo todavía: si ya lo gastó, no se puede reversar.
+	 */
+	router.post('/admin/reversar', ruta(async (req, rol) => {
+		soloAdmin(rol);
+		const actor = req.accountability.user;
+		const tipo = String(req.body?.referencia_tipo ?? '');
+		const id = exigirTexto(req.body?.referencia_id, 'referencia_id');
+		return db.transaction(async (trx) => {
+			if (tipo === 'transferencia') {
+				const t = await trx('wge_transferencias').where('id', id).forUpdate().first();
+				if (!t) throw new WgeError(404, 'NO_EXISTE', 'El movimiento no existe');
+				if (t.estado !== 'aplicada') throw new WgeError(409, 'YA_REVERSADO', 'Este movimiento ya fue reversado');
+				const w = await bloquear(trx, [t.billetera_origen_id, t.billetera_destino_id]);
+				const origen = w.get(t.billetera_origen_id), destino = w.get(t.billetera_destino_id);
+				const deBanco = ['banco', 'banco_virtual'].includes(origen.tipo_dueno);
+				const deDocente = (origen.tipo_dueno === 'docente' || origen.tipo_dueno === 'cuenta') && !!origen.docente_id;
+				const aDocente = !!destino.docente_id && ['docente', 'cuenta'].includes(destino.tipo_dueno);
+				const aEstudiante = !!destino.participante_id && ['estudiante', 'cuenta'].includes(destino.tipo_dueno);
+				if (!((deBanco && aDocente) || (deDocente && aEstudiante))) throw new WgeError(409, 'NO_REVERSIBLE', 'Este movimiento no se puede reversar desde aquí');
+				const monto = Number(t.monto);
+				if (Number(destino.saldo) < monto) {
+					throw new WgeError(409, 'YA_LO_USO', `${await nombreDueno(trx, destino)} ya usó parte de ese dinero: solo tiene ${Number(destino.saldo)}`);
+				}
+				await moverSaldo(trx, destino, { tipo: 'reverso', monto: -monto, actor, referenciaTipo: 'reverso', referenciaId: t.id });
+				await moverSaldo(trx, origen, { tipo: 'reverso', monto, actor, referenciaTipo: 'reverso', referenciaId: t.id });
+				await trx('wge_transferencias').where('id', t.id).update({ estado: 'reversada' });
+				return { reversado: true, monto };
+			}
+			if (tipo === 'provision_adicional' || tipo === 'carga_virtual') {
+				const m = await trx('wge_movimientos').where('id', id).first();
+				if (!m || m.referencia_tipo !== tipo || Number(m.monto) <= 0) throw new WgeError(404, 'NO_EXISTE', 'El movimiento no existe');
+				if (await trx('wge_movimientos').where({ referencia_tipo: 'reverso_movimiento', referencia_id: m.id }).first('id')) {
+					throw new WgeError(409, 'YA_REVERSADO', 'Este movimiento ya fue reversado');
+				}
+				const b = (await bloquear(trx, [m.billetera_id])).get(m.billetera_id);
+				const monto = Number(m.monto);
+				if (Number(b.saldo) < monto) throw new WgeError(409, 'YA_LO_USO', `El banco ya entregó parte de ese dinero: solo tiene ${Number(b.saldo)}`);
+				if (tipo === 'provision_adicional') {
+					const pais = await trx('wge_paises').where('id', b.pais_id).forUpdate().first();
+					const detalle = typeof pais.provision_billetes === 'string' ? JSON.parse(pais.provision_billetes) : pais.provision_billetes;
+					if (detalle && Object.keys(detalle).length) throw new WgeError(409, 'NO_REVERSIBLE', 'El banco de este país lleva el detalle de billetes: corrige la provisión en Economía');
+					await moverSaldo(trx, b, { tipo: 'reverso', monto: -monto, actor, referenciaTipo: 'reverso_movimiento', referenciaId: m.id });
+					await trx('wge_paises').where('id', pais.id).update({ provision_inicial: Number(pais.provision_inicial ?? 0) - monto });
+				} else {
+					// Carga negativa: lo cargado al banco virtual baja también
+					await moverSaldo(trx, b, { tipo: 'carga_virtual', monto: -monto, actor, referenciaTipo: 'reverso_movimiento', referenciaId: m.id });
+				}
+				return { reversado: true, monto };
+			}
+			throw new WgeError(400, 'VALOR_INVALIDO', 'Este movimiento no se puede reversar');
+		});
 	}));
 
 	/** Los productos con ventas no se borran: se desactivan, para no perder el historial. */
@@ -696,6 +797,23 @@ export function rutasAdmin(router, { ruta, db, services, getSchema, env, logger 
 				db.raw("trim(coalesce(es.nombre, '') || ' ' || coalesce(es.apellido, '')) as estudiante"),
 				db.raw("trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')) as actor"));
 		const operaciones = agruparOperaciones(filas);
+		// Qué se puede reversar (solo el administrativo) y qué ya se reversó
+		const idsT = operaciones.filter((o) => o.referencia_tipo === 'transferencia').map((o) => o.referencia_id);
+		const estadoT = new Map(idsT.length ? (await db('wge_transferencias').whereIn('id', idsT).select('id', 'estado')).map((t) => [t.id, t.estado]) : []);
+		const idsM = operaciones.filter((o) => ['provision_adicional', 'carga_virtual'].includes(o.referencia_tipo)).map((o) => o.id);
+		const reversadosM = new Set(idsM.length ? await db('wge_movimientos').where('referencia_tipo', 'reverso_movimiento').whereIn('referencia_id', idsM).pluck('referencia_id') : []);
+		for (const o of operaciones) {
+			if (o.referencia_tipo === 'transferencia') {
+				const banco = ['banco', 'banco_virtual'].includes(o.origen?.tipo);
+				const docente = ['docente', 'cuenta'].includes(o.origen?.tipo) && o.origen?.es_docente;
+				o.reversada = estadoT.get(o.referencia_id) === 'reversada';
+				o.reversible = !o.reversada && !!o.destino && (banco || docente);
+			} else if (['provision_adicional', 'carga_virtual'].includes(o.referencia_tipo)) {
+				o.reversada = reversadosM.has(o.id);
+				o.reversible = !o.reversada;
+				o.referencia_id = o.id;
+			}
+		}
 		const totales = {};
 		for (const o of operaciones) {
 			const k = `${o.pais_id}:${o.medio}`;
@@ -838,7 +956,7 @@ export function agruparOperaciones(filas) {
 		if (!grupos.has(k)) grupos.set(k, []);
 		grupos.get(k).push(f);
 	}
-	const lado = (f) => f && { tipo: f.tipo_dueno, nombre: f.tipo_dueno === 'docente' ? f.docente : ['estudiante', 'cuenta'].includes(f.tipo_dueno) ? f.estudiante : '' };
+	const lado = (f) => f && { tipo: f.tipo_dueno, es_docente: !!f.docente, nombre: f.tipo_dueno === 'docente' ? f.docente : ['estudiante', 'cuenta'].includes(f.tipo_dueno) ? (f.estudiante || f.docente) : '' };
 	const operaciones = [];
 	for (const g of grupos.values()) {
 		const salen = g.filter((f) => Number(f.monto) < 0);
@@ -858,6 +976,7 @@ export function agruparOperaciones(filas) {
 			pais_id: f.pais_id, pais: f.pais, moneda: f.moneda,
 			origen: lado(s), destino: lado(d),
 			colaborador_id: f.user_created, colaborador: f.actor || '',
+			referencia_tipo: f.referencia_tipo ?? null, referencia_id: f.referencia_id ?? null,
 		};
 	}).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
 }

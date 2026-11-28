@@ -374,3 +374,16 @@ export async function asegurarGrupoKids(db, edicionId) {
 	await db('wge_grupos').insert({ id, edicion_id: edicionId, pais_id: null, nombre: GRUPO_KIDS, color: COLOR_KIDS, orden: 0, date_created: new Date() });
 	return id;
 }
+
+/** Parámetros de la economía de una edición (JSON). La pausa se guarda ahí: { pausada, pausada_desde }. */
+export function parametrosDe(edicion) {
+	const v = edicion?.parametros_fx;
+	if (!v) return {};
+	if (typeof v === 'string') { try { return JSON.parse(v) ?? {}; } catch { return {}; } }
+	return v;
+}
+export function economiaPausada(edicion) { return parametrosDe(edicion).pausada === true; }
+/** Con la economía en pausa no se mueve dinero ni se califica. */
+export function exigirEconomiaActiva(edicion) {
+	if (economiaPausada(edicion)) throw new WgeError(409, 'ECONOMIA_PAUSADA', 'La economía está en pausa');
+}

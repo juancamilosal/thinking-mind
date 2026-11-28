@@ -66,7 +66,7 @@ type Medio = '' | 'efectivo' | 'virtual';
             } @else {
               <ul class="space-y-2">
                 @for (o of visibles; track o.id) {
-                  <li class="rounded-2xl border border-gray-200 px-4 py-3">
+                  <li class="rounded-2xl border px-4 py-3" [class]="o.reversada ? 'border-gray-200 bg-gray-50 opacity-70' : 'border-gray-200'">
                     <div class="flex items-start justify-between gap-3">
                       <div class="min-w-0">
                         <p class="font-semibold text-gray-800">{{ tipoTexto(o.tipo) | translate }}</p>
@@ -84,10 +84,21 @@ type Medio = '' | 'efectivo' | 'virtual';
                         </span>
                       </div>
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">
-                      {{ o.fecha | date: 'd MMM, h:mm a' }}
-                      @if (!miembro) { · {{ 'wg.pestanas.transacciones.hizo' | translate: { nombre: o.colaborador } }} }
-                    </p>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                      <p class="text-xs text-gray-500">
+                        {{ o.fecha | date: 'd MMM, h:mm a' }}
+                        @if (!miembro) { · {{ 'wg.pestanas.transacciones.hizo' | translate: { nombre: o.colaborador } }} }
+                      </p>
+                      @if (o.reversada) {
+                        <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 line-through decoration-1">{{ 'wg.pestanas.transacciones.reversada' | translate }}</span>
+                      } @else if (o.reversible) {
+                        <button type="button" (click)="pedirReverso(o)"
+                                class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50">
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h11a5 5 0 010 10h-3M3 10l4-4M3 10l4 4"/></svg>
+                          {{ 'wg.pestanas.transacciones.reversar' | translate }}
+                        </button>
+                      }
+                    </div>
                   </li>
                 }
               </ul>
@@ -99,6 +110,38 @@ type Medio = '' | 'efectivo' | 'virtual';
         </div>
       </div>
     </div>
+
+    @if (porReversar; as o) {
+      <div class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50 sm:p-4" (click)="porReversar = null">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-6" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true" aria-labelledby="titulo-reverso">
+          <h2 id="titulo-reverso" class="text-lg font-bold text-gray-800">{{ 'wg.pestanas.transacciones.reversarTitulo' | translate }}</h2>
+          <div class="mt-3 rounded-2xl bg-gray-50 border border-gray-200 px-4 py-3">
+            <p class="font-semibold text-gray-800">{{ tipoTexto(o.tipo) | translate }} · {{ miles(o.monto) }} {{ o.moneda }}</p>
+            <p class="text-sm text-gray-600">
+              @if (o.origen) { {{ lado(o.origen, o.pais) }} }
+              @if (o.origen && o.destino) { <span class="text-gray-400"> → </span> }
+              @if (o.destino) { {{ lado(o.destino, o.pais) }} }
+            </p>
+          </div>
+          <p class="mt-3 text-sm text-gray-700">
+            @if (o.origen && o.destino) {
+              {{ 'wg.pestanas.transacciones.reversarTexto' | translate: { monto: miles(o.monto), moneda: o.moneda, origen: lado(o.origen, o.pais) } }}
+            } @else {
+              {{ 'wg.pestanas.transacciones.reversarTextoBanco' | translate: { monto: miles(o.monto), moneda: o.moneda, pais: o.pais } }}
+            }
+          </p>
+          @if (errorReverso) { <p class="mt-3 rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700" role="alert">{{ errorReverso }}</p> }
+          <div class="mt-5 flex gap-2">
+            <button type="button" (click)="porReversar = null" class="flex-1 py-3 rounded-xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">{{ 'wg.pestanas.comun.cancelar' | translate }}</button>
+            <button type="button" (click)="reversar(o)" [disabled]="reversando"
+                    class="flex-1 py-3 rounded-xl font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50">{{ (reversando ? 'wg.pestanas.transacciones.reversando' : 'wg.pestanas.transacciones.reversar') | translate }}</button>
+          </div>
+        </div>
+      </div>
+    }
+    @if (aviso) {
+      <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] rounded-xl bg-slate-900 text-white px-5 py-3 shadow-lg text-sm" role="status">{{ aviso }}</div>
+    }
   `,
 })
 export class TransaccionesEquipoComponent implements OnInit {
@@ -137,7 +180,32 @@ export class TransaccionesEquipoComponent implements OnInit {
   medio: Medio = '';
   filtroUsuario = '';
 
-  ngOnInit(): void {
+  porReversar: TransaccionEquipo | null = null;
+  reversando = false;
+  errorReverso = '';
+  aviso = '';
+
+  pedirReverso(o: TransaccionEquipo): void { this.errorReverso = ''; this.porReversar = o; }
+
+  reversar(o: TransaccionEquipo): void {
+    if (this.reversando || !o.referencia_tipo || !o.referencia_id) return;
+    this.reversando = true;
+    this.errorReverso = '';
+    this.willGo.reversarMovimiento(o.referencia_tipo, o.referencia_id).subscribe({
+      next: () => {
+        this.reversando = false;
+        this.porReversar = null;
+        this.aviso = this.t.instant('wg.pestanas.transacciones.avisoReversado');
+        setTimeout(() => (this.aviso = ''), 4000);
+        this.cargar();
+      },
+      error: (e) => { this.reversando = false; this.errorReverso = WillGoService.mensajeDeError(e); },
+    });
+  }
+
+  ngOnInit(): void { this.cargar(); }
+
+  private cargar(): void {
     this.willGo.transaccionesEquipo(this.edicionId, this.miembro?.usuario_id).subscribe({
       next: (r) => { this.operaciones = r.operaciones; this.total = r.total; this.cargando = false; },
       error: (e) => { this.error = WillGoService.mensajeDeError(e); this.cargando = false; },

@@ -172,6 +172,10 @@ export async function movimientosBanco(db, edicionId, paisId, limite = 100) {
 			titulo = `Bienvenida a ${nombre(estudiantes.get(f.referencia_id)) || 'un estudiante'}`;
 		} else if (f.referencia_tipo === 'retiro') {
 			titulo = `Devolución de ${nombre(estudiantes.get(f.referencia_id)) || 'un estudiante'} (retirado)`;
+		} else if (f.referencia_tipo === 'reverso') {
+			titulo = entra ? 'Reverso: el dinero volvió' : 'Reverso: dinero devuelto';
+		} else if (f.referencia_tipo === 'reverso_movimiento') {
+			titulo = 'Reverso del dinero agregado al banco';
 		} else if (f.tipo === 'carga_virtual') {
 			titulo = 'Saldo virtual cargado al banco';
 		} else if (f.referencia_tipo === 'provision_adicional') {

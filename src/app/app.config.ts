@@ -7,8 +7,9 @@ import { IdiomaWillGoInterceptor } from './core/interceptors/idioma-will-go.inte
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import localeEsCO from '@angular/common/locales/es-CO';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideMissingTranslationHandler, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
+import { TraduccionesAlDia } from './traducciones-al-dia';
 
 // Registrar los datos de localización
 registerLocaleData(localeEs);
@@ -31,7 +32,8 @@ export const appConfig: ApplicationConfig = {
       loader: provideTranslateHttpLoader({
         prefix: '/assets/i18n/',
         suffix: '.json'
-      })
+      }),
+      missingTranslationHandler: provideMissingTranslationHandler(TraduccionesAlDia)
     })
   ]
 };

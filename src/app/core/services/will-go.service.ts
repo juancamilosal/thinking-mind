@@ -175,6 +175,9 @@ export interface TransaccionEquipo {
   pais_id: string | null; pais: string | null; moneda: string | null;
   origen: { tipo: string; nombre: string } | null; destino: { tipo: string; nombre: string } | null;
   colaborador_id: string; colaborador: string;
+  referencia_tipo?: string | null; referencia_id?: string | null;
+  /** Solo el administrativo: si se puede reversar y si ya se reversó. */
+  reversible?: boolean; reversada?: boolean;
 }
 
 /** Resultado de «Consultar saldo» por QR o llave GO.BANK. */
@@ -548,6 +551,24 @@ export class WillGoService {
   transaccionesEquipo(edicionId: string, usuarioId?: string): Observable<{ operaciones: TransaccionEquipo[]; total: number }> {
     const q = usuarioId ? `?usuario=${encodeURIComponent(usuarioId)}` : '';
     return this.http.get<{ data: { operaciones: TransaccionEquipo[]; total: number } }>(`${this.api}/admin/ediciones/${edicionId}/transacciones${q}`).pipe(this.enZona(), map((r) => r.data));
+  }
+
+  /** Pausa o reanuda la economía de la edición (solo el administrativo). */
+  pausarEdicion(edicionId: string, pausada: boolean): Observable<{ pausada: boolean; pausada_desde: string | null }> {
+    return this.http.post<{ data: { pausada: boolean; pausada_desde: string | null } }>(`${this.api}/admin/ediciones/${edicionId}/pausa`, { pausada }).pipe(this.enZona(), map((r) => r.data));
+  }
+
+  /** Reversa un movimiento: banco → docente, docente → estudiante, o dinero agregado al banco (solo el administrativo). */
+  reversarMovimiento(referenciaTipo: string, referenciaId: string): Observable<{ reversado: boolean; monto: number }> {
+    return this.http.post<{ data: { reversado: boolean; monto: number } }>(`${this.api}/admin/reversar`, { referencia_tipo: referenciaTipo, referencia_id: referenciaId }).pipe(this.enZona(), map((r) => r.data));
+  }
+
+  /** Pausa guardada en los parámetros de la edición. */
+  static pausaDe(e: Edicion | null | undefined): { pausada: boolean; desde: string | null } {
+    let p = e?.parametros_fx as Record<string, unknown> | string | null | undefined;
+    if (typeof p === 'string') { try { p = JSON.parse(p); } catch { p = null; } }
+    const o = (p ?? {}) as Record<string, unknown>;
+    return { pausada: o['pausada'] === true, desde: (o['pausada_desde'] as string) ?? null };
   }
 
   /** Reenvía por correo el aviso de asignación a todo el equipo de la edición. */

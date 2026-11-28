@@ -2,8 +2,7 @@
 // Cada operación con billetes corre dentro de una transacción; si algo falla, no queda nada a medias.
 import {
 	WgeError, ROLES, rolDelUsuario, exigirRol, enteroPositivo, exigirTexto,
-	billeteraBloqueada, moverSaldo, tieneRol, aleatorioConSemilla, limitar, traerInscritos, darBienvenida, exigirEquipo, exigirResponsableBanco,
-} from './lib.js';
+	billeteraBloqueada, moverSaldo, tieneRol, aleatorioConSemilla, limitar, traerInscritos, darBienvenida, exigirEquipo, exigirResponsableBanco, exigirEconomiaActiva } from './lib.js';
 import { rutasFuncionarios } from './funcionarios.js';
 import { rutasAdmin } from './admin.js';
 import { rutasArqueo, totalDelConteo, montoOConteo, inventarioBanco, inventarioDocente } from './arqueo.js';
@@ -61,6 +60,7 @@ export default {
 			const edicion = await trx('wge_ediciones').where('id', edicionId).first();
 			if (!edicion) throw new WgeError(404, 'NO_EXISTE', 'La edición no existe');
 			if (edicion.estado !== 'abierta') throw new WgeError(409, 'EDICION_CERRADA', 'La edición no está abierta');
+			exigirEconomiaActiva(edicion);
 			return edicion;
 		};
 

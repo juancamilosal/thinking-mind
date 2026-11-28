@@ -538,7 +538,20 @@
         "avisoCerrada": "Édition clôturée.",
         "avisoRondaCerrada": "La manche ouverte a été clôturée.",
         "avisoInversion": "{{n}} investissement est revenu au solde des élèves.",
-        "avisoInversiones": "{{n}} investissements sont revenus au solde des élèves."
+        "avisoInversiones": "{{n}} investissements sont revenus au solde des élèves.",
+        "pausar": "Mettre l'économie en pause",
+        "reanudar": "Reprendre l'économie",
+        "enPausa": "Économie en pause depuis {{hora}}",
+        "pausaTitulo": "Mettre l'économie en pause ?",
+        "pausaTexto": "Pendant la pause :",
+        "pausa1": "Personne ne peut déplacer d'argent : ni la banque, ni les enseignants, ni la boutique.",
+        "pausa2": "Le taux de change n'est pas recalculé et aucun bloc ne compte pour le BR75.",
+        "pausa3": "La manche W-Funds est gelée et récupère son temps à la reprise.",
+        "pausa4": "Les enseignants ne peuvent pas évaluer la grille.",
+        "pausando": "Mise en pause…",
+        "reanudando": "Reprise…",
+        "avisoPausada": "L'économie est en pause.",
+        "avisoReanudada": "L'économie a repris."
       },
       "gen": {
         "colegio": "École",
@@ -1746,7 +1759,14 @@
           "caja": "Caisse GO•STORE",
           "cuenta": "Compte de {{nombre}}",
           "estudiante": "{{nombre}} (espèces)"
-        }
+        },
+        "reversar": "Annuler",
+        "reversada": "Annulée",
+        "reversarTitulo": "Annuler cette opération ?",
+        "reversarTexto": "Les {{monto}} {{moneda}} retournent à {{origen}}. Cette action est définitive.",
+        "reversarTextoBanco": "{{monto}} {{moneda}} sont retirés de la banque ({{pais}}).",
+        "reversando": "Annulation…",
+        "avisoReversado": "Opération annulée."
       }
     },
     "proyectar": {

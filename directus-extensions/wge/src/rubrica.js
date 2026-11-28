@@ -1,7 +1,7 @@
 // Rúbrica del docente (Especificación Maestra, sección 5): cada criterio de 0 a 3, puntaje de 0 a 12.
 // El puntaje ÷ 3 son los "puntos de inmersión" que mueven el tipo de cambio de cada país (ver hook.js, referencia B = 2).
 // Desde 5 puntos se recomienda una recompensa en billetes, que el docente entrega con sus propios billetes.
-import { WgeError, ROLES, exigirRol, exigirEquipo } from './lib.js';
+import { WgeError, ROLES, exigirRol, exigirEquipo, exigirEconomiaActiva } from './lib.js';
 import { FX_POR_DEFECTO } from './hook.js';
 
 /** Los 4 criterios de la rúbrica (en el orden en que se muestran). */
@@ -213,8 +213,9 @@ export function rutasRubrica(router, { ruta, db }) {
 			if (!p) throw new WgeError(404, 'NO_EXISTE', 'El estudiante no existe');
 			if (p.retirado) throw new WgeError(409, 'RETIRADO', 'El estudiante fue retirado de la edición');
 			if (!p.pais_id) throw new WgeError(409, 'SIN_PAIS', 'El estudiante no tiene país asignado');
-			const edicion = await trx('wge_ediciones').where('id', p.edicion_id).first('estado');
+			const edicion = await trx('wge_ediciones').where('id', p.edicion_id).first('estado', 'parametros_fx');
 			if (edicion?.estado !== 'abierta') throw new WgeError(409, 'EDICION_CERRADA', 'La edición no está abierta');
+			exigirEconomiaActiva(edicion);
 			await exigirEquipo(trx, { edicionId: p.edicion_id, usuarioId: actor, rol, paisId: p.pais_id });
 			// Doble toque: si este docente ya calificó al estudiante hace menos de 5 segundos, no se repite
 			const reciente = await trx('wge_evaluaciones').where({ participante_id: p.id, user_created: actor })
@@ -238,8 +239,9 @@ export function rutasRubrica(router, { ruta, db }) {
 		return db.transaction(async (trx) => {
 			const g = await trx('wge_grupos').where('id', String(req.body?.grupo_id ?? '')).first('id', 'edicion_id', 'pais_id', 'nombre');
 			if (!g) throw new WgeError(404, 'NO_EXISTE', 'El grupo no existe');
-			const edicion = await trx('wge_ediciones').where('id', g.edicion_id).first('estado');
+			const edicion = await trx('wge_ediciones').where('id', g.edicion_id).first('estado', 'parametros_fx');
 			if (edicion?.estado !== 'abierta') throw new WgeError(409, 'EDICION_CERRADA', 'La edición no está abierta');
+			exigirEconomiaActiva(edicion);
 			await exigirEquipo(trx, { edicionId: g.edicion_id, usuarioId: actor, rol, paisId: g.pais_id });
 			const elegidos = Array.isArray(req.body?.participante_ids) ? req.body.participante_ids.filter((x) => typeof x === 'string') : null;
 			const miembros = await trx('wge_participantes').where({ grupo_id: g.id, pais_id: g.pais_id }).whereRaw('coalesce(retirado, false) = false')

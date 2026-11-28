@@ -538,7 +538,20 @@
         "avisoCerrada": "Edition closed.",
         "avisoRondaCerrada": "The open round was closed.",
         "avisoInversion": "{{n}} investment returned to the students' balance.",
-        "avisoInversiones": "{{n}} investments returned to the students' balance."
+        "avisoInversiones": "{{n}} investments returned to the students' balance.",
+        "pausar": "Pause economy",
+        "reanudar": "Resume economy",
+        "enPausa": "Economy paused since {{hora}}",
+        "pausaTitulo": "Pause the economy?",
+        "pausaTexto": "While it is paused:",
+        "pausa1": "Nobody can move money: not the bank, the teachers or the store.",
+        "pausa2": "The exchange rate is not recalculated and no blocks count for BR75.",
+        "pausa3": "The W-Funds round is frozen and gets its time back when resumed.",
+        "pausa4": "Teachers cannot grade the rubric.",
+        "pausando": "Pausing…",
+        "reanudando": "Resuming…",
+        "avisoPausada": "The economy is now paused.",
+        "avisoReanudada": "The economy was resumed."
       },
       "gen": {
         "colegio": "School",
@@ -1746,7 +1759,14 @@
           "caja": "GO•STORE till",
           "cuenta": "{{nombre}}'s account",
           "estudiante": "{{nombre}} (cash)"
-        }
+        },
+        "reversar": "Reverse",
+        "reversada": "Reversed",
+        "reversarTitulo": "Reverse this transaction?",
+        "reversarTexto": "The {{monto}} {{moneda}} go back to {{origen}}. This cannot be undone.",
+        "reversarTextoBanco": "{{monto}} {{moneda}} are removed from the bank ({{pais}}).",
+        "reversando": "Reversing…",
+        "avisoReversado": "Transaction reversed."
       }
     },
     "proyectar": {
