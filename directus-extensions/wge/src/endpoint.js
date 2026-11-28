@@ -264,7 +264,7 @@ export default {
 		 * El estudiante entrega billetes al banco de su país: salen de su saldo y entran al banco.
 		 */
 		router.post('/inversiones', ruta(async (req, rol) => {
-			exigirRol(rol, ROLES.BANCO, ROLES.ADMIN_WG);
+			exigirRol(rol, ROLES.BANCO, ROLES.DOCENTE, ROLES.ADMIN_WG);
 			const { limpio, total: monto } = montoOConteo(req.body, 'billetes') ?? (() => { throw new WgeError(400, 'VALOR_INVALIDO', 'Escribe el monto que invierte el estudiante'); })();
 			const clave = exigirTexto(req.body?.clave_idempotencia, 'clave_idempotencia');
 			const actor = req.accountability.user;
@@ -272,8 +272,9 @@ export default {
 			return unaSolaVez('wge_inversiones', clave, async (trx) => {
 				const participante = await participanteConPais(trx, exigirTexto(req.body.participante_id, 'participante_id'));
 				const edicion = await edicionAbierta(trx, participante.edicion_id);
-				await exigirEquipo(trx, { edicionId: edicion.id, usuarioId: actor, rol });
-				await exigirResponsableBanco(trx, { paisId: participante.pais_id, usuarioId: actor, rol });
+				await exigirEquipo(trx, { edicionId: edicion.id, usuarioId: actor, rol, paisId: rol === ROLES.DOCENTE ? participante.pais_id : null });
+				const esDocente = rol === ROLES.DOCENTE;
+				if (!esDocente) await exigirResponsableBanco(trx, { paisId: participante.pais_id, usuarioId: actor, rol });
 				const ronda = await trx('wge_rondas').where('id', exigirTexto(req.body.ronda_id, 'ronda_id')).forUpdate().first();
 				if (!ronda || ronda.edicion_id !== edicion.id) throw new WgeError(404, 'NO_EXISTE', 'La ronda no existe en esta edición');
 				if (ronda.estado !== 'abierta' || (ronda.cierre_programado && new Date(ronda.cierre_programado) <= new Date())) {
@@ -289,12 +290,16 @@ export default {
 					throw desdeCuenta ? new WgeError(409, 'SALDO_INSUFICIENTE', `En su cuenta solo hay ${estudiante.saldo}`)
 						: new WgeError(409, 'SALDO_INSUFICIENTE', `El estudiante solo tiene ${estudiante.saldo}`);
 				}
-				const banco = await billeteraBloqueada(trx, { edicionId: edicion.id, paisId: participante.pais_id, tipo: desdeCuenta ? 'banco_virtual' : 'banco' });
+				// Lo recibe el banco o, si invierte con un docente, la caja (o la cuenta) de ese docente
+				const banco = esDocente
+					? await billeteraBloqueada(trx, { edicionId: edicion.id, paisId: participante.pais_id, tipo: desdeCuenta ? 'cuenta' : 'docente', docenteId: actor })
+					: await billeteraBloqueada(trx, { edicionId: edicion.id, paisId: participante.pais_id, tipo: desdeCuenta ? 'banco_virtual' : 'banco' });
 				const id = crypto.randomUUID();
 				await moverSaldo(trx, estudiante, { tipo: 'inversion', monto: -monto, actor, referenciaTipo: 'inversion', referenciaId: id });
 				await moverSaldo(trx, banco, { tipo: 'inversion', monto, actor, referenciaTipo: 'inversion', referenciaId: id });
 				const fila = {
-					id, participante_id: participante.id, fondo_id: fondo.id, ronda_id: ronda.id, monto, billetes: limpio ? JSON.stringify(limpio) : null,
+					// Los billetes del detalle cuentan en el inventario del banco: con un docente solo se registra el monto
+					id, participante_id: participante.id, fondo_id: fondo.id, ronda_id: ronda.id, monto, billetes: limpio && !esDocente ? JSON.stringify(limpio) : null,
 					estado: 'abierta', clave_idempotencia: clave, date_created: new Date(), user_created: actor,
 				};
 				await trx('wge_inversiones').insert(fila);

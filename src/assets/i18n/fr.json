@@ -729,7 +729,17 @@
         "enBanco": "En banque :",
         "llevas": "Vous avez {{n}} sur {{total}}",
         "tePasaste": "{{n}} de trop",
-        "faltan": "il manque {{n}}"
+        "faltan": "il manque {{n}}",
+        "miCaja": "Ta caisse",
+        "miEfectivo": "Espèces",
+        "miCuenta": "Ton compte",
+        "miCajaAyuda": "Les investissements faits avec toi arrivent ici ; au retrait, tu les paies d’ici.",
+        "esperaRondaBanco": "La banque ouvre les manches. Quand une manche est ouverte, tu peux recevoir des investissements.",
+        "recibisteTu": "reçu par toi",
+        "recibio": "reçu par {{nombre}}",
+        "recibioBanco": "reçu par la banque",
+        "pagasCaja": "Tu le paies de ta caisse (espèces).",
+        "pagasCuenta": "Tu le paies de ton compte."
       },
       "quedan": "Reste {{n}}"
     },

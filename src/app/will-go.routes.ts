@@ -105,7 +105,7 @@ export const willGoRoutes: Routes = [
         path: 'wfunds',
         title: 'Will-Go Economy | W-Funds',
         component: WfundsWillGo,
-        data: { roles: ['banco', 'administrativo', 'administrador'] },
+        data: { roles: ['banco', 'docente', 'administrativo', 'administrador'] },
       },
       {
         path: 'rubrica',

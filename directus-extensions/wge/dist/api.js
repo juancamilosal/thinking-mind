@@ -607,6 +607,71 @@ const TRADUCCIONES = [
 	['La ronda debe durar $1 minutos', 'The round must last $1 minutes', 'La manche doit durer $1 minutes'],
 	['Ya hay una ronda abierta; ciérrala antes de abrir otra', 'A round is already open; close it before opening another', "Une manche est déjà ouverte ; clôturez-la avant d'en ouvrir une autre"],
 	['Fuera del horario de la economía (o le quedan menos de 5 minutos)', 'Outside the economy schedule (or less than 5 minutes remain)', "En dehors de l'horaire de l'économie (ou il reste moins de 5 minutes)"],
+	['Esta inversión la recibió el banco u otro docente: la retira quien la recibió', 'This investment was received by the bank or another teacher: whoever received it withdraws it', "Cet investissement a été reçu par la banque ou un autre enseignant : c'est lui qui le retire"],
+	['Debes entregar $1 y solo tienes $2', 'You must hand over $1 and you only have $2', 'Tu dois remettre $1 et tu n’as que $2'],
+	// Títulos de movimientos (portal de familias y arqueo del banco)
+	["Entrada", "Money in", "Entrée"],
+	["Salida", "Money out", "Sortie"],
+	["Consignación en su cuenta", "Deposit to their account", "Dépôt sur son compte"],
+	["Consignó en su cuenta", "Deposited to their account", "A déposé sur son compte"],
+	["Retiro de su cuenta", "Withdrawal from their account", "Retrait de son compte"],
+	["Retiró de su cuenta", "Withdrew from their account", "A retiré de son compte"],
+	["Pagó con tarjeta en GO•STORE", "Paid by card at GO•STORE", "A payé par carte à GO•STORE"],
+	["Transferencia de su docente", "Transfer from their teacher", "Virement de son enseignant"],
+	["Transferencia de $1", "Transfer from $1", "Virement de $1"],
+	["Recibió de su docente", "Received from their teacher", "Reçu de son enseignant"],
+	["Recibió de $1", "Received from $1", "Reçu de $1"],
+	["Retiró su inversión de una empresa", "Withdrew their investment from a company", "A retiré son investissement d'une entreprise"],
+	["Retiró su inversión de $1", "Withdrew their investment from $1", "A retiré son investissement de $1"],
+	["Invirtió en una empresa", "Invested in a company", "A investi dans une entreprise"],
+	["Invirtió en $1", "Invested in $1", "A investi dans $1"],
+	["Dinero de bienvenida", "Welcome money", "Argent de bienvenue"],
+	["Compra en GO•STORE", "Purchase at GO•STORE", "Achat à GO•STORE"],
+	["Su cuenta volvió al banco", "Their account went back to the bank", "Son compte est retourné à la banque"],
+	["Devolvió su dinero al banco", "Returned their money to the bank", "A rendu son argent à la banque"],
+	["Recibido de la caja GO•STORE", "Received from the GO•STORE till", "Reçu de la caisse GO•STORE"],
+	["Transferencia a un docente", "Transfer to a teacher", "Virement à un enseignant"],
+	["Transferencia a $1", "Transfer to $1", "Virement à $1"],
+	["Entregado a un docente", "Handed to a teacher", "Remis à un enseignant"],
+	["Entregado a $1", "Handed to $1", "Remis à $1"],
+	["Pago con tarjeta en GO•STORE", "Card payment at GO•STORE", "Paiement par carte à GO•STORE"],
+	["Pago con tarjeta en GO•STORE · $1", "Card payment at GO•STORE · $1", "Paiement par carte à GO•STORE · $1"],
+	["Inversión de $1 en $2", "Investment by $1 in $2", "Investissement de $1 dans $2"],
+	["Inversión de $1", "Investment by $1", "Investissement de $1"],
+	["Retiro de $1 ($2)", "Withdrawal by $1 ($2)", "Retrait de $1 ($2)"],
+	["Retiro de $1", "Withdrawal by $1", "Retrait de $1"],
+	["Bienvenida a un estudiante", "Welcome money for a student", "Bienvenue d'un élève"],
+	["Bienvenida a $1", "Welcome money for $1", "Bienvenue de $1"],
+	["Devolución de un estudiante (retirado)", "Return from a student (withdrawn)", "Restitution d'un élève (retiré)"],
+	["Devolución de $1 (retirado)", "Return from $1 (withdrawn)", "Restitution de $1 (retiré)"],
+	["Reverso: el dinero volvió", "Reversal: the money came back", "Annulation : l'argent est revenu"],
+	["Reverso: dinero devuelto", "Reversal: money returned", "Annulation : argent rendu"],
+	["Reverso del dinero agregado al banco", "Reversal of money added to the bank", "Annulation de l'argent ajouté à la banque"],
+	["Saldo virtual cargado al banco", "Virtual balance loaded to the bank", "Solde virtuel chargé à la banque"],
+	["Dinero agregado al banco", "Money added to the bank", "Argent ajouté à la banque"],
+	["Dinero asignado al banco", "Money assigned to the bank", "Argent attribué à la banque"],
+	["Ajuste del dinero del banco", "Bank money adjustment", "Ajustement de l'argent de la banque"],
+	// Textos de las empresas de W-Funds que trae el sistema por defecto
+	["Sembramos bosques y producimos energía con el sol y el viento.", "We plant forests and produce energy from the sun and the wind.", "Nous plantons des forêts et produisons de l’énergie avec le soleil et le vent."],
+	["Todo el mundo necesita energía limpia", "Everyone needs clean energy", "Tout le monde a besoin d’énergie propre"],
+	["Crece despacio, pero seguro", "It grows slowly, but surely", "Elle grandit lentement, mais sûrement"],
+	["Cuidas el planeta mientras ganas", "You care for the planet while you earn", "Tu prends soin de la planète en gagnant"],
+	["Limpiamos los océanos y reciclamos el plástico que sacamos del mar.", "We clean the oceans and recycle the plastic we take out of the sea.", "Nous nettoyons les océans et recyclons le plastique retiré de la mer."],
+	["Cada vez más empresas pagan por reciclar", "More and more companies pay to recycle", "De plus en plus d’entreprises paient pour recycler"],
+	["Es la inversión más tranquila", "It is the calmest investment", "C’est l’investissement le plus tranquille"],
+	["Ayudas a salvar a los animales del mar", "You help save sea animals", "Tu aides à sauver les animaux marins"],
+	["Diseñamos juguetes y robots para aprender construyendo.", "We design toys and robots to learn by building.", "Nous concevons des jouets et des robots pour apprendre en construisant."],
+	["Niños de todo el mundo quieren nuestros productos", "Children all over the world want our products", "Les enfants du monde entier veulent nos produits"],
+	["Inventamos algo nuevo cada temporada", "We invent something new every season", "Nous inventons quelque chose de nouveau chaque saison"],
+	["Puede ganar más que un fondo tranquilo", "It can earn more than a calm fund", "Elle peut gagner plus qu’un fonds tranquille"],
+	["Producimos música, películas y arte de nuevos talentos.", "We produce music, films and art by new talents.", "Nous produisons de la musique, des films et de l’art de nouveaux talents."],
+	["Un solo éxito puede hacernos ganar mucho", "A single hit can make us earn a lot", "Un seul succès peut nous faire gagner beaucoup"],
+	["Trabajamos con artistas de todos los países", "We work with artists from every country", "Nous travaillons avec des artistes de tous les pays"],
+	["El público siempre busca algo nuevo", "Audiences are always looking for something new", "Le public cherche toujours quelque chose de nouveau"],
+	["Creamos inteligencia artificial que ayuda a las personas a resolver problemas e inventar el futuro.", "We create artificial intelligence that helps people solve problems and invent the future.", "Nous créons une intelligence artificielle qui aide les gens à résoudre des problèmes et à inventer l’avenir."],
+	["La inteligencia artificial está en todas partes", "Artificial intelligence is everywhere", "L’intelligence artificielle est partout"],
+	["Si nuestro invento funciona, es el fondo que más gana", "If our invention works, it is the fund that earns the most", "Si notre invention fonctionne, c’est le fonds qui gagne le plus"],
+	["Ojo: si el invento falla, puedes perder dinero", "Careful: if the invention fails, you can lose money", "Attention : si l’invention échoue, tu peux perdre de l’argent"],
 ];
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -640,6 +705,13 @@ function traducirMensaje(mensaje, idioma) {
 		if (m) return patron[idioma].replace(/\$(\d)/g, (_, n) => m[Number(n)] ?? '');
 	}
 	return mensaje;
+}
+
+/** Textos de una empresa de W-Funds en el idioma pedido (los que trae el sistema; los escritos a mano quedan tal cual). */
+function traducirFondo(f, idioma) {
+	if (!f || (idioma !== 'en' && idioma !== 'fr')) return f;
+	const lineas = (v) => (v == null ? v : String(v).split('\n').map((l) => traducirMensaje(l.trim(), idioma)).join('\n'));
+	return { ...f, a_que_se_dedica: lineas(f.a_que_se_dedica), por_que_invertir: lineas(f.por_que_invertir) };
 }
 
 // Funcionarios de WILL-GO ECONOMY: quién soy, cambio de clave y perfiles que crea el Administrativo.
@@ -1324,6 +1396,12 @@ function rutasAdmin(router, { ruta, db, services, getSchema, env, logger }) {
 		}
 		if (['colegio_id', 'curso_id', 'edicion_programa'].some((k) => k in fila)) {
 			await validarOferta({ colegio_id: e.colegio_id, curso_id: e.curso_id, edicion_programa: e.edicion_programa, ...fila }, e.id);
+		}
+		if (fila.parametros_fx) {
+			// La pausa no se edita desde aquí: se conserva tal como está
+			const { pausada, pausada_desde, ...resto } = JSON.parse(fila.parametros_fx);
+			const actual = parametrosDe(e);
+			fila.parametros_fx = JSON.stringify({ ...resto, ...(actual.pausada ? { pausada: true, pausada_desde: actual.pausada_desde ?? null } : {}) });
 		}
 		if (fila.responsable_caja) {
 			const esCajero = await tieneRol(db, fila.responsable_caja, ROLES.CAJERO);
@@ -2423,6 +2501,7 @@ function rutasArqueo(router, { ruta, db }) {
 			Object.assign(p, Object.fromEntries(Object.entries(await virtualDelBanco(db, edicion.id, p.id)).map(([k, v]) => [`virtual_${k}`, v])));
 			p.inventario = await inventarioBanco(db, edicion.id, p.id);
 			Object.assign(p, await movimientosBanco(db, edicion.id, p.id));
+			for (const m of p.movimientos ?? []) m.titulo = traducirMensaje(m.titulo, idiomaDe(req));
 		}
 		const historial = await db('wge_arqueos as a').leftJoin('directus_users as u', 'u.id', 'a.user_created')
 			.where('a.edicion_id', edicion.id).orderBy('a.date_created', 'desc').limit(50)
@@ -2495,15 +2574,40 @@ const pagoDeInversion = (monto, rendimiento) => {
 const valorDe = (inv) => Number(inv.valor_actual ?? inv.monto);
 
 /**
- * Saca el dinero de una inversión: el estudiante recibe lo que vale hoy (sale del banco de su país) y la inversión
- * queda "retirada". Se usa cuando el estudiante pide retirar y cuando lo retiran de la edición.
+ * Quién recibió el dinero de una inversión: el banco de su país o un docente (en efectivo o en su cuenta).
+ * Devuelve la billetera que lo recibió (null en inversiones sin movimiento).
  */
-async function retirarInversion(trx, inv, actor, billetes = null) {
+async function receptorDeInversion(db, inversionId) {
+	return db('wge_movimientos as m').join('wge_billeteras as b', 'b.id', 'm.billetera_id')
+		.where({ 'm.referencia_tipo': 'inversion', 'm.referencia_id': inversionId, 'm.tipo': 'inversion' }).where('m.monto', '>', 0)
+		.first('b.id', 'b.tipo_dueno', 'b.docente_id');
+}
+
+/**
+ * Saca el dinero de una inversión: el estudiante recibe lo que vale hoy y la inversión queda "retirada".
+ * Se usa cuando el estudiante pide retirar, cuando lo retiran de la edición y al cerrar la edición.
+ * Quién paga (`pagador`):
+ * - { docenteId }: un docente retira una inversión que él recibió; paga de su caja (o de su cuenta) y debe tener el dinero.
+ * - 'banco': paga el banco del país.
+ * - sin indicar: el docente que la recibió, si tiene con qué; si no, el banco.
+ */
+async function retirarInversion(trx, inv, actor, billetes = null, pagador = null) {
 	const valor = valorDe(inv);
 	const participante = await trx('wge_participantes').where('id', inv.participante_id).first('id', 'edicion_id', 'pais_id');
+	const desdeCuenta = await medioDeInversion(trx, inv.id) === 'cuenta';
+	const receptor = await receptorDeInversion(trx, inv.id);
+	const deDocente = receptor?.docente_id && ['docente', 'cuenta'].includes(receptor.tipo_dueno) ? receptor.docente_id : null;
+	let pagaDocente = null;
+	if (pagador?.docenteId) {
+		if (deDocente !== pagador.docenteId) throw new WgeError(403, 'NO_ES_TUYA', 'Esta inversión la recibió el banco u otro docente: la retira quien la recibió');
+		pagaDocente = pagador.docenteId;
+	} else if (pagador !== 'banco' && deDocente && valor > 0 && participante?.pais_id) {
+		const caja = await trx('wge_billeteras').where({ edicion_id: participante.edicion_id, pais_id: participante.pais_id, tipo_dueno: desdeCuenta ? 'cuenta' : 'docente', docente_id: deDocente }).first('saldo');
+		if (Number(caja?.saldo ?? 0) >= valor) pagaDocente = deDocente;
+	}
 	// Billetes físicos que el banco le entrega al estudiante (deben sumar lo que vale la inversión y estar en el banco)
 	let billetesPago = null;
-	if (billetes && valor > 0 && participante?.pais_id) {
+	if (billetes && valor > 0 && participante?.pais_id && !pagaDocente) {
 		const { limpio, total } = totalDelConteo(billetes);
 		if (total !== valor) throw new WgeError(400, 'VALOR_INVALIDO', `Los billetes suman ${total.toLocaleString('es-CO')} y debe entregar ${valor.toLocaleString('es-CO')}`);
 		const quedan = await inventarioBanco(trx, participante.edicion_id, participante.pais_id);
@@ -2513,11 +2617,15 @@ async function retirarInversion(trx, inv, actor, billetes = null) {
 		billetesPago = limpio;
 	}
 	if (valor > 0 && participante?.pais_id) {
-		// Si invirtió desde su cuenta, el dinero vuelve a su cuenta (desde la cuenta virtual del banco); si no, en efectivo
-		const desdeCuenta = await medioDeInversion(trx, inv.id) === 'cuenta';
-		const banco = await billeteraBloqueada(trx, { edicionId: participante.edicion_id, paisId: participante.pais_id, tipo: desdeCuenta ? 'banco_virtual' : 'banco' });
+		// Si invirtió desde su cuenta, el dinero vuelve a su cuenta; si no, en efectivo
+		const paga = pagaDocente
+			? await billeteraBloqueada(trx, { edicionId: participante.edicion_id, paisId: participante.pais_id, tipo: desdeCuenta ? 'cuenta' : 'docente', docenteId: pagaDocente })
+			: await billeteraBloqueada(trx, { edicionId: participante.edicion_id, paisId: participante.pais_id, tipo: desdeCuenta ? 'banco_virtual' : 'banco' });
+		if (pagaDocente && Number(paga.saldo) < valor) {
+			throw new WgeError(409, 'SALDO_INSUFICIENTE', `Debes entregar ${valor} y solo tienes ${Number(paga.saldo)}`);
+		}
 		const estudiante = await billeteraBloqueada(trx, { edicionId: participante.edicion_id, paisId: participante.pais_id, tipo: desdeCuenta ? 'cuenta' : 'estudiante', participanteId: participante.id });
-		await moverSaldo(trx, banco, { tipo: 'pago_fondo', monto: -valor, actor, referenciaTipo: 'inversion', referenciaId: inv.id });
+		await moverSaldo(trx, paga, { tipo: 'pago_fondo', monto: -valor, actor, referenciaTipo: 'inversion', referenciaId: inv.id });
 		await moverSaldo(trx, estudiante, { tipo: 'pago_fondo', monto: valor, actor, referenciaTipo: 'inversion', referenciaId: inv.id });
 	}
 	const cambios = { estado: 'retirada', monto_pagado: valor, valor_actual: valor, cobrado_en: new Date(), cobrado_por: actor ?? null };
@@ -2525,6 +2633,11 @@ async function retirarInversion(trx, inv, actor, billetes = null) {
 	await trx('wge_inversiones').where('id', inv.id).update(cambios);
 	return { ...inv, ...cambios };
 }
+
+const nombreUsuario = async (db, id) => {
+	const u = await db('directus_users').where('id', id).first('first_name', 'last_name');
+	return `${u?.first_name ?? ''} ${u?.last_name ?? ''}`.trim();
+};
 
 const leerJson = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 
@@ -2683,6 +2796,11 @@ function rutasWfunds(router, { ruta, db }) {
 		exigirRol(rol, ROLES.BANCO, ROLES.ADMIN_WG);
 		await exigirEquipo(db, { edicionId, usuarioId: req.accountability.user, rol });
 	};
+	/** Los docentes también reciben inversiones (solo de su país); abrir y cerrar rondas sigue siendo del banco. */
+	const permitirConDocente = async (req, rol, edicionId) => {
+		exigirRol(rol, ROLES.BANCO, ROLES.DOCENTE, ROLES.ADMIN_WG);
+		return exigirEquipo(db, { edicionId, usuarioId: req.accountability.user, rol });
+	};
 
 	/**
 	 * GET /wge/ediciones/:id/wfunds: la ronda abierta, las anteriores con sus resultados, las empresas,
@@ -2691,18 +2809,27 @@ function rutasWfunds(router, { ruta, db }) {
 	router.get('/ediciones/:id/wfunds', ruta(async (req, rol) => {
 		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'nombre', 'estado');
 		if (!edicion) throw new WgeError(404, 'NO_EXISTE', 'La edición no existe');
-		await permitir(req, rol, edicion.id);
+		const equipo = await permitirConDocente(req, rol, edicion.id);
+		const esDocente = rol === ROLES.DOCENTE;
+		const yo = req.accountability.user;
 
 		const rondas = (await db('wge_rondas').where('edicion_id', edicion.id).orderBy('apertura', 'desc')
 			.select('id', 'nombre', 'estado', 'apertura', 'cierre', 'resultados', 'duracion_minutos', 'cierre_programado')).map((r) => ({ ...r, resultados: leerJson(r.resultados) ?? [] }));
 		const abierta = rondas.find((r) => r.estado === 'abierta') ?? null;
-		const fondos = await db('wge_fondos').where('edicion_id', edicion.id).orderBy('orden')
-			.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir', 'activo');
+		const fondos = (await db('wge_fondos').where('edicion_id', edicion.id).orderBy('orden')
+			.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir', 'activo')).map((f) => traducirFondo(f, idiomaDe(req)));
 
 		const consulta = db('wge_paises').where('edicion_id', edicion.id).orderBy('orden').select('id', 'nombre', 'codigo_moneda', 'color');
-		if (rol !== ROLES.ADMIN && rol !== ROLES.ADMIN_WG) consulta.where('responsable_banco', req.accountability.user);
+		if (esDocente) consulta.where('id', equipo?.pais_id ?? null);
+		else if (rol !== ROLES.ADMIN && rol !== ROLES.ADMIN_WG) consulta.where('responsable_banco', req.accountability.user);
 		const paises = await consulta;
 		for (const p of paises) {
+			if (esDocente) {
+				// Su caja: lo que tiene en efectivo y en su cuenta (ahí entra lo que le invierten)
+				const mias = await db('wge_billeteras').where({ edicion_id: edicion.id, pais_id: p.id, docente_id: yo }).whereIn('tipo_dueno', ['docente', 'cuenta']).select('tipo_dueno', 'saldo');
+				p.mi_efectivo = Number(mias.find((b) => b.tipo_dueno === 'docente')?.saldo ?? 0);
+				p.mi_cuenta = Number(mias.find((b) => b.tipo_dueno === 'cuenta')?.saldo ?? 0);
+			}
 			const banco = await db('wge_billeteras').where({ edicion_id: edicion.id, pais_id: p.id, tipo_dueno: 'banco' }).first('saldo');
 			p.saldo_banco = Number(banco?.saldo ?? 0);
 			p.inventario = await inventarioBanco(db, edicion.id, p.id);
@@ -2720,13 +2847,21 @@ function rutasWfunds(router, { ruta, db }) {
 			p.vigentes = (await base().where('i.estado', 'abierta').orderBy([{ column: 'e.nombre' }, { column: 'e.apellido' }, { column: 'i.date_created' }])
 				.select('i.id', 'i.participante_id', 'i.fondo_id', 'i.monto', 'i.valor_actual', 'i.historial', 'r.nombre as ronda', 'e.nombre', 'e.apellido'))
 				.map((i) => ({ ...i, valor_actual: valorDe(i), historial: leerJson(i.historial) ?? [] }));
-			for (const i of p.vigentes) i.medio = await medioDeInversion(db, i.id);
+			for (const i of p.vigentes) {
+				i.medio = await medioDeInversion(db, i.id);
+				// Quién la recibió (y por eso la paga al retirarla): el banco o un docente
+				const r = await receptorDeInversion(db, i.id);
+				i.receptor_docente_id = r?.docente_id ?? null;
+				i.receptor = r?.docente_id ? await nombreUsuario(db, r.docente_id) : null;
+				i.mia = !!r?.docente_id && r.docente_id === yo;
+			}
 			p.retiradas = await base().whereIn('i.estado', ['retirada', 'cobrada']).orderBy('i.cobrado_en', 'desc').limit(50)
 				.select('i.id', 'i.fondo_id', 'i.monto', 'i.monto_pagado', 'i.cobrado_en', 'r.nombre as ronda', 'e.nombre', 'e.apellido');
 		}
 		const horario = leerJson((await db('wge_ediciones').where('id', edicion.id).first('horario'))?.horario);
 		const fin = finDeFranja(horario, new Date());
 		return {
+			soy_docente: esDocente,
 			edicion, denominaciones: DENOMINACIONES, ronda: abierta, rondas, fondos, paises,
 			ahora: new Date(), fin_horario: fin, duraciones: DURACIONES_RONDA, reanudacion: await estadoRondas(db, edicion.id),
 		};
@@ -2745,7 +2880,7 @@ function rutasWfunds(router, { ruta, db }) {
 
 	/** POST /wge/inversiones/:id/retirar: el estudiante saca su dinero; recibe lo que vale hoy la inversión. */
 	router.post('/inversiones/:id/retirar', ruta(async (req, rol) => {
-		exigirRol(rol, ROLES.BANCO, ROLES.ADMIN_WG);
+		exigirRol(rol, ROLES.BANCO, ROLES.DOCENTE, ROLES.ADMIN_WG);
 		const actor = req.accountability.user;
 		return db.transaction(async (trx) => {
 			const inv = await trx('wge_inversiones').where('id', req.params.id).forUpdate().first();
@@ -2753,14 +2888,15 @@ function rutasWfunds(router, { ruta, db }) {
 			if (inv.estado !== 'abierta') throw new WgeError(409, 'YA_RETIRADA', 'Esta inversión ya fue retirada');
 			const participante = await trx('wge_participantes').where('id', inv.participante_id).first('edicion_id', 'pais_id');
 			exigirEconomiaActiva(await trx('wge_ediciones').where('id', participante.edicion_id).first('parametros_fx'));
-			await exigirEquipo(trx, { edicionId: participante.edicion_id, usuarioId: actor, rol });
-			await exigirResponsableBanco(trx, { paisId: participante.pais_id, usuarioId: actor, rol });
+			await exigirEquipo(trx, { edicionId: participante.edicion_id, usuarioId: actor, rol, paisId: rol === ROLES.DOCENTE ? participante.pais_id : null });
+			if (rol !== ROLES.DOCENTE) await exigirResponsableBanco(trx, { paisId: participante.pais_id, usuarioId: actor, rol });
 			// Mientras se procesa el cierre de una ronda vencida no se retira (el valor está por cambiar)
 			const procesando = await trx('wge_rondas').where({ edicion_id: participante.edicion_id, estado: 'abierta' })
 				.where('cierre_programado', '<=', new Date()).first('id');
 			if (procesando) throw new WgeError(409, 'PROCESANDO', 'Estamos calculando las ganancias de la ronda; intenta en un minuto');
 			// El banco le entrega al estudiante lo que vale hoy la inversión (el detalle de billetes ya no se pide)
-			return retirarInversion(trx, inv, actor, req.body?.billetes);
+			if (rol === ROLES.DOCENTE) return retirarInversion(trx, inv, actor, null, { docenteId: actor });
+			return retirarInversion(trx, inv, actor, req.body?.billetes, rol === ROLES.BANCO ? 'banco' : null);
 		});
 	}));
 
@@ -3982,6 +4118,7 @@ function rutasAcudientes(router, { db, services, getSchema, logger, env }) {
 				db.raw('coalesce(b.saldo, 0)::int as saldo'), db.raw('coalesce(c.saldo, 0)::int as cuenta'));
 		for (const h of hijos) {
 			Object.assign(h, h.pais_id ? await movimientosEstudiante(db, h.id, h.pais_id) : { movimientos: [], total_entro: 0, total_salio: 0 });
+			for (const m of h.movimientos) m.titulo = traducirMensaje(m.titulo, idiomaDe(req));
 			delete h.pais_id;
 			h.rubrica = resumenCalificaciones(await db('wge_evaluaciones').where('participante_id', h.id).select(...CRITERIOS, 'date_created'));
 			h.inversiones = (await db('wge_inversiones as i').join('wge_fondos as f', 'f.id', 'i.fondo_id').join('wge_rondas as r', 'r.id', 'i.ronda_id')
@@ -3995,8 +4132,8 @@ function rutasAcudientes(router, { db, services, getSchema, logger, env }) {
 			const ronda = await db('wge_rondas').where({ edicion_id: edicionId, estado: 'abierta' })
 				.first('id', 'nombre', 'apertura', 'cierre_programado', 'duracion_minutos');
 			const votos = ronda ? await db('wge_votos').where({ acudiente_id: acudienteId, ronda_id: ronda.id }).orderBy('date_created').pluck('fondo_id') : [];
-			const fondos = await db('wge_fondos').where({ edicion_id: edicionId, activo: true }).orderBy('orden')
-				.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir');
+			const fondos = (await db('wge_fondos').where({ edicion_id: edicionId, activo: true }).orderBy('orden')
+				.select('id', 'nombre', 'riesgo', 'logo', 'a_que_se_dedica', 'por_que_invertir')).map((f) => traducirFondo(f, idiomaDe(req)));
 			const cerradas = (await db('wge_rondas').where({ edicion_id: edicionId, estado: 'liquidada' }).orderBy('apertura')
 				.select('id', 'nombre', 'resultados')).map((r) => ({ ...r, resultados: (deJson(r.resultados) ?? []).map((x) => ({ fondo_id: x.fondo_id, rendimiento: x.rendimiento })) }));
 			const { proxima } = ronda ? { proxima: null } : await estadoRondas(db, edicionId);
@@ -4557,7 +4694,7 @@ const configEndpoint = {
 		 * El estudiante entrega billetes al banco de su país: salen de su saldo y entran al banco.
 		 */
 		router.post('/inversiones', ruta(async (req, rol) => {
-			exigirRol(rol, ROLES.BANCO, ROLES.ADMIN_WG);
+			exigirRol(rol, ROLES.BANCO, ROLES.DOCENTE, ROLES.ADMIN_WG);
 			const { limpio, total: monto } = montoOConteo(req.body, 'billetes') ?? (() => { throw new WgeError(400, 'VALOR_INVALIDO', 'Escribe el monto que invierte el estudiante'); })();
 			const clave = exigirTexto(req.body?.clave_idempotencia, 'clave_idempotencia');
 			const actor = req.accountability.user;
@@ -4565,8 +4702,9 @@ const configEndpoint = {
 			return unaSolaVez('wge_inversiones', clave, async (trx) => {
 				const participante = await participanteConPais(trx, exigirTexto(req.body.participante_id, 'participante_id'));
 				const edicion = await edicionAbierta(trx, participante.edicion_id);
-				await exigirEquipo(trx, { edicionId: edicion.id, usuarioId: actor, rol });
-				await exigirResponsableBanco(trx, { paisId: participante.pais_id, usuarioId: actor, rol });
+				await exigirEquipo(trx, { edicionId: edicion.id, usuarioId: actor, rol, paisId: rol === ROLES.DOCENTE ? participante.pais_id : null });
+				const esDocente = rol === ROLES.DOCENTE;
+				if (!esDocente) await exigirResponsableBanco(trx, { paisId: participante.pais_id, usuarioId: actor, rol });
 				const ronda = await trx('wge_rondas').where('id', exigirTexto(req.body.ronda_id, 'ronda_id')).forUpdate().first();
 				if (!ronda || ronda.edicion_id !== edicion.id) throw new WgeError(404, 'NO_EXISTE', 'La ronda no existe en esta edición');
 				if (ronda.estado !== 'abierta' || (ronda.cierre_programado && new Date(ronda.cierre_programado) <= new Date())) {
@@ -4582,12 +4720,16 @@ const configEndpoint = {
 					throw desdeCuenta ? new WgeError(409, 'SALDO_INSUFICIENTE', `En su cuenta solo hay ${estudiante.saldo}`)
 						: new WgeError(409, 'SALDO_INSUFICIENTE', `El estudiante solo tiene ${estudiante.saldo}`);
 				}
-				const banco = await billeteraBloqueada(trx, { edicionId: edicion.id, paisId: participante.pais_id, tipo: desdeCuenta ? 'banco_virtual' : 'banco' });
+				// Lo recibe el banco o, si invierte con un docente, la caja (o la cuenta) de ese docente
+				const banco = esDocente
+					? await billeteraBloqueada(trx, { edicionId: edicion.id, paisId: participante.pais_id, tipo: desdeCuenta ? 'cuenta' : 'docente', docenteId: actor })
+					: await billeteraBloqueada(trx, { edicionId: edicion.id, paisId: participante.pais_id, tipo: desdeCuenta ? 'banco_virtual' : 'banco' });
 				const id = crypto.randomUUID();
 				await moverSaldo(trx, estudiante, { tipo: 'inversion', monto: -monto, actor, referenciaTipo: 'inversion', referenciaId: id });
 				await moverSaldo(trx, banco, { tipo: 'inversion', monto, actor, referenciaTipo: 'inversion', referenciaId: id });
 				const fila = {
-					id, participante_id: participante.id, fondo_id: fondo.id, ronda_id: ronda.id, monto, billetes: limpio ? JSON.stringify(limpio) : null,
+					// Los billetes del detalle cuentan en el inventario del banco: con un docente solo se registra el monto
+					id, participante_id: participante.id, fondo_id: fondo.id, ronda_id: ronda.id, monto, billetes: limpio && !esDocente ? JSON.stringify(limpio) : null,
 					estado: 'abierta', clave_idempotencia: clave, date_created: new Date(), user_created: actor,
 				};
 				await trx('wge_inversiones').insert(fila);

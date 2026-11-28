@@ -1,4 +1,5 @@
 // Arqueo del banco: conteo de billetes físicos por denominación y su cuadre contra el saldo del sistema.
+import { idiomaDe, traducirMensaje } from './mensajes.js';
 import { WgeError, ROLES, exigirRol, exigirEquipo, exigirResponsableBanco, ahoraColombia } from './lib.js';
 
 /** Denominaciones impresas de cada país (iguales en Wonderland, Neverland y Dreamland). */
@@ -397,6 +398,7 @@ export function rutasArqueo(router, { ruta, db }) {
 			Object.assign(p, Object.fromEntries(Object.entries(await virtualDelBanco(db, edicion.id, p.id)).map(([k, v]) => [`virtual_${k}`, v])));
 			p.inventario = await inventarioBanco(db, edicion.id, p.id);
 			Object.assign(p, await movimientosBanco(db, edicion.id, p.id));
+			for (const m of p.movimientos ?? []) m.titulo = traducirMensaje(m.titulo, idiomaDe(req));
 		}
 		const historial = await db('wge_arqueos as a').leftJoin('directus_users as u', 'u.id', 'a.user_created')
 			.where('a.edicion_id', edicion.id).orderBy('a.date_created', 'desc').limit(50)

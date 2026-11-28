@@ -729,7 +729,17 @@
         "enBanco": "En banco:",
         "llevas": "Llevas {{n}} de {{total}}",
         "tePasaste": "te pasaste {{n}}",
-        "faltan": "faltan {{n}}"
+        "faltan": "faltan {{n}}",
+        "miCaja": "Tu caja",
+        "miEfectivo": "Efectivo",
+        "miCuenta": "Tu cuenta",
+        "miCajaAyuda": "Lo que inviertan contigo entra aquí; al retirar, lo pagas de aquí.",
+        "esperaRondaBanco": "El banco abre las rondas. Cuando haya una abierta, podrás recibir inversiones.",
+        "recibisteTu": "la recibiste tú",
+        "recibio": "la recibió {{nombre}}",
+        "recibioBanco": "la recibió el banco",
+        "pagasCaja": "Lo pagas de tu caja (efectivo).",
+        "pagasCuenta": "Lo pagas de tu cuenta."
       },
       "quedan": "Quedan {{n}}"
     },

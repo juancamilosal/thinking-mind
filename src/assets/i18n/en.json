@@ -729,7 +729,17 @@
         "enBanco": "In bank:",
         "llevas": "You have {{n}} of {{total}}",
         "tePasaste": "{{n}} too much",
-        "faltan": "{{n}} short"
+        "faltan": "{{n}} short",
+        "miCaja": "Your cash box",
+        "miEfectivo": "Cash",
+        "miCuenta": "Your account",
+        "miCajaAyuda": "Investments made with you go in here; when withdrawn, you pay them from here.",
+        "esperaRondaBanco": "The bank opens the rounds. When one is open, you can receive investments.",
+        "recibisteTu": "received by you",
+        "recibio": "received by {{nombre}}",
+        "recibioBanco": "received by the bank",
+        "pagasCaja": "You pay it from your cash box (cash).",
+        "pagasCuenta": "You pay it from your account."
       },
       "quedan": "{{n}} left"
     },

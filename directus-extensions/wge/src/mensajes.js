@@ -214,6 +214,71 @@ const TRADUCCIONES = [
 	['La ronda debe durar $1 minutos', 'The round must last $1 minutes', 'La manche doit durer $1 minutes'],
 	['Ya hay una ronda abierta; ciérrala antes de abrir otra', 'A round is already open; close it before opening another', "Une manche est déjà ouverte ; clôturez-la avant d'en ouvrir une autre"],
 	['Fuera del horario de la economía (o le quedan menos de 5 minutos)', 'Outside the economy schedule (or less than 5 minutes remain)', "En dehors de l'horaire de l'économie (ou il reste moins de 5 minutes)"],
+	['Esta inversión la recibió el banco u otro docente: la retira quien la recibió', 'This investment was received by the bank or another teacher: whoever received it withdraws it', "Cet investissement a été reçu par la banque ou un autre enseignant : c'est lui qui le retire"],
+	['Debes entregar $1 y solo tienes $2', 'You must hand over $1 and you only have $2', 'Tu dois remettre $1 et tu n’as que $2'],
+	// Títulos de movimientos (portal de familias y arqueo del banco)
+	["Entrada", "Money in", "Entrée"],
+	["Salida", "Money out", "Sortie"],
+	["Consignación en su cuenta", "Deposit to their account", "Dépôt sur son compte"],
+	["Consignó en su cuenta", "Deposited to their account", "A déposé sur son compte"],
+	["Retiro de su cuenta", "Withdrawal from their account", "Retrait de son compte"],
+	["Retiró de su cuenta", "Withdrew from their account", "A retiré de son compte"],
+	["Pagó con tarjeta en GO•STORE", "Paid by card at GO•STORE", "A payé par carte à GO•STORE"],
+	["Transferencia de su docente", "Transfer from their teacher", "Virement de son enseignant"],
+	["Transferencia de $1", "Transfer from $1", "Virement de $1"],
+	["Recibió de su docente", "Received from their teacher", "Reçu de son enseignant"],
+	["Recibió de $1", "Received from $1", "Reçu de $1"],
+	["Retiró su inversión de una empresa", "Withdrew their investment from a company", "A retiré son investissement d'une entreprise"],
+	["Retiró su inversión de $1", "Withdrew their investment from $1", "A retiré son investissement de $1"],
+	["Invirtió en una empresa", "Invested in a company", "A investi dans une entreprise"],
+	["Invirtió en $1", "Invested in $1", "A investi dans $1"],
+	["Dinero de bienvenida", "Welcome money", "Argent de bienvenue"],
+	["Compra en GO•STORE", "Purchase at GO•STORE", "Achat à GO•STORE"],
+	["Su cuenta volvió al banco", "Their account went back to the bank", "Son compte est retourné à la banque"],
+	["Devolvió su dinero al banco", "Returned their money to the bank", "A rendu son argent à la banque"],
+	["Recibido de la caja GO•STORE", "Received from the GO•STORE till", "Reçu de la caisse GO•STORE"],
+	["Transferencia a un docente", "Transfer to a teacher", "Virement à un enseignant"],
+	["Transferencia a $1", "Transfer to $1", "Virement à $1"],
+	["Entregado a un docente", "Handed to a teacher", "Remis à un enseignant"],
+	["Entregado a $1", "Handed to $1", "Remis à $1"],
+	["Pago con tarjeta en GO•STORE", "Card payment at GO•STORE", "Paiement par carte à GO•STORE"],
+	["Pago con tarjeta en GO•STORE · $1", "Card payment at GO•STORE · $1", "Paiement par carte à GO•STORE · $1"],
+	["Inversión de $1 en $2", "Investment by $1 in $2", "Investissement de $1 dans $2"],
+	["Inversión de $1", "Investment by $1", "Investissement de $1"],
+	["Retiro de $1 ($2)", "Withdrawal by $1 ($2)", "Retrait de $1 ($2)"],
+	["Retiro de $1", "Withdrawal by $1", "Retrait de $1"],
+	["Bienvenida a un estudiante", "Welcome money for a student", "Bienvenue d'un élève"],
+	["Bienvenida a $1", "Welcome money for $1", "Bienvenue de $1"],
+	["Devolución de un estudiante (retirado)", "Return from a student (withdrawn)", "Restitution d'un élève (retiré)"],
+	["Devolución de $1 (retirado)", "Return from $1 (withdrawn)", "Restitution de $1 (retiré)"],
+	["Reverso: el dinero volvió", "Reversal: the money came back", "Annulation : l'argent est revenu"],
+	["Reverso: dinero devuelto", "Reversal: money returned", "Annulation : argent rendu"],
+	["Reverso del dinero agregado al banco", "Reversal of money added to the bank", "Annulation de l'argent ajouté à la banque"],
+	["Saldo virtual cargado al banco", "Virtual balance loaded to the bank", "Solde virtuel chargé à la banque"],
+	["Dinero agregado al banco", "Money added to the bank", "Argent ajouté à la banque"],
+	["Dinero asignado al banco", "Money assigned to the bank", "Argent attribué à la banque"],
+	["Ajuste del dinero del banco", "Bank money adjustment", "Ajustement de l'argent de la banque"],
+	// Textos de las empresas de W-Funds que trae el sistema por defecto
+	["Sembramos bosques y producimos energía con el sol y el viento.", "We plant forests and produce energy from the sun and the wind.", "Nous plantons des forêts et produisons de l’énergie avec le soleil et le vent."],
+	["Todo el mundo necesita energía limpia", "Everyone needs clean energy", "Tout le monde a besoin d’énergie propre"],
+	["Crece despacio, pero seguro", "It grows slowly, but surely", "Elle grandit lentement, mais sûrement"],
+	["Cuidas el planeta mientras ganas", "You care for the planet while you earn", "Tu prends soin de la planète en gagnant"],
+	["Limpiamos los océanos y reciclamos el plástico que sacamos del mar.", "We clean the oceans and recycle the plastic we take out of the sea.", "Nous nettoyons les océans et recyclons le plastique retiré de la mer."],
+	["Cada vez más empresas pagan por reciclar", "More and more companies pay to recycle", "De plus en plus d’entreprises paient pour recycler"],
+	["Es la inversión más tranquila", "It is the calmest investment", "C’est l’investissement le plus tranquille"],
+	["Ayudas a salvar a los animales del mar", "You help save sea animals", "Tu aides à sauver les animaux marins"],
+	["Diseñamos juguetes y robots para aprender construyendo.", "We design toys and robots to learn by building.", "Nous concevons des jouets et des robots pour apprendre en construisant."],
+	["Niños de todo el mundo quieren nuestros productos", "Children all over the world want our products", "Les enfants du monde entier veulent nos produits"],
+	["Inventamos algo nuevo cada temporada", "We invent something new every season", "Nous inventons quelque chose de nouveau chaque saison"],
+	["Puede ganar más que un fondo tranquilo", "It can earn more than a calm fund", "Elle peut gagner plus qu’un fonds tranquille"],
+	["Producimos música, películas y arte de nuevos talentos.", "We produce music, films and art by new talents.", "Nous produisons de la musique, des films et de l’art de nouveaux talents."],
+	["Un solo éxito puede hacernos ganar mucho", "A single hit can make us earn a lot", "Un seul succès peut nous faire gagner beaucoup"],
+	["Trabajamos con artistas de todos los países", "We work with artists from every country", "Nous travaillons avec des artistes de tous les pays"],
+	["El público siempre busca algo nuevo", "Audiences are always looking for something new", "Le public cherche toujours quelque chose de nouveau"],
+	["Creamos inteligencia artificial que ayuda a las personas a resolver problemas e inventar el futuro.", "We create artificial intelligence that helps people solve problems and invent the future.", "Nous créons une intelligence artificielle qui aide les gens à résoudre des problèmes et à inventer l’avenir."],
+	["La inteligencia artificial está en todas partes", "Artificial intelligence is everywhere", "L’intelligence artificielle est partout"],
+	["Si nuestro invento funciona, es el fondo que más gana", "If our invention works, it is the fund that earns the most", "Si notre invention fonctionne, c’est le fonds qui gagne le plus"],
+	["Ojo: si el invento falla, puedes perder dinero", "Careful: if the invention fails, you can lose money", "Attention : si l’invention échoue, tu peux perdre de l’argent"],
 ];
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -247,4 +312,11 @@ export function traducirMensaje(mensaje, idioma) {
 		if (m) return patron[idioma].replace(/\$(\d)/g, (_, n) => m[Number(n)] ?? '');
 	}
 	return mensaje;
+}
+
+/** Textos de una empresa de W-Funds en el idioma pedido (los que trae el sistema; los escritos a mano quedan tal cual). */
+export function traducirFondo(f, idioma) {
+	if (!f || (idioma !== 'en' && idioma !== 'fr')) return f;
+	const lineas = (v) => (v == null ? v : String(v).split('\n').map((l) => traducirMensaje(l.trim(), idioma)).join('\n'));
+	return { ...f, a_que_se_dedica: lineas(f.a_que_se_dedica), por_que_invertir: lineas(f.por_que_invertir) };
 }
