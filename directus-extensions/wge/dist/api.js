@@ -2157,7 +2157,10 @@ function rutasArqueo(router, { ruta, db }) {
 				.leftJoin('wge_billeteras as b', function () {
 					this.on('b.docente_id', 'q.usuario_id').andOnVal('b.pais_id', p.id).andOnVal('b.tipo_dueno', 'docente');
 				})
-				.where('q.edicion_id', edicion.id).where('r.name', ROLES.DOCENTE)
+				.where('q.edicion_id', edicion.id)
+				// Docente como rol principal o como rol adicional (p. ej. un docente de AYO vinculado a Will-Go)
+				.where((w) => w.where('r.name', ROLES.DOCENTE)
+					.orWhere((v) => v.whereNotIn('r.name', [ROLES.ADMIN, ROLES.ADMIN_WG]).whereRaw(`u.wge_roles_extra::text like '%"docente"%'`)))
 				.where((w) => w.whereNull('q.pais_id').orWhere('q.pais_id', p.id))
 				.select('u.id', 'u.first_name as nombre', 'u.last_name as apellido', 'q.pais_id', db.raw('coalesce(b.saldo, 0)::int as saldo'),
 					db.raw(`coalesce((select c.saldo from wge_billeteras c where c.docente_id = q.usuario_id and c.pais_id = ? and c.tipo_dueno = 'cuenta'), 0)::int as cuenta`, [p.id]),
