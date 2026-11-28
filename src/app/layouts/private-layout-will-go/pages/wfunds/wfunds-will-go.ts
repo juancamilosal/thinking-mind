@@ -53,6 +53,18 @@ const RIESGO: Record<string, { texto: string; clase: string }> = {
           </div>
         }
 
+        @if (datos.soy_docente) {
+          <!-- Caja del docente: ahí entra lo que le invierten y de ahí sale lo que paga al retirar -->
+          <div class="mt-4 rounded-2xl bg-white border border-gray-200 shadow-sm p-4">
+            <p class="text-sm font-semibold text-gray-700">{{ 'wg.banco.wfunds.miCaja' | translate }}</p>
+            <div class="mt-2 grid grid-cols-2 gap-2">
+              <div class="rounded-xl bg-emerald-50 px-3 py-2"><p class="text-xs text-emerald-700">💵 {{ 'wg.banco.wfunds.miEfectivo' | translate }}</p><p class="text-xl font-bold text-gray-900">{{ miles(pais.mi_efectivo ?? 0) }}</p></div>
+              <div class="rounded-xl bg-indigo-50 px-3 py-2"><p class="text-xs text-indigo-700">💳 {{ 'wg.banco.wfunds.miCuenta' | translate }}</p><p class="text-xl font-bold text-gray-900">{{ miles(pais.mi_cuenta ?? 0) }}</p></div>
+            </div>
+            <p class="mt-2 text-xs text-gray-500">{{ 'wg.banco.wfunds.miCajaAyuda' | translate }}</p>
+          </div>
+        }
+
         <!-- Estado de la ronda -->
         @if (datos.ronda; as r) {
           @if (r.cierre_programado && restante <= 0) {
@@ -78,10 +90,18 @@ const RIESGO: Record<string, { texto: string; clase: string }> = {
                 <p class="text-[11px] opacity-90">{{ pais.vigentes.length }} {{ (pais.vigentes.length === 1 ? 'wg.banco.wfunds.inversion' : 'wg.banco.wfunds.inversiones') | translate }}</p>
               </div>
             </div>
+@if (!datos.soy_docente) {
             <button type="button" (click)="confirmarCierre = true" class="mt-3 w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold bg-white text-emerald-700 hover:bg-emerald-50">{{ 'wg.banco.wfunds.cerrarAhora' | translate }}</button>
+            }
           </div>
           }
         } @else {
+          @if (datos.soy_docente) {
+          <div class="mt-4 rounded-2xl p-5 bg-white border border-gray-200 shadow-sm">
+            <p class="font-bold text-gray-800">{{ 'wg.banco.wfunds.sinRonda' | translate }}</p>
+            <p class="text-sm text-gray-500 mt-1">{{ 'wg.banco.wfunds.esperaRondaBanco' | translate }}</p>
+          </div>
+          } @else {
           <div class="mt-4 rounded-2xl p-5 bg-white border border-gray-200 shadow-sm">
             <p class="font-bold text-gray-800">{{ 'wg.banco.wfunds.sinRonda' | translate }}</p>
             @if (datos.edicion.estado === 'abierta' && datos.reanudacion?.automaticas && datos.reanudacion.proxima) {
@@ -116,6 +136,7 @@ const RIESGO: Record<string, { texto: string; clase: string }> = {
             </button>
             }
           </div>
+          }
         }
 
         @if (aviso) {
@@ -200,11 +221,13 @@ const RIESGO: Record<string, { texto: string; clase: string }> = {
               @for (i of vigentesFiltradas; track i.id) {
                 <li class="px-4 py-3">
                   <p class="font-semibold text-gray-800 leading-snug">{{ i.nombre }} {{ i.apellido }}</p>
-                  <p class="text-xs text-gray-500">{{ i.medio === 'cuenta' ? '💳' : '💵' }} {{ fondo(i.fondo_id)?.nombre }} · {{ i.ronda }}</p>
+                  <p class="text-xs text-gray-500">{{ i.medio === 'cuenta' ? '💳' : '💵' }} {{ fondo(i.fondo_id)?.nombre }} · {{ i.ronda }} · {{ i.mia ? ('wg.banco.wfunds.recibisteTu' | translate) : (i.receptor ? ('wg.banco.wfunds.recibio' | translate: { nombre: i.receptor }) : ('wg.banco.wfunds.recibioBanco' | translate)) }}</p>
                   <div class="mt-2 flex items-center justify-between gap-3">
                     <p class="text-sm text-gray-600 whitespace-nowrap">{{ miles(i.monto) }} → <b class="text-gray-800">{{ miles(i.valor_actual) }}</b>
                       <span class="ml-1 font-bold" [class]="ganancia(i) >= 0 ? 'text-emerald-700' : 'text-red-600'">({{ ganancia(i) >= 0 ? '+' : '−' }}{{ miles(abs(ganancia(i))) }})</span></p>
-                    <button type="button" (click)="aRetirar = i" class="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900">{{ 'wg.banco.wfunds.retirar' | translate }}</button>
+                    @if (!datos.soy_docente || i.mia) {
+                      <button type="button" (click)="aRetirar = i" class="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900">{{ 'wg.banco.wfunds.retirar' | translate }}</button>
+                    }
                   </div>
                   @if (i.historial?.length) {
                     <div class="mt-2 flex flex-wrap gap-1.5">
@@ -342,6 +365,9 @@ const RIESGO: Record<string, { texto: string; clase: string }> = {
           <h2 id="titulo-retiro" class="text-lg font-bold text-gray-800">{{ 'wg.banco.wfunds.retirarTitulo' | translate: { nombre: aRetirar.nombre } }}</h2>
           <p class="text-sm text-gray-600 mt-2"
              [innerHTML]="'wg.banco.wfunds.retirarTexto' | translate: { empresa: fondo(aRetirar.fondo_id)?.nombre ?? '', valor: miles(aRetirar.valor_actual), monto: miles(aRetirar.monto) }"></p>
+          @if (datos?.soy_docente) {
+            <p class="mt-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{{ (aRetirar.medio === 'cuenta' ? 'wg.banco.wfunds.pagasCuenta' : 'wg.banco.wfunds.pagasCaja') | translate }}</p>
+          }
           <!-- Sin elegir billetes: el estudiante recibe lo que vale hoy la inversión -->
           <div class="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-center justify-between gap-3">
             <span class="text-sm font-semibold text-emerald-800">{{ 'wg.montofondos.recibe' | translate }}</span>

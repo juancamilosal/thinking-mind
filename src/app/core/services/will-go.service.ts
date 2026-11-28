@@ -253,13 +253,19 @@ export interface InversionWfunds {
   valor_actual?: number; historial?: { ronda: string; rendimiento: number; antes: number; despues: number }[];
   /** De dónde salió el dinero: efectivo o la cuenta del estudiante (ahí vuelve al retirar). */
   medio?: 'efectivo' | 'cuenta';
+  /** Quién recibió el dinero (y lo paga al retirar): null = el banco; si no, el nombre del docente. `mia`: la recibió quien consulta. */
+  receptor?: string | null; receptor_docente_id?: string | null; mia?: boolean;
 }
 export interface PaisWfunds {
   id: string; nombre: string; codigo_moneda: string | null; color: string | null; saldo_banco: number; inventario: Record<string, number>;
   estudiantes: { id: string; nombre: string; apellido: string; saldo: number; cuenta?: number }[];
   inversiones: InversionWfunds[]; vigentes: InversionWfunds[]; retiradas: InversionWfunds[];
+  /** Solo para el docente: lo que tiene en su caja (efectivo) y en su cuenta. */
+  mi_efectivo?: number; mi_cuenta?: number;
 }
 export interface DatosWfunds {
+  /** El docente recibe inversiones de su país en su caja; abrir y cerrar rondas es del banco. */
+  soy_docente?: boolean;
   edicion: { id: string; nombre: string; estado: string }; denominaciones: number[];
   ronda: RondaWfunds | null; rondas: RondaWfunds[]; fondos: FondoWfunds[]; paises: PaisWfunds[];
   /** Hora del servidor (para la cuenta regresiva) y fin de la franja del horario actual (null = fuera del horario). */

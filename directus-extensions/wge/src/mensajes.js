@@ -214,6 +214,8 @@ const TRADUCCIONES = [
 	['La ronda debe durar $1 minutos', 'The round must last $1 minutes', 'La manche doit durer $1 minutes'],
 	['Ya hay una ronda abierta; ciérrala antes de abrir otra', 'A round is already open; close it before opening another', "Une manche est déjà ouverte ; clôturez-la avant d'en ouvrir une autre"],
 	['Fuera del horario de la economía (o le quedan menos de 5 minutos)', 'Outside the economy schedule (or less than 5 minutes remain)', "En dehors de l'horaire de l'économie (ou il reste moins de 5 minutes)"],
+	['Esta inversión la recibió el banco u otro docente: la retira quien la recibió', 'This investment was received by the bank or another teacher: whoever received it withdraws it', "Cet investissement a été reçu par la banque ou un autre enseignant : c'est lui qui le retire"],
+	['Debes entregar $1 y solo tienes $2', 'You must hand over $1 and you only have $2', 'Tu dois remettre $1 et tu n’as que $2'],
 	// Títulos de movimientos (portal de familias y arqueo del banco)
 	["Entrada", "Money in", "Entrée"],
 	["Salida", "Money out", "Sortie"],

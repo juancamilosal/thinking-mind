@@ -52,6 +52,7 @@ export const MENU_POR_ROL: Record<RolWillGo, OpcionMenu[]> = {
     INICIO,
     { texto: 'wg.nucleo.menu.entregarBilletes', ruta: '/private-will-go/entregar', icono: ICONOS.billetes, requiere: 'equipo' },
     { texto: 'wg.nucleo.menu.rubrica', ruta: '/private-will-go/rubrica', icono: ICONOS.rubrica, requiere: 'equipo' },
+    { texto: 'wg.nucleo.menu.wfunds', ruta: '/private-will-go/wfunds', icono: ICONOS.fondos, requiere: 'equipo' },
     { texto: 'wg.nucleo.menu.tipoCambio', ruta: '/private-will-go/tipo-cambio', icono: ICONOS.tasas, requiere: 'equipo' },
     SALDO,
   ],
