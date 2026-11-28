@@ -1518,10 +1518,12 @@ function rutasAdmin(router, { ruta, db, services, getSchema, env, logger }) {
 					[...sqlCursosDelPrograma('cc.curso_id', e.curso_id).valores, ...sqlCursosDelPrograma('cc.curso_id', e.curso_id).valores]))
 			.select('br.n as br_n', ...CRITERIOS.map((k) => `br.${k} as br_${k}`))
 			.orderBy([{ column: 'e.apellido' }, { column: 'e.nombre' }]);
+		const { porEstudiante } = await sinCalificarPorEstudiante(db, e.id);
 		return filas.map(({ br_n: n, ...f }) => {
 			const fila = { n };
 			for (const k of CRITERIOS) { fila[k] = f[`br_${k}`]; delete f[`br_${k}`]; }
-			return { ...f, br75: br75De(fila) };
+			// BR75 con penalización (bloques sin calificar = 0) y el real, sin penalización
+			return { ...f, br75: br75De(fila, porEstudiante.get(f.id)?.length ?? 0), br75_real: br75De(fila) };
 		});
 	}));
 
@@ -2700,13 +2702,52 @@ const META_BR75 = 75;
  * BR75 de un estudiante a partir de los promedios de sus calificaciones (0 a 3 por criterio):
  * el % de cada criterio y el total (promedio de los cuatro), redondeados. Sin calificaciones, null.
  */
-function br75De(fila) {
+function br75De(fila, sinCalificar = 0) {
 	const n = Number(fila?.n ?? 0);
-	if (!n) return { evaluaciones: 0, total: null, criterios: Object.fromEntries(CRITERIOS.map((c) => [c, null])), meta: META_BR75 };
-	const pct = (v) => Math.round((Number(v ?? 0) / NIVEL_MAXIMO) * 100);
-	const criterios = Object.fromEntries(CRITERIOS.map((c) => [c, pct(fila[c])]));
-	const total = Math.round(CRITERIOS.reduce((t, c) => t + Number(fila[c] ?? 0), 0) / CRITERIOS.length / NIVEL_MAXIMO * 100);
-	return { evaluaciones: n, total, criterios, meta: META_BR75 };
+	const f = Math.max(0, Number(sinCalificar) || 0);
+	if (!n && !f) return { evaluaciones: 0, sin_calificar: 0, total: null, criterios: Object.fromEntries(CRITERIOS.map((c) => [c, null])), meta: META_BR75 };
+	// Penalización: cada bloque sin calificar (con el estudiante presente) cuenta como una calificación en 0
+	const factor = n / (n + f);
+	const nivel = (c) => (n ? Number(fila[c] ?? 0) * factor : 0);
+	const pct = (v) => Math.round((v / NIVEL_MAXIMO) * 100);
+	const criterios = Object.fromEntries(CRITERIOS.map((c) => [c, pct(nivel(c))]));
+	const total = pct(CRITERIOS.reduce((t, c) => t + nivel(c), 0) / CRITERIOS.length);
+	return { evaluaciones: n, sin_calificar: f, total, criterios, meta: META_BR75 };
+}
+
+/**
+ * Bloques del tipo de cambio (los cálculos que ya ocurrieron, con su fin) en los que el estudiante no recibió
+ * ninguna calificación. Un bloque termina en `fin` y dura `minutos`; cuenta si hubo calificación en [fin − minutos, fin).
+ */
+function bloquesSinCalificar(fines, fechasCalificacion, minutos) {
+	const ms = minutos * 60000;
+	const fechas = fechasCalificacion.map((d) => new Date(d).getTime());
+	return fines.filter((fin) => {
+		const t = new Date(fin).getTime();
+		return !fechas.some((x) => x >= t - ms && x < t);
+	});
+}
+
+/**
+ * Por estudiante presente de la edición: los bloques (del intervalo del tipo de cambio de la edición) de su país en
+ * los que no lo calificaron. Solo para el administrativo: el acudiente ve el promedio real, sin penalización.
+ */
+async function sinCalificarPorEstudiante(db, edicionId) {
+	const edicion = await db('wge_ediciones').where('id', edicionId).first('parametros_fx');
+	const parametros = { ...FX_POR_DEFECTO, ...((typeof edicion?.parametros_fx === 'string' ? JSON.parse(edicion.parametros_fx) : edicion?.parametros_fx) ?? {}) };
+	const minutos = Math.max(5, Number(parametros.intervalo_minutos) || 30);
+	const ventanas = await db('wge_fx as f').join('wge_paises as p', 'p.id', 'f.pais_id').where('p.edicion_id', edicionId).select('f.pais_id', 'f.ventana');
+	const finesDe = new Map();
+	for (const v of ventanas) { if (!finesDe.has(v.pais_id)) finesDe.set(v.pais_id, []); finesDe.get(v.pais_id).push(v.ventana); }
+	const presentes = await db('wge_participantes').where({ edicion_id: edicionId, presente: true }).whereNotNull('pais_id')
+		.whereRaw('coalesce(retirado, false) = false').select('id', 'pais_id');
+	const califs = await db('wge_evaluaciones as ev').join('wge_participantes as pa', 'pa.id', 'ev.participante_id')
+		.where('pa.edicion_id', edicionId).select('ev.participante_id', 'ev.date_created');
+	const fechasDe = new Map();
+	for (const c of califs) { if (!fechasDe.has(c.participante_id)) fechasDe.set(c.participante_id, []); fechasDe.get(c.participante_id).push(c.date_created); }
+	const resultado = new Map();
+	for (const p of presentes) resultado.set(p.id, bloquesSinCalificar(finesDe.get(p.pais_id) ?? [], fechasDe.get(p.id) ?? [], minutos));
+	return { minutos, porEstudiante: resultado };
 }
 
 /**
@@ -2714,7 +2755,7 @@ function br75De(fila) {
  * calificación). filas = [{ n, uso_lengua, ... }] (promedios por estudiante calificado); estudiantes = cuántos hay.
  */
 function br75Consolidado(filas, estudiantes) {
-	const calificados = filas.filter((f) => Number(f.n) > 0).map((f) => br75De(f));
+	const calificados = filas.filter((f) => Number(f.n) > 0 || Number(f.sin_calificar) > 0).map((f) => br75De(f, f.sin_calificar));
 	const prom = (vals) => (vals.length ? Math.round(vals.reduce((t, v) => t + v, 0) / vals.length) : null);
 	return {
 		total: prom(calificados.map((b) => b.total)),
@@ -2786,7 +2827,16 @@ function rutasRubrica(router, { ruta, db }) {
 				'u.first_name as docente_nombre', 'u.last_name as docente_apellido');
 		const promedio = { n: calificaciones.length };
 		for (const c of CRITERIOS) promedio[c] = calificaciones.length ? calificaciones.reduce((t, f) => t + Number(f[c] ?? 0), 0) / calificaciones.length : 0;
-		return { estudiante: { id: p.id, nombre: p.nombre, apellido: p.apellido, grado: p.grado }, br75: br75De(promedio), calificaciones };
+		const { minutos, porEstudiante } = await sinCalificarPorEstudiante(db, p.edicion_id);
+		const faltan = porEstudiante.get(p.id) ?? [];
+		return {
+			estudiante: { id: p.id, nombre: p.nombre, apellido: p.apellido, grado: p.grado },
+			br75: br75De(promedio, faltan.length), // con penalización (lo que ve el administrativo)
+			br75_real: br75De(promedio), // sin penalización (lo que ve el acudiente)
+			bloque_minutos: minutos,
+			sin_calificar: faltan.map((fin) => ({ inicio: new Date(new Date(fin).getTime() - minutos * 60000), fin })),
+			calificaciones,
+		};
 	}));
 
 	/**
@@ -3098,7 +3148,13 @@ function rutasTipoCambio(router, { ruta, db }) {
 		const promedios = await db('wge_evaluaciones as ev').join('wge_participantes as pa', 'pa.id', 'ev.participante_id')
 			.where('pa.edicion_id', edicionId).whereNotNull('pa.pais_id').whereRaw('coalesce(pa.retirado, false) = false')
 			.groupBy('pa.id', 'pa.pais_id')
-			.select('pa.pais_id', db.raw('count(*)::int as n'), ...CRITERIOS.map((c) => db.raw(`avg(ev.${c})::float as ${c}`)));
+			.select('pa.id', 'pa.pais_id', db.raw('count(*)::int as n'), ...CRITERIOS.map((c) => db.raw(`avg(ev.${c})::float as ${c}`)));
+		// Con penalización: los bloques sin calificar de cada estudiante presente cuentan como 0 (también quien nunca fue calificado)
+		const { porEstudiante } = await sinCalificarPorEstudiante(db, edicionId);
+		const vistos = new Set(promedios.map((f) => f.id));
+		for (const f of promedios) f.sin_calificar = porEstudiante.get(f.id)?.length ?? 0;
+		const paisDe = new Map((await db('wge_participantes').where('edicion_id', edicionId).whereIn('id', [...porEstudiante.keys()]).select('id', 'pais_id')).map((x) => [x.id, x.pais_id]));
+		for (const [id, faltan] of porEstudiante) if (!vistos.has(id) && faltan.length) promedios.push({ id, pais_id: paisDe.get(id), n: 0, sin_calificar: faltan.length });
 		const conteo = await db('wge_participantes').where('edicion_id', edicionId).whereNotNull('pais_id').whereRaw('coalesce(retirado, false) = false')
 			.groupBy('pais_id').select('pais_id', db.raw('count(*)::int as n'));
 		const estudiantesDe = new Map(conteo.map((c) => [c.pais_id, c.n]));

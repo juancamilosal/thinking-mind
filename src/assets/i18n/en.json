@@ -736,7 +736,15 @@
       "calificados": "Rated students",
       "enMeta": "At the goal ({{n}}% or more)",
       "porCriterio": "By criterion",
-      "resumenPais": "{{c}} of {{n}} rated · {{m}} at the goal"
+      "resumenPais": "{{c}} of {{n}} rated · {{m}} at the goal",
+      "conPenalizacion": "with penalty",
+      "realCorto": "actual {{n}}%",
+      "realAyuda": "Without penalty: what the parent sees",
+      "penalizacion": "{{n}} {{m}}-minute blocks without a rating: each counts as 0.",
+      "realAcudiente": "Actual, without penalty (what the parent sees): {{n}}%",
+      "sinCalificacion": "No rating",
+      "bloqueSinCalificar": "Present, and nobody rated them in this block.",
+      "consolidadoPenalizacion": "Includes the penalty: each block without a rating for a present student counts as 0."
     },
     "cuentas": {
       "titulo": "Accounts and cards",

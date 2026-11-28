@@ -79,3 +79,17 @@ test('BR75 consolidado: cada estudiante pesa lo mismo, cuántos están en la met
 	assert.equal(c.en_meta, 1);
 	assert.equal(br75Consolidado([], 3).total, null);
 });
+
+import { bloquesSinCalificar } from '../src/rubrica.js';
+
+test('BR75 con penalización: cada bloque sin calificar cuenta como 0', () => {
+	const real = br75De({ n: 3, uso_lengua: 2.4, iniciativa: 2.4, nivel_reto: 2.4, colaboracion: 2.4 }); // 80 %
+	const pen = br75De({ n: 3, uso_lengua: 2.4, iniciativa: 2.4, nivel_reto: 2.4, colaboracion: 2.4 }, 2);
+	assert.equal(real.total, 80);
+	assert.equal(pen.total, 48); // 80 × 3 ÷ 5
+	assert.equal(pen.sin_calificar, 2);
+	assert.equal(br75De({ n: 0 }, 4).total, 0); // presente y nunca calificado
+	const fines = ['2026-11-28T14:30:00Z', '2026-11-28T15:00:00Z', '2026-11-28T15:30:00Z'];
+	const faltan = bloquesSinCalificar(fines, ['2026-11-28T14:10:00Z', '2026-11-28T15:29:59Z'], 30);
+	assert.deepEqual(faltan, ['2026-11-28T15:00:00Z']);
+});

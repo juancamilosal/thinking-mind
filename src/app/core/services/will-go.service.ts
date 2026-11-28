@@ -148,13 +148,16 @@ export interface Participante {
   nombre: string; apellido: string; grado: string | null; colegio_id: string | null; colegio: string | null; saldo: number;
   corresponde: boolean;
   retirado: boolean | null; motivo_retiro: string | null; fecha_retiro: string | null; pidio_reembolso: boolean;
+  /** Con penalización (bloques sin calificar = 0): lo que ve el administrativo. */
   br75?: Br75;
+  /** Real, sin penalización: lo que ve el acudiente. */
+  br75_real?: Br75;
 }
 
 /** BR75: % de cada criterio de la rúbrica (0 a 100) y total, frente a la meta del 75 %. null = sin calificaciones. */
-export interface Br75 { evaluaciones: number; total: number | null; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; meta: number; }
+export interface Br75 { evaluaciones: number; sin_calificar?: number; total: number | null; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; meta: number; }
 export interface CalificacionBr75 { id: string; uso_lengua: number; iniciativa: number; nivel_reto: number; colaboracion: number; puntaje: number; idioma: string | null; evidencia: string | null; date_created: string; docente_nombre: string | null; docente_apellido: string | null; }
-export interface RubricaEstudiante { estudiante: { id: string; nombre: string; apellido: string; grado: string | null }; br75: Br75; calificaciones: CalificacionBr75[]; }
+export interface RubricaEstudiante { estudiante: { id: string; nombre: string; apellido: string; grado: string | null }; br75: Br75; br75_real?: Br75; bloque_minutos?: number; sin_calificar?: { inicio: string; fin: string }[]; calificaciones: CalificacionBr75[]; }
 
 export interface MiembroEquipo {
   id: string; usuario_id: string; pais_id: string | null; pais: string | null;

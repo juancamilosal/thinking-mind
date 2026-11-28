@@ -736,7 +736,15 @@
       "calificados": "Élèves évalués",
       "enMeta": "À l'objectif ({{n}} % ou plus)",
       "porCriterio": "Par critère",
-      "resumenPais": "{{c}} sur {{n}} évalués · {{m}} à l'objectif"
+      "resumenPais": "{{c}} sur {{n}} évalués · {{m}} à l'objectif",
+      "conPenalizacion": "avec pénalité",
+      "realCorto": "réel {{n}} %",
+      "realAyuda": "Sans pénalité : ce que voit le parent",
+      "penalizacion": "{{n}} blocs de {{m}} minutes sans évaluation : chacun compte 0.",
+      "realAcudiente": "Réel, sans pénalité (ce que voit le parent) : {{n}} %",
+      "sinCalificacion": "Sans évaluation",
+      "bloqueSinCalificar": "Présent, et personne ne l'a évalué pendant ce bloc.",
+      "consolidadoPenalizacion": "Inclut la pénalité : chaque bloc sans évaluation d'un élève présent compte 0."
     },
     "cuentas": {
       "titulo": "Comptes et cartes",

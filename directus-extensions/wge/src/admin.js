@@ -6,7 +6,7 @@ import { idiomaDe } from './mensajes.js';
 import { Readable } from 'node:stream';
 import { totalDelConteo, montoOConteo, virtualDelBanco } from './arqueo.js';
 import { retirarInversion } from './wfunds.js';
-import { br75De, CRITERIOS } from './rubrica.js';
+import { br75De, CRITERIOS, sinCalificarPorEstudiante } from './rubrica.js';
 import { WgeError, ROLES, exigirRol, exigirTexto, traerInscritos, darBienvenida, billeteraBloqueada, moverSaldo, sqlCorresponde, sqlCursosDelPrograma, tieneRol, rolesDe, llavesDe, asegurarGrupoKids, esGrupoKids } from './lib.js';
 
 const CAMPOS_JSON = ['horario', 'parametros_fx'];
@@ -489,10 +489,12 @@ export function rutasAdmin(router, { ruta, db, services, getSchema, env, logger 
 					[...sqlCursosDelPrograma('cc.curso_id', e.curso_id).valores, ...sqlCursosDelPrograma('cc.curso_id', e.curso_id).valores]))
 			.select('br.n as br_n', ...CRITERIOS.map((k) => `br.${k} as br_${k}`))
 			.orderBy([{ column: 'e.apellido' }, { column: 'e.nombre' }]);
+		const { porEstudiante } = await sinCalificarPorEstudiante(db, e.id);
 		return filas.map(({ br_n: n, ...f }) => {
 			const fila = { n };
 			for (const k of CRITERIOS) { fila[k] = f[`br_${k}`]; delete f[`br_${k}`]; }
-			return { ...f, br75: br75De(fila) };
+			// BR75 con penalización (bloques sin calificar = 0) y el real, sin penalización
+			return { ...f, br75: br75De(fila, porEstudiante.get(f.id)?.length ?? 0), br75_real: br75De(fila) };
 		});
 	}));
 

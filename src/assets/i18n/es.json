@@ -736,7 +736,15 @@
       "calificados": "Estudiantes calificados",
       "enMeta": "En la meta ({{n}} % o más)",
       "porCriterio": "Por criterio",
-      "resumenPais": "{{c}} de {{n}} calificados · {{m}} en la meta"
+      "resumenPais": "{{c}} de {{n}} calificados · {{m}} en la meta",
+      "conPenalizacion": "con penalización",
+      "realCorto": "real {{n}} %",
+      "realAyuda": "Sin penalización: lo que ve el acudiente",
+      "penalizacion": "{{n}} bloques de {{m}} minutos sin calificar: cada uno cuenta como 0.",
+      "realAcudiente": "Real, sin penalización (lo que ve el acudiente): {{n}} %",
+      "sinCalificacion": "Sin calificación",
+      "bloqueSinCalificar": "Estaba presente y nadie lo calificó en este bloque.",
+      "consolidadoPenalizacion": "Incluye la penalización: cada bloque sin calificar de un estudiante presente cuenta como 0."
     },
     "cuentas": {
       "titulo": "Cuentas y tarjetas",

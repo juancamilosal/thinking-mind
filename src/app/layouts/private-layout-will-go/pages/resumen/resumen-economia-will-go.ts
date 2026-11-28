@@ -59,7 +59,7 @@ const COLORES_FONDOS = ['#F97316', '#3B82F6', '#22C55E', '#A855F7', '#EF4444', '
         <!-- BR75: consolidado de la rúbrica de los estudiantes -->
         @if (datos.br75; as todo) {
           <h2 class="mt-8 text-lg font-bold text-gray-800">{{ 'wg.br75.consolidado' | translate }}</h2>
-          <p class="text-sm text-gray-500">{{ 'wg.br75.consolidadoAyuda' | translate: { n: todo.meta } }}</p>
+          <p class="text-sm text-gray-500">{{ 'wg.br75.consolidadoAyuda' | translate: { n: todo.meta } }} {{ 'wg.br75.consolidadoPenalizacion' | translate }}</p>
           <!-- Total o un país -->
           <div class="mt-3 flex flex-wrap gap-2" role="tablist">
             <button type="button" role="tab" [attr.aria-selected]="!paisBr75" (click)="paisBr75 = ''"

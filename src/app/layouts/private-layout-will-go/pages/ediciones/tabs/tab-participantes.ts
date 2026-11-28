@@ -246,6 +246,7 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
               <div class="text-center">
                 @if (!esDeKids(p)) {
                 <button type="button" (click)="verBr75(p)" class="min-w-[3.5rem] px-2 py-1 rounded-full text-xs font-bold ring-1" [class]="claseBr75(p.br75?.total)" [attr.aria-label]="'wg.br75.verDe' | translate: { nombre: p.nombre }">{{ p.br75?.total != null ? p.br75!.total + ' %' : '—' }}</button>
+                @if (p.br75_real?.total != null && p.br75_real!.total !== p.br75?.total) { <p class="mt-0.5 text-[10px] text-gray-400" [title]="'wg.br75.realAyuda' | translate">{{ 'wg.br75.realCorto' | translate: { n: p.br75_real!.total } }}</p> }
                 }
               </div>
               <label class="col-start-2 xl:col-start-auto flex xl:justify-center items-center gap-2 text-sm text-gray-600">
@@ -273,7 +274,7 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
         <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="titulo-br75">
           <div class="px-6 pt-5 pb-4 border-b border-gray-100 flex items-start gap-3">
             <div class="min-w-0">
-              <p class="text-xs font-bold uppercase tracking-widest text-orange-600">BR75</p>
+              <p class="text-xs font-bold uppercase tracking-widest text-orange-600">BR75 · {{ 'wg.br75.conPenalizacion' | translate }}</p>
               <h2 id="titulo-br75" class="text-lg font-bold text-gray-800 truncate">{{ br75De.nombre }} {{ br75De.apellido }}</h2>
               <p class="text-sm text-gray-500">{{ br75De.grado ? ('wg.pestanas.participantes.grado' | translate: { n: curso(br75De.grado) }) : '' }}{{ br75De.grupo_id ? ' · ' + nombreGrupo(br75De.grupo_id) : '' }}</p>
             </div>
@@ -298,6 +299,12 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
                   <div class="h-3 rounded-full" [style.width.%]="r.br75.total" [class]="r.br75.total >= r.br75.meta ? 'bg-emerald-500' : r.br75.total >= 50 ? 'bg-amber-400' : 'bg-red-500'"></div>
                   <span class="absolute -top-1 h-5 w-0.5 bg-gray-800" [style.left.%]="r.br75.meta" aria-hidden="true"></span>
                 </div>
+                @if (r.br75.sin_calificar) {
+                  <div class="mt-3 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-800">{{ 'wg.br75.penalizacion' | translate: { n: r.br75.sin_calificar, m: r.bloque_minutos } }}</div>
+                }
+                @if (r.br75_real?.total != null) {
+                  <p class="mt-2 text-sm text-gray-600">{{ 'wg.br75.realAcudiente' | translate: { n: r.br75_real!.total } }}</p>
+                }
                 <!-- Cada criterio -->
                 <ul class="mt-5 space-y-3">
                   @for (c of criteriosBr75; track c) {
@@ -314,6 +321,12 @@ import { ConfirmacionService } from '../../../../../core/services/confirmacion.s
                 <!-- Calificaciones -->
                 <h3 class="mt-6 text-sm font-bold text-gray-800">{{ 'wg.br75.historial' | translate }}</h3>
                 <ul class="mt-2 divide-y divide-gray-100 border border-gray-100 rounded-2xl">
+                  @for (b of r.sin_calificar ?? []; track b.fin) {
+                    <li class="px-4 py-3 text-sm bg-red-50/60">
+                      <div class="flex items-center justify-between gap-3"><span class="font-semibold text-red-700">0 / 12 · {{ 'wg.br75.sinCalificacion' | translate }}</span><span class="text-xs text-gray-500">{{ b.inicio | date: 'd MMM, h:mm' }}–{{ b.fin | date: 'h:mm a' }}</span></div>
+                      <p class="text-xs text-red-600 mt-0.5">{{ 'wg.br75.bloqueSinCalificar' | translate }}</p>
+                    </li>
+                  }
                   @for (h of r.calificaciones; track h.id) {
                     <li class="px-4 py-3 text-sm">
                       <div class="flex items-center justify-between gap-3"><span class="font-semibold text-gray-800">{{ h.puntaje }} / 12</span><span class="text-xs text-gray-500">{{ h.date_created | date: 'd MMM, h:mm a' }}</span></div>
