@@ -79,3 +79,29 @@ test('BR75 consolidado: cada estudiante pesa lo mismo, cuántos están en la met
 	assert.equal(c.en_meta, 1);
 	assert.equal(br75Consolidado([], 3).total, null);
 });
+
+import { bloquesSinCalificar } from '../src/rubrica.js';
+
+test('BR75 con penalización: cada bloque sin calificar cuenta como 0', () => {
+	const real = br75De({ n: 3, uso_lengua: 2.4, iniciativa: 2.4, nivel_reto: 2.4, colaboracion: 2.4 }); // 80 %
+	const pen = br75De({ n: 3, uso_lengua: 2.4, iniciativa: 2.4, nivel_reto: 2.4, colaboracion: 2.4 }, 2);
+	assert.equal(real.total, 80);
+	assert.equal(pen.total, 48); // 80 × 3 ÷ 5
+	assert.equal(pen.sin_calificar, 2);
+	assert.equal(br75De({ n: 0 }, 4).total, 0); // presente y nunca calificado
+	const fines = ['2026-11-28T14:30:00Z', '2026-11-28T15:00:00Z', '2026-11-28T15:30:00Z'];
+	const faltan = bloquesSinCalificar(fines, ['2026-11-28T14:10:00Z', '2026-11-28T15:29:59Z'], 30);
+	assert.deepEqual(faltan, ['2026-11-28T15:00:00Z']);
+});
+
+test('BR75 consolidado: muestra el real, los bloques sin calificar y los penalizados', () => {
+	const c = br75Consolidado([
+		{ n: 3, uso_lengua: 2.4, iniciativa: 2.4, nivel_reto: 2.4, colaboracion: 2.4, sin_calificar: 2 }, // 48 % (real 80 %)
+		{ n: 0, sin_calificar: 3 }, // presente y nunca calificado: 0 %
+		{ n: 2, uso_lengua: 3, iniciativa: 3, nivel_reto: 3, colaboracion: 3, sin_calificar: 0 }, // 100 %
+	], 4);
+	assert.equal(c.total, 49); // (48 + 0 + 100) / 3
+	assert.equal(c.total_real, 90); // (80 + 100) / 2
+	assert.equal(c.bloques_sin_calificar, 5);
+	assert.equal(c.penalizados, 2);
+});

@@ -2,7 +2,7 @@
 // El estudiante entrega billetes al banco para invertir. Su inversión sigue invertida ronda tras ronda: en cada cierre
 // su valor sube o baja con el rendimiento de la empresa (interés compuesto, redondeado hacia arriba) hasta que
 // el estudiante pide retirarla; entonces recibe lo que vale en ese momento.
-import { WgeError, ROLES, exigirRol, exigirEquipo, exigirResponsableBanco, limitar, aleatorioConSemilla, finDeFranja, proximoInicio, billeteraBloqueada, moverSaldo } from './lib.js';
+import { WgeError, ROLES, exigirRol, exigirEquipo, exigirResponsableBanco, limitar, aleatorioConSemilla, finDeFranja, proximoInicio, billeteraBloqueada, moverSaldo, exigirEconomiaActiva, economiaPausada } from './lib.js';
 import { DENOMINACIONES, inventarioBanco, totalDelConteo } from './arqueo.js';
 
 /**
@@ -199,7 +199,7 @@ export async function reanudarRondas(db) {
 		if (!automaticas || !duracion) continue;
 		const fila = await db.transaction(async (trx) => {
 			const edicion = await trx('wge_ediciones').where('id', edicionId).forUpdate().first();
-			if (edicion?.estado !== 'abierta') return null;
+			if (edicion?.estado !== 'abierta' || economiaPausada(edicion)) return null;
 			if (await trx('wge_rondas').where({ edicion_id: edicionId, estado: 'abierta' }).first('id')) return null;
 			return crearRonda(trx, edicion, duracion, null); // null si estamos fuera del horario
 		});
@@ -212,9 +212,10 @@ export async function reanudarRondas(db) {
 export async function cerrarRondasVencidas(db) {
 	const vencidas = await db('wge_rondas as r').join('wge_ediciones as e', 'e.id', 'r.edicion_id')
 		.where('r.estado', 'abierta').whereNotNull('r.cierre_programado').where('r.cierre_programado', '<=', new Date())
-		.select('r.id');
+		.select('r.id', 'e.parametros_fx');
 	const hechas = [];
 	for (const r of vencidas) {
+		if (economiaPausada(r)) continue; // con la economía en pausa la ronda se congela
 		const x = await cerrarYSeguir(db, r.id, { actor: null, continuar: true, soloVencida: true });
 		if (x) hechas.push(x);
 	}
@@ -295,6 +296,7 @@ export function rutasWfunds(router, { ruta, db }) {
 			if (!inv) throw new WgeError(404, 'NO_EXISTE', 'La inversión no existe');
 			if (inv.estado !== 'abierta') throw new WgeError(409, 'YA_RETIRADA', 'Esta inversión ya fue retirada');
 			const participante = await trx('wge_participantes').where('id', inv.participante_id).first('edicion_id', 'pais_id');
+			exigirEconomiaActiva(await trx('wge_ediciones').where('id', participante.edicion_id).first('parametros_fx'));
 			await exigirEquipo(trx, { edicionId: participante.edicion_id, usuarioId: actor, rol });
 			await exigirResponsableBanco(trx, { paisId: participante.pais_id, usuarioId: actor, rol });
 			// Mientras se procesa el cierre de una ronda vencida no se retira (el valor está por cambiar)
@@ -308,10 +310,11 @@ export function rutasWfunds(router, { ruta, db }) {
 
 	/** POST /wge/ediciones/:id/rondas { duracion_minutos }: abre una ronda (solo una a la vez, dentro del horario). */
 	router.post('/ediciones/:id/rondas', ruta(async (req, rol) => {
-		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'estado');
+		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'estado', 'parametros_fx');
 		if (!edicion) throw new WgeError(404, 'NO_EXISTE', 'La edición no existe');
 		await permitir(req, rol, edicion.id);
 		if (edicion.estado !== 'abierta') throw new WgeError(409, 'EDICION_CERRADA', 'La edición no está abierta');
+		exigirEconomiaActiva(edicion);
 		const duracion = Number(req.body?.duracion_minutos);
 		if (!DURACIONES_RONDA.includes(duracion)) throw new WgeError(400, 'VALOR_INVALIDO', `La ronda debe durar ${DURACIONES_RONDA.join(', ')} minutos`);
 		return db.transaction(async (trx) => {

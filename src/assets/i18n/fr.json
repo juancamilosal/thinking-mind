@@ -538,7 +538,20 @@
         "avisoCerrada": "Édition clôturée.",
         "avisoRondaCerrada": "La manche ouverte a été clôturée.",
         "avisoInversion": "{{n}} investissement est revenu au solde des élèves.",
-        "avisoInversiones": "{{n}} investissements sont revenus au solde des élèves."
+        "avisoInversiones": "{{n}} investissements sont revenus au solde des élèves.",
+        "pausar": "Mettre l'économie en pause",
+        "reanudar": "Reprendre l'économie",
+        "enPausa": "Économie en pause depuis {{hora}}",
+        "pausaTitulo": "Mettre l'économie en pause ?",
+        "pausaTexto": "Pendant la pause :",
+        "pausa1": "Personne ne peut déplacer d'argent : ni la banque, ni les enseignants, ni la boutique.",
+        "pausa2": "Le taux de change n'est pas recalculé et aucun bloc ne compte pour le BR75.",
+        "pausa3": "La manche W-Funds est gelée et récupère son temps à la reprise.",
+        "pausa4": "Les enseignants ne peuvent pas évaluer la grille.",
+        "pausando": "Mise en pause…",
+        "reanudando": "Reprise…",
+        "avisoPausada": "L'économie est en pause.",
+        "avisoReanudada": "L'économie a repris."
       },
       "gen": {
         "colegio": "École",
@@ -736,7 +749,18 @@
       "calificados": "Élèves évalués",
       "enMeta": "À l'objectif ({{n}} % ou plus)",
       "porCriterio": "Par critère",
-      "resumenPais": "{{c}} sur {{n}} évalués · {{m}} à l'objectif"
+      "resumenPais": "{{c}} sur {{n}} évalués · {{m}} à l'objectif",
+      "conPenalizacion": "avec pénalité",
+      "realCorto": "réel {{n}} %",
+      "realAyuda": "Sans pénalité : ce que voit le parent",
+      "penalizacion": "{{n}} blocs de {{m}} minutes sans évaluation : chacun compte 0.",
+      "realAcudiente": "Réel, sans pénalité (ce que voit le parent) : {{n}} %",
+      "sinCalificacion": "Sans évaluation",
+      "bloqueSinCalificar": "Présent, et personne ne l'a évalué pendant ce bloc.",
+      "consolidadoPenalizacion": "Inclut la pénalité : chaque bloc sans évaluation d'un élève présent compte 0.",
+      "resumenPenalizacion": "Pénalité : {{b}} blocs sans évaluation pour {{e}} élèves présents.",
+      "resumenReal": "Sans pénalité ce serait {{r}} % ; avec pénalité, {{p}} %.",
+      "sinPenalizaciones": "Aucune pénalité : chaque élève présent a été évalué à chaque bloc."
     },
     "cuentas": {
       "titulo": "Comptes et cartes",
@@ -1735,7 +1759,14 @@
           "caja": "Caisse GO•STORE",
           "cuenta": "Compte de {{nombre}}",
           "estudiante": "{{nombre}} (espèces)"
-        }
+        },
+        "reversar": "Annuler",
+        "reversada": "Annulée",
+        "reversarTitulo": "Annuler cette opération ?",
+        "reversarTexto": "Les {{monto}} {{moneda}} retournent à {{origen}}. Cette action est définitive.",
+        "reversarTextoBanco": "{{monto}} {{moneda}} sont retirés de la banque ({{pais}}).",
+        "reversando": "Annulation…",
+        "avisoReversado": "Opération annulée."
       }
     },
     "proyectar": {

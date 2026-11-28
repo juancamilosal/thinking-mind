@@ -1,6 +1,6 @@
 // Cuentas electrónicas de los estudiantes: llave (como la llave Bre-B) y tarjeta débito con QR (sin clave).
 // Los billetes que se consignan quedan guardados en el banco; la cuenta es lo que el estudiante tiene «en el banco».
-import { WgeError, ROLES, exigirRol, exigirEquipo, exigirResponsableBanco, exigirTexto, billeteraBloqueada, moverSaldo } from './lib.js';
+import { WgeError, ROLES, exigirRol, exigirEquipo, exigirResponsableBanco, exigirTexto, billeteraBloqueada, moverSaldo, exigirEconomiaActiva } from './lib.js';
 import { DENOMINACIONES, inventarioBanco, totalDelConteo, montoOConteo } from './arqueo.js';
 
 /** «Sofía Gómez» → «sofia.gomez» (solo letras a-z y un punto). */
@@ -66,8 +66,9 @@ export function rutasCuentas(router, { ruta, db, unaSolaVez }) {
 		return p;
 	};
 	const edicionAbiertaCuentas = async (trx, id) => {
-		const e = await trx('wge_ediciones').where('id', id).first('id', 'estado');
+		const e = await trx('wge_ediciones').where('id', id).first('id', 'estado', 'parametros_fx');
 		if (e?.estado !== 'abierta') throw new WgeError(409, 'EDICION_CERRADA', 'La edición no está abierta');
+		exigirEconomiaActiva(e);
 	};
 
 	/**

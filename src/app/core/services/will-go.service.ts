@@ -148,13 +148,16 @@ export interface Participante {
   nombre: string; apellido: string; grado: string | null; colegio_id: string | null; colegio: string | null; saldo: number;
   corresponde: boolean;
   retirado: boolean | null; motivo_retiro: string | null; fecha_retiro: string | null; pidio_reembolso: boolean;
+  /** Con penalización (bloques sin calificar = 0): lo que ve el administrativo. */
   br75?: Br75;
+  /** Real, sin penalización: lo que ve el acudiente. */
+  br75_real?: Br75;
 }
 
 /** BR75: % de cada criterio de la rúbrica (0 a 100) y total, frente a la meta del 75 %. null = sin calificaciones. */
-export interface Br75 { evaluaciones: number; total: number | null; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; meta: number; }
+export interface Br75 { evaluaciones: number; sin_calificar?: number; total: number | null; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; meta: number; }
 export interface CalificacionBr75 { id: string; uso_lengua: number; iniciativa: number; nivel_reto: number; colaboracion: number; puntaje: number; idioma: string | null; evidencia: string | null; date_created: string; docente_nombre: string | null; docente_apellido: string | null; }
-export interface RubricaEstudiante { estudiante: { id: string; nombre: string; apellido: string; grado: string | null }; br75: Br75; calificaciones: CalificacionBr75[]; }
+export interface RubricaEstudiante { estudiante: { id: string; nombre: string; apellido: string; grado: string | null }; br75: Br75; br75_real?: Br75; bloque_minutos?: number; sin_calificar?: { inicio: string; fin: string }[]; calificaciones: CalificacionBr75[]; }
 
 export interface MiembroEquipo {
   id: string; usuario_id: string; pais_id: string | null; pais: string | null;
@@ -172,6 +175,9 @@ export interface TransaccionEquipo {
   pais_id: string | null; pais: string | null; moneda: string | null;
   origen: { tipo: string; nombre: string } | null; destino: { tipo: string; nombre: string } | null;
   colaborador_id: string; colaborador: string;
+  referencia_tipo?: string | null; referencia_id?: string | null;
+  /** Solo el administrativo: si se puede reversar y si ya se reversó. */
+  reversible?: boolean; reversada?: boolean;
 }
 
 /** Resultado de «Consultar saldo» por QR o llave GO.BANK. */
@@ -313,7 +319,7 @@ export interface DocenteTv { nombre: string; apellido: string; repartido: number
 export interface PaisTv { id: string; nombre: string; codigo_moneda: string; color: string | null; tasa_actual: number; historial: { ventana: string; tasa: number }[]; estudiantes: number; ranking: RankingPaisTv[]; docentes?: DocenteTv[]; }
 export interface RankingFondoTv { nombre: string; apellido: string; pais_id: string; pais: string; codigo_moneda: string; color: string | null; invertido: number; en_pesos: number; }
 export interface FondoTv { id: string; nombre: string; logo: string | null; riesgo: string | null; activo: boolean; puntos: { ronda: string | null; valor: number }[]; ultimo_rendimiento: number | null; ranking: RankingFondoTv[]; }
-export interface Br75Consolidado { total: number | null; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; calificados: number; estudiantes: number; en_meta: number; meta: number; }
+export interface Br75Consolidado { total: number | null; total_real?: number | null; bloques_sin_calificar?: number; penalizados?: number; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; calificados: number; estudiantes: number; en_meta: number; meta: number; }
 export interface DatosPantallaTv { edicion: { id: string; nombre: string; estado: string }; tasa_inicial: number; intervalo_minutos: number; ahora: string; rondas: number; paises: PaisTv[]; fondos: FondoTv[]; br75?: Br75Consolidado & { paises: (Br75Consolidado & { pais_id: string; nombre: string; color: string | null })[] }; }
 
 export interface EdicionVigente {
@@ -545,6 +551,24 @@ export class WillGoService {
   transaccionesEquipo(edicionId: string, usuarioId?: string): Observable<{ operaciones: TransaccionEquipo[]; total: number }> {
     const q = usuarioId ? `?usuario=${encodeURIComponent(usuarioId)}` : '';
     return this.http.get<{ data: { operaciones: TransaccionEquipo[]; total: number } }>(`${this.api}/admin/ediciones/${edicionId}/transacciones${q}`).pipe(this.enZona(), map((r) => r.data));
+  }
+
+  /** Pausa o reanuda la economía de la edición (solo el administrativo). */
+  pausarEdicion(edicionId: string, pausada: boolean): Observable<{ pausada: boolean; pausada_desde: string | null }> {
+    return this.http.post<{ data: { pausada: boolean; pausada_desde: string | null } }>(`${this.api}/admin/ediciones/${edicionId}/pausa`, { pausada }).pipe(this.enZona(), map((r) => r.data));
+  }
+
+  /** Reversa un movimiento: banco → docente, docente → estudiante, o dinero agregado al banco (solo el administrativo). */
+  reversarMovimiento(referenciaTipo: string, referenciaId: string): Observable<{ reversado: boolean; monto: number }> {
+    return this.http.post<{ data: { reversado: boolean; monto: number } }>(`${this.api}/admin/reversar`, { referencia_tipo: referenciaTipo, referencia_id: referenciaId }).pipe(this.enZona(), map((r) => r.data));
+  }
+
+  /** Pausa guardada en los parámetros de la edición. */
+  static pausaDe(e: Edicion | null | undefined): { pausada: boolean; desde: string | null } {
+    let p = e?.parametros_fx as Record<string, unknown> | string | null | undefined;
+    if (typeof p === 'string') { try { p = JSON.parse(p); } catch { p = null; } }
+    const o = (p ?? {}) as Record<string, unknown>;
+    return { pausada: o['pausada'] === true, desde: (o['pausada_desde'] as string) ?? null };
   }
 
   /** Reenvía por correo el aviso de asignación a todo el equipo de la edición. */

@@ -2,7 +2,7 @@
 // Cada 5 minutos revisa si terminó una ventana (por defecto de 30 min) dentro del horario de la edición.
 // Si terminó, calcula la nueva tasa de cada país con la fórmula del documento y la guarda.
 // Fuera del horario no hace nada: la tasa queda congelada y el día siguiente continúa desde el último valor.
-import { ahoraColombia, limitar } from './lib.js';
+import { ahoraColombia, limitar, parametrosDe } from './lib.js';
 import { cerrarRondasVencidas, abonarPendientes, reanudarRondas } from './wfunds.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
@@ -62,7 +62,9 @@ export default ({ schedule }, { database: db, logger }) => {
 };
 
 export async function procesarEdicion(db, edicion, ahora) {
-	const parametros = { ...FX_POR_DEFECTO, ...(edicion.parametros_fx ?? {}) };
+	const parametros = { ...FX_POR_DEFECTO, ...parametrosDe(edicion) };
+	// Con la economía en pausa la tasa no se recalcula (y no hay bloques nuevos)
+	if (parametros.pausada === true) return [];
 	const minutos = Math.max(5, Number(parametros.intervalo_minutos) || 30);
 	// La ventana que acaba de terminar: [inicio, fin)
 	const fin = new Date(Math.floor(ahora.getTime() / (minutos * 60000)) * minutos * 60000);

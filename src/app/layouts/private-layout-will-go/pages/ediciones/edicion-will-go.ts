@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Edicion, Pais, WillGoService } from '../../../../core/services/will-go.service';
 import { ESTADO_EDICION } from './estado-edicion';
 import { TabGeneral } from './tabs/tab-general';
@@ -18,7 +18,7 @@ type Pestana = 'general' | 'economia' | 'participantes' | 'tienda' | 'equipo' | 
 @Component({
   selector: 'app-edicion-will-go',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, EliminarEdicionComponent, TabGeneral, TabEconomia, TabParticipantes, TabTienda, TabEquipo, TabResumen, FormsModule, TranslatePipe],
+  imports: [RouterLink, DecimalPipe, DatePipe, EliminarEdicionComponent, TabGeneral, TabEconomia, TabParticipantes, TabTienda, TabEquipo, TabResumen, FormsModule, TranslatePipe],
   template: `
     <div class="max-w-6xl mx-auto">
       <a routerLink="/private-will-go/ediciones" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-orange-700">{{ 'wg.admin.edi.volver' | translate }}</a>
@@ -50,7 +50,23 @@ type Pestana = 'general' | 'economia' | 'participantes' | 'tienda' | 'equipo' | 
                 {{ 'wg.admin.edi.abrir' | translate }}
               </button>
             } @else if (edicion.estado === 'abierta') {
-              <p class="order-1 sm:order-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2">{{ 'wg.admin.edi.enMarcha' | translate }}</p>
+              @if (pausa.pausada) {
+                <p class="order-1 sm:order-2 inline-flex items-center gap-2 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2">
+                  <span aria-hidden="true">⏸</span> {{ 'wg.admin.edi.enPausa' | translate: { hora: (pausa.desde | date: 'd MMM, h:mm a') } }}
+                </p>
+                <button type="button" (click)="cambiarPausa(false)" [disabled]="pausando"
+                        class="order-1 sm:order-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow disabled:opacity-50">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg>
+                  {{ (pausando ? 'wg.admin.edi.reanudando' : 'wg.admin.edi.reanudar') | translate }}
+                </button>
+              } @else {
+                <p class="order-1 sm:order-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2">{{ 'wg.admin.edi.enMarcha' | translate }}</p>
+                <button type="button" (click)="confirmandoPausa = true"
+                        class="order-1 sm:order-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-amber-800 bg-amber-100 border border-amber-300 hover:bg-amber-200">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                  {{ 'wg.admin.edi.pausar' | translate }}
+                </button>
+              }
               <button type="button" (click)="abrirCierre()"
                       class="order-1 sm:order-3 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-white bg-slate-800 hover:bg-slate-900 shadow">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
@@ -124,6 +140,28 @@ type Pestana = 'general' | 'economia' | 'participantes' | 'tienda' | 'equipo' | 
             <button type="button" (click)="cerrando = false" class="flex-1 py-3 rounded-xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">{{ 'wg.admin.cancelar' | translate }}</button>
             <button type="button" (click)="cerrar()" [disabled]="cerrandoAhora || textoCierre.trim().toUpperCase() !== palabraCierre.toUpperCase()"
                     class="flex-1 py-3 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900 disabled:opacity-40">{{ (cerrandoAhora ? 'wg.admin.edi.cerrando' : 'wg.admin.edi.cerrar') | translate }}</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Pausar la economía -->
+    @if (confirmandoPausa && edicion) {
+      <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-4" (click)="confirmandoPausa = false">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl p-6" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true" aria-labelledby="titulo-pausa">
+          <h2 id="titulo-pausa" class="text-lg font-bold text-gray-800">{{ 'wg.admin.edi.pausaTitulo' | translate }}</h2>
+          <p class="text-sm text-gray-600 mt-2">{{ 'wg.admin.edi.pausaTexto' | translate }}</p>
+          <ul class="mt-2 space-y-1.5 text-sm text-gray-700">
+            <li class="flex gap-2"><span aria-hidden="true">💸</span> {{ 'wg.admin.edi.pausa1' | translate }}</li>
+            <li class="flex gap-2"><span aria-hidden="true">📈</span> {{ 'wg.admin.edi.pausa2' | translate }}</li>
+            <li class="flex gap-2"><span aria-hidden="true">⏱</span> {{ 'wg.admin.edi.pausa3' | translate }}</li>
+            <li class="flex gap-2"><span aria-hidden="true">📝</span> {{ 'wg.admin.edi.pausa4' | translate }}</li>
+          </ul>
+          @if (errorPausa) { <p class="mt-3 rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700" role="alert">{{ errorPausa }}</p> }
+          <div class="mt-5 flex gap-2">
+            <button type="button" (click)="confirmandoPausa = false" class="flex-1 py-3 rounded-xl font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200">{{ 'wg.admin.cancelar' | translate }}</button>
+            <button type="button" (click)="cambiarPausa(true)" [disabled]="pausando"
+                    class="flex-1 py-3 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-50">{{ (pausando ? 'wg.admin.edi.pausando' : 'wg.admin.edi.pausar') | translate }}</button>
           </div>
         </div>
       </div>
@@ -331,6 +369,30 @@ export class EdicionWillGo implements OnInit {
         this.recargar();
       },
       error: (err) => { this.cerrandoAhora = false; this.errorCierre = WillGoService.mensajeDeError(err); },
+    });
+  }
+
+  confirmandoPausa = false;
+  pausando = false;
+  errorPausa = '';
+  get pausa(): { pausada: boolean; desde: string | null } { return WillGoService.pausaDe(this.edicion); }
+  cambiarPausa(pausada: boolean): void {
+    const e = this.edicion;
+    if (!e || this.pausando) return;
+    this.pausando = true;
+    this.errorPausa = '';
+    this.willGo.pausarEdicion(e.id, pausada).subscribe({
+      next: (r) => {
+        this.pausando = false;
+        this.confirmandoPausa = false;
+        this.mostrarAviso(this.t.instant(r.pausada ? 'wg.admin.edi.avisoPausada' : 'wg.admin.edi.avisoReanudada'));
+        this.recargar();
+      },
+      error: (err) => {
+        this.pausando = false;
+        this.errorPausa = WillGoService.mensajeDeError(err);
+        if (!this.confirmandoPausa) this.mostrarAviso(this.errorPausa);
+      },
     });
   }
 
