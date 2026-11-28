@@ -729,7 +729,14 @@
       "nCalificaciones": "{{n}} calificaciones",
       "historial": "Calificaciones",
       "porDocente": "Por {{nombre}}",
-      "detalle": "Lengua {{l}} · Iniciativa {{i}} · Reto {{r}} · Colaboración {{c}}"
+      "detalle": "Lengua {{l}} · Iniciativa {{i}} · Reto {{r}} · Colaboración {{c}}",
+      "consolidado": "BR75 · Rúbrica de los estudiantes",
+      "consolidadoAyuda": "El promedio de la rúbrica de todos los estudiantes calificados (cada uno pesa lo mismo). Meta: {{n}} %.",
+      "totalEstudiantes": "Total de los estudiantes",
+      "calificados": "Estudiantes calificados",
+      "enMeta": "En la meta ({{n}} % o más)",
+      "porCriterio": "Por criterio",
+      "resumenPais": "{{c}} de {{n}} calificados · {{m}} en la meta"
     },
     "cuentas": {
       "titulo": "Cuentas y tarjetas",

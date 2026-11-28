@@ -66,6 +66,23 @@ export function br75De(fila) {
 	return { evaluaciones: n, total, criterios, meta: META_BR75 };
 }
 
+/**
+ * Consolidado del BR75 de un grupo de estudiantes: cada estudiante pesa lo mismo (se promedia su BR75, no cada
+ * calificación). filas = [{ n, uso_lengua, ... }] (promedios por estudiante calificado); estudiantes = cuántos hay.
+ */
+export function br75Consolidado(filas, estudiantes) {
+	const calificados = filas.filter((f) => Number(f.n) > 0).map((f) => br75De(f));
+	const prom = (vals) => (vals.length ? Math.round(vals.reduce((t, v) => t + v, 0) / vals.length) : null);
+	return {
+		total: prom(calificados.map((b) => b.total)),
+		criterios: Object.fromEntries(CRITERIOS.map((c) => [c, prom(calificados.map((b) => b.criterios[c]))])),
+		calificados: calificados.length,
+		estudiantes: Number(estudiantes ?? 0),
+		en_meta: calificados.filter((b) => b.total >= META_BR75).length,
+		meta: META_BR75,
+	};
+}
+
 export function rutasRubrica(router, { ruta, db }) {
 	const inicioDelDia = () => { const d = new Date(Date.now() - 5 * 3600000); d.setUTCHours(0, 0, 0, 0); return new Date(d.getTime() + 5 * 3600000); };
 

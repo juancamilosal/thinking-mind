@@ -2,6 +2,7 @@
 // El cálculo lo hace hook.js; aquí solo se consulta (para el equipo y para el portal del acudiente).
 import { WgeError, ROLES, exigirRol, exigirEquipo, finDeFranja } from './lib.js';
 import { FX_POR_DEFECTO } from './hook.js';
+import { br75Consolidado, CRITERIOS } from './rubrica.js';
 
 const deJsonFx = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 
@@ -120,9 +121,22 @@ export function rutasTipoCambio(router, { ruta, db }) {
 			f.ultimo_rendimiento = series.get(f.id)?.ultimo_rendimiento ?? null;
 			f.ranking = primeros(enPesos, 'en_pesos');
 		}
+		// BR75: consolidado de la rúbrica de los estudiantes (de la edición y de cada país)
+		const promedios = await db('wge_evaluaciones as ev').join('wge_participantes as pa', 'pa.id', 'ev.participante_id')
+			.where('pa.edicion_id', edicionId).whereNotNull('pa.pais_id').whereRaw('coalesce(pa.retirado, false) = false')
+			.groupBy('pa.id', 'pa.pais_id')
+			.select('pa.pais_id', db.raw('count(*)::int as n'), ...CRITERIOS.map((c) => db.raw(`avg(ev.${c})::float as ${c}`)));
+		const conteo = await db('wge_participantes').where('edicion_id', edicionId).whereNotNull('pais_id').whereRaw('coalesce(retirado, false) = false')
+			.groupBy('pais_id').select('pais_id', db.raw('count(*)::int as n'));
+		const estudiantesDe = new Map(conteo.map((c) => [c.pais_id, c.n]));
+		const br75 = {
+			...br75Consolidado(promedios, conteo.reduce((t, c) => t + c.n, 0)),
+			paises: paises.map((p) => ({ pais_id: p.id, nombre: p.nombre, color: p.color,
+				...br75Consolidado(promedios.filter((f) => f.pais_id === p.id), estudiantesDe.get(p.id) ?? 0) })),
+		};
 		return {
 			edicion: fx.edicion, tasa_inicial: fx.tasa_inicial, intervalo_minutos: fx.intervalo_minutos, ahora: new Date(),
-			rondas: rondas.length, paises, fondos,
+			rondas: rondas.length, paises, fondos, br75,
 		};
 	}));
 

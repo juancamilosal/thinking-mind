@@ -56,6 +56,56 @@ const COLORES_FONDOS = ['#F97316', '#3B82F6', '#22C55E', '#A855F7', '#EF4444', '
           }
         </div>
 
+        <!-- BR75: consolidado de la rúbrica de los estudiantes -->
+        @if (datos.br75; as br) {
+          <h2 class="mt-8 text-lg font-bold text-gray-800">{{ 'wg.br75.consolidado' | translate }}</h2>
+          <p class="text-sm text-gray-500">{{ 'wg.br75.consolidadoAyuda' | translate: { n: br.meta } }}</p>
+          <div class="mt-3 grid gap-4 lg:grid-cols-[1.1fr_1.4fr]">
+            <section class="bg-white rounded-2xl border border-gray-200 p-5">
+              <div class="flex items-end justify-between gap-3">
+                <div><p class="text-sm text-gray-500">{{ 'wg.br75.totalEstudiantes' | translate }}</p>
+                  <p class="text-5xl font-extrabold" [class]="claseNum(br.total, br.meta)">{{ br.total != null ? br.total + ' %' : '—' }}</p></div>
+                <div class="text-right text-sm text-gray-500">{{ 'wg.br75.meta' | translate: { n: br.meta } }}</div>
+              </div>
+              <div class="relative mt-3 h-3 rounded-full bg-gray-100">
+                <div class="h-3 rounded-full" [style.width.%]="br.total ?? 0" [class]="claseBarra(br.total, br.meta)"></div>
+                <span class="absolute -top-1 h-5 w-0.5 bg-gray-800" [style.left.%]="br.meta" aria-hidden="true"></span>
+              </div>
+              <div class="mt-5 grid grid-cols-2 gap-3">
+                <div class="rounded-xl bg-gray-50 px-4 py-3"><p class="text-xs text-gray-500">{{ 'wg.br75.calificados' | translate }}</p><p class="text-xl font-bold text-gray-900">{{ br.calificados }} <span class="text-sm font-semibold text-gray-500">/ {{ br.estudiantes }}</span></p></div>
+                <div class="rounded-xl bg-emerald-50 px-4 py-3"><p class="text-xs text-emerald-700">{{ 'wg.br75.enMeta' | translate: { n: br.meta } }}</p><p class="text-xl font-bold text-emerald-700">{{ br.en_meta }} <span class="text-sm font-semibold text-emerald-600">/ {{ br.calificados }}</span></p></div>
+              </div>
+            </section>
+            <section class="bg-white rounded-2xl border border-gray-200 p-5">
+              <p class="text-sm font-semibold text-gray-600">{{ 'wg.br75.porCriterio' | translate }}</p>
+              <ul class="mt-3 space-y-4">
+                @for (c of criterios; track c) {
+                  <li>
+                    <div class="flex items-center justify-between text-sm"><span class="font-semibold text-gray-700">{{ ('wg.operacion.rubrica.criterios.' + c + '.titulo') | translate }}</span><b [class]="claseNum(br.criterios[c], br.meta)">{{ br.criterios[c] != null ? br.criterios[c] + ' %' : '—' }}</b></div>
+                    <div class="relative mt-1.5 h-2.5 rounded-full bg-gray-100"><div class="h-2.5 rounded-full" [style.width.%]="br.criterios[c] ?? 0" [class]="claseBarra(br.criterios[c], br.meta)"></div><span class="absolute -top-0.5 h-3.5 w-0.5 bg-gray-700" [style.left.%]="br.meta" aria-hidden="true"></span></div>
+                  </li>
+                }
+              </ul>
+            </section>
+          </div>
+          <!-- Por país -->
+          <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            @for (p of br.paises; track p.pais_id) {
+              <div class="bg-white rounded-2xl border-2 p-4" [style.border-color]="p.color || '#e5e7eb'">
+                <div class="flex items-center justify-between"><p class="font-bold" [style.color]="p.color || '#1f2937'">{{ p.nombre }}</p><p class="text-2xl font-extrabold" [class]="claseNum(p.total, br.meta)">{{ p.total != null ? p.total + ' %' : '—' }}</p></div>
+                <p class="text-xs text-gray-500">{{ 'wg.br75.resumenPais' | translate: { c: p.calificados, n: p.estudiantes, m: p.en_meta } }}</p>
+                <ul class="mt-3 space-y-1.5">
+                  @for (c of criterios; track c) {
+                    <li class="flex items-center gap-2 text-xs"><span class="w-24 shrink-0 text-gray-600">{{ ('wg.operacion.rubrica.criterios.' + c + '.corto') | translate }}</span>
+                      <div class="relative flex-1 h-1.5 rounded-full bg-gray-100"><div class="h-1.5 rounded-full" [style.width.%]="p.criterios[c] ?? 0" [class]="claseBarra(p.criterios[c], br.meta)"></div></div>
+                      <b class="w-10 text-right" [class]="claseNum(p.criterios[c], br.meta)">{{ p.criterios[c] != null ? p.criterios[c] + '%' : '—' }}</b></li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        }
+
         <!-- Cada país -->
         @for (p of datos.paises; track p.id) {
           <section class="mt-5 bg-white rounded-2xl border border-gray-200 overflow-hidden">
@@ -215,6 +265,11 @@ export class ResumenEconomiaWillGo implements OnInit, OnDestroy {
       error: (e) => { this.error = WillGoService.mensajeDeError(e); this.cargando = false; },
     });
   }
+
+  readonly criterios = ['uso_lengua', 'iniciativa', 'nivel_reto', 'colaboracion'] as const;
+  /** Verde: en la meta; ámbar: de 50 % a la meta; rojo: menos de 50 %. */
+  claseNum(v: number | null | undefined, meta: number): string { return v == null ? 'text-gray-400' : v >= meta ? 'text-emerald-600' : v >= 50 ? 'text-amber-600' : 'text-red-600'; }
+  claseBarra(v: number | null | undefined, meta: number): string { return v == null ? 'bg-gray-200' : v >= meta ? 'bg-emerald-500' : v >= 50 ? 'bg-amber-400' : 'bg-red-500'; }
 
   billete(p: PaisTv): string | null {
     const n = p.nombre.trim().toLowerCase();
