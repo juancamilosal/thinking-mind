@@ -50,6 +50,22 @@ export function resumenCalificaciones(filas) {
 	return { total, criterios, ultima, maximo: NIVEL_MAXIMO };
 }
 
+/** Meta del BR75: el % de la rúbrica (y de cada criterio) que se espera al final de la experiencia. */
+export const META_BR75 = 75;
+
+/**
+ * BR75 de un estudiante a partir de los promedios de sus calificaciones (0 a 3 por criterio):
+ * el % de cada criterio y el total (promedio de los cuatro), redondeados. Sin calificaciones, null.
+ */
+export function br75De(fila) {
+	const n = Number(fila?.n ?? 0);
+	if (!n) return { evaluaciones: 0, total: null, criterios: Object.fromEntries(CRITERIOS.map((c) => [c, null])), meta: META_BR75 };
+	const pct = (v) => Math.round((Number(v ?? 0) / NIVEL_MAXIMO) * 100);
+	const criterios = Object.fromEntries(CRITERIOS.map((c) => [c, pct(fila[c])]));
+	const total = Math.round(CRITERIOS.reduce((t, c) => t + Number(fila[c] ?? 0), 0) / CRITERIOS.length / NIVEL_MAXIMO * 100);
+	return { evaluaciones: n, total, criterios, meta: META_BR75 };
+}
+
 export function rutasRubrica(router, { ruta, db }) {
 	const inicioDelDia = () => { const d = new Date(Date.now() - 5 * 3600000); d.setUTCHours(0, 0, 0, 0); return new Date(d.getTime() + 5 * 3600000); };
 
@@ -93,6 +109,24 @@ export function rutasRubrica(router, { ruta, db }) {
 			r.recompensa = recompensaSugerida(r.puntaje);
 		}
 		return { edicion, paises, recientes, criterios: CRITERIOS, nivel_maximo: NIVEL_MAXIMO, puntaje_maximo: PUNTAJE_MAXIMO };
+	}));
+
+	/**
+	 * GET /wge/admin/participantes/:id/rubrica: la rúbrica de un estudiante para el administrativo:
+	 * su BR75 (% de cada criterio y total, frente a la meta) y todas sus calificaciones, con quién las hizo.
+	 */
+	router.get('/admin/participantes/:id/rubrica', ruta(async (req, rol) => {
+		exigirRol(rol, ROLES.ADMIN_WG);
+		const p = await db('wge_participantes as pa').join('estudiantes as e', 'e.id', 'pa.estudiante_id')
+			.where('pa.id', req.params.id).first('pa.id', 'pa.edicion_id', 'e.nombre', 'e.apellido', 'e.grado');
+		if (!p) throw new WgeError(404, 'NO_EXISTE', 'El estudiante no existe');
+		const calificaciones = await db('wge_evaluaciones as ev').leftJoin('directus_users as u', 'u.id', 'ev.user_created')
+			.where('ev.participante_id', p.id).orderBy('ev.date_created', 'desc')
+			.select('ev.id', ...CRITERIOS.map((c) => `ev.${c}`), 'ev.puntaje', 'ev.idioma', 'ev.evidencia', 'ev.date_created',
+				'u.first_name as docente_nombre', 'u.last_name as docente_apellido');
+		const promedio = { n: calificaciones.length };
+		for (const c of CRITERIOS) promedio[c] = calificaciones.length ? calificaciones.reduce((t, f) => t + Number(f[c] ?? 0), 0) / calificaciones.length : 0;
+		return { estudiante: { id: p.id, nombre: p.nombre, apellido: p.apellido, grado: p.grado }, br75: br75De(promedio), calificaciones };
 	}));
 
 	/**

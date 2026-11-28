@@ -148,7 +148,13 @@ export interface Participante {
   nombre: string; apellido: string; grado: string | null; colegio_id: string | null; colegio: string | null; saldo: number;
   corresponde: boolean;
   retirado: boolean | null; motivo_retiro: string | null; fecha_retiro: string | null; pidio_reembolso: boolean;
+  br75?: Br75;
 }
+
+/** BR75: % de cada criterio de la rúbrica (0 a 100) y total, frente a la meta del 75 %. null = sin calificaciones. */
+export interface Br75 { evaluaciones: number; total: number | null; criterios: Record<'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion', number | null>; meta: number; }
+export interface CalificacionBr75 { id: string; uso_lengua: number; iniciativa: number; nivel_reto: number; colaboracion: number; puntaje: number; idioma: string | null; evidencia: string | null; date_created: string; docente_nombre: string | null; docente_apellido: string | null; }
+export interface RubricaEstudiante { estudiante: { id: string; nombre: string; apellido: string; grado: string | null }; br75: Br75; calificaciones: CalificacionBr75[]; }
 
 export interface MiembroEquipo {
   id: string; usuario_id: string; pais_id: string | null; pais: string | null;
@@ -682,6 +688,11 @@ export class WillGoService {
 
   marcarAsistencia(participanteId: string, presente: boolean): Observable<{ presente: boolean }> {
     return this.http.patch<{ data: { presente: boolean } }>(`${this.api}/asistencia`, { participante_id: participanteId, presente }).pipe(this.enZona(), map((r) => r.data));
+  }
+
+  /** La rúbrica de un estudiante (BR75 y sus calificaciones), para el administrativo. */
+  rubricaEstudiante(participanteId: string): Observable<RubricaEstudiante> {
+    return this.http.get<{ data: RubricaEstudiante }>(`${this.api}/admin/participantes/${participanteId}/rubrica`).pipe(this.enZona(), map((r) => r.data));
   }
 
   pantallaTv(edicionId: string): Observable<DatosPantallaTv> {

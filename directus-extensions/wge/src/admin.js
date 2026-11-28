@@ -6,6 +6,7 @@ import { idiomaDe } from './mensajes.js';
 import { Readable } from 'node:stream';
 import { totalDelConteo, montoOConteo, virtualDelBanco } from './arqueo.js';
 import { retirarInversion } from './wfunds.js';
+import { br75De, CRITERIOS } from './rubrica.js';
 import { WgeError, ROLES, exigirRol, exigirTexto, traerInscritos, darBienvenida, billeteraBloqueada, moverSaldo, sqlCorresponde, sqlCursosDelPrograma, tieneRol, rolesDe, llavesDe, asegurarGrupoKids, esGrupoKids } from './lib.js';
 
 const CAMPOS_JSON = ['horario', 'parametros_fx'];
@@ -469,8 +470,12 @@ export function rutasAdmin(router, { ruta, db, services, getSchema, env, logger 
 		soloAdmin(rol);
 		const e = await edicionExistente(req.params.id);
 		await traerInscritos(db, e, req.accountability.user);
-		return db('wge_participantes as p')
+		// BR75: promedio de cada criterio de la rúbrica por estudiante
+		const promedios = db('wge_evaluaciones').select('participante_id', db.raw('count(*)::int as n'),
+			...CRITERIOS.map((k) => db.raw(`avg(${k})::float as ${k}`))).groupBy('participante_id').as('br');
+		const filas = await db('wge_participantes as p')
 			.join('estudiantes as e', 'e.id', 'p.estudiante_id')
+			.leftJoin(promedios, 'br.participante_id', 'p.id')
 			.leftJoin('colegios as c', 'c.id', 'e.colegio_id')
 			.leftJoin('wge_billeteras as b', function () { this.on('b.participante_id', 'p.id').andOn('b.pais_id', 'p.pais_id').andOnVal('b.tipo_dueno', 'estudiante'); })
 			.where('p.edicion_id', req.params.id)
@@ -482,7 +487,13 @@ export function rutasAdmin(router, { ruta, db, services, getSchema, env, logger 
 					and not exists (select 1 from cuentas_cobrar cc where cc.estudiante_id = e.id and ${sqlCursosDelPrograma('cc.curso_id', e.curso_id).sql}
 					and cc.estado not in ('DEVOLUCION', 'FONDOS TRASLADADOS'))) as pidio_reembolso`,
 					[...sqlCursosDelPrograma('cc.curso_id', e.curso_id).valores, ...sqlCursosDelPrograma('cc.curso_id', e.curso_id).valores]))
+			.select('br.n as br_n', ...CRITERIOS.map((k) => `br.${k} as br_${k}`))
 			.orderBy([{ column: 'e.apellido' }, { column: 'e.nombre' }]);
+		return filas.map(({ br_n: n, ...f }) => {
+			const fila = { n };
+			for (const k of CRITERIOS) { fila[k] = f[`br_${k}`]; delete f[`br_${k}`]; }
+			return { ...f, br75: br75De(fila) };
+		});
 	}));
 
 	/**

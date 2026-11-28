@@ -720,6 +720,17 @@
       },
       "quedan": "{{n}} left"
     },
+    "br75": {
+      "ayuda": "BR75: the student's rubric % (goal 75%)",
+      "verDe": "See {{nombre}}'s BR75",
+      "sinCalificaciones": "This student has no rubric ratings yet.",
+      "total": "Overall rubric",
+      "meta": "Goal {{n}}%",
+      "nCalificaciones": "{{n}} ratings",
+      "historial": "Ratings",
+      "porDocente": "By {{nombre}}",
+      "detalle": "Language {{l}} · Initiative {{i}} · Challenge {{r}} · Collaboration {{c}}"
+    },
     "cuentas": {
       "titulo": "Accounts and cards",
       "subtitulo": "Deposit and withdraw money from students' accounts.",
