@@ -613,6 +613,10 @@ const TRADUCCIONES = [
 	['El peso de cada criterio debe ser de 0 a 100 %', 'Each criterion weight must be from 0 to 100 %', 'Le poids de chaque critère doit être de 0 à 100 %'],
 	['Los pesos de los criterios deben sumar 100 %', 'The criteria weights must add up to 100 %', 'Les poids des critères doivent totaliser 100 %'],
 	['Primero califica a este estudiante: cada calificación sirve para un pago durante 10 minutos', 'Grade this student first: each grade is good for one payment for 10 minutes', "Évalue d'abord cet élève : chaque évaluation permet un paiement pendant 10 minutes"],
+	['Escribe el monto de al menos un docente', "Enter the amount for at least one teacher", "Saisis le montant d'au moins un enseignant"],
+	['Un docente aparece dos veces', 'A teacher appears twice', 'Un enseignant apparaît deux fois'],
+	['En la cuenta virtual del banco hay $1 y para repartir se necesitan $2', "The bank's virtual account has $1 and $2 are needed to hand out", 'Le compte virtuel de la banque contient $1 et il faut $2 pour distribuer'],
+	['En el efectivo del banco hay $1 y para repartir se necesitan $2', "The bank's cash has $1 and $2 are needed to hand out", "L'argent liquide de la banque est de $1 et il faut $2 pour distribuer"],
 	// Títulos de movimientos (portal de familias y arqueo del banco)
 	["Entrada", "Money in", "Entrée"],
 	["Salida", "Money out", "Sortie"],
@@ -4580,6 +4584,61 @@ const configEndpoint = {
 			if (!p.pais_id) throw new WgeError(409, 'SIN_PAIS', 'El participante no tiene país asignado');
 			return p;
 		};
+
+		/**
+		 * POST /wge/transferencias/masiva { pais_id, electronica, items: [{ docente_id, monto }], clave_idempotencia }
+		 * El banco reparte a varios docentes de una vez (en efectivo o a sus cuentas). Todo o nada: si el banco no
+		 * alcanza para el total, no se hace ninguna entrega.
+		 */
+		router.post('/transferencias/masiva', ruta(async (req, rol) => {
+			exigirRol(rol, ROLES.BANCO);
+			const electronica = req.body?.electronica === true;
+			const clave = exigirTexto(req.body?.clave_idempotencia, 'clave_idempotencia');
+			const paisId = exigirTexto(req.body?.pais_id, 'pais_id');
+			const actor = req.accountability.user;
+			const items = Array.isArray(req.body?.items) ? req.body.items : [];
+			if (!items.length) throw new WgeError(400, 'VALOR_INVALIDO', 'Escribe el monto de al menos un docente');
+			const porDocente = new Map();
+			for (const it of items) {
+				const docenteId = exigirTexto(it?.docente_id, 'docente_id');
+				if (porDocente.has(docenteId)) throw new WgeError(400, 'VALOR_INVALIDO', 'Un docente aparece dos veces');
+				porDocente.set(docenteId, enteroPositivo(it?.monto, 'monto'));
+			}
+			// La misma repartición no se registra dos veces aunque se toque dos veces
+			const primera = `${clave}:${[...porDocente.keys()].sort()[0]}`;
+			if (await db('wge_transferencias').where('clave_idempotencia', primera).first('id')) return { repetida: true };
+			return db.transaction(async (trx) => {
+				const pais = await trx('wge_paises').where('id', paisId).first();
+				if (!pais) throw new WgeError(404, 'NO_EXISTE', 'El país no existe');
+				await edicionAbierta(trx, pais.edicion_id);
+				await exigirEquipo(trx, { edicionId: pais.edicion_id, usuarioId: actor, rol });
+				await exigirResponsableBanco(trx, { paisId, usuarioId: actor, rol });
+				for (const docenteId of porDocente.keys()) {
+					if (docenteId === actor) throw new WgeError(409, 'A_SI_MISMO', 'No puedes entregarte dinero a ti mismo desde el banco');
+					if (!(await tieneRol(trx, docenteId, ROLES.DOCENTE))) throw new WgeError(409, 'NO_ES_DOCENTE', 'El destinatario no es docente de Will Go');
+					await exigirEquipo(trx, { edicionId: pais.edicion_id, usuarioId: docenteId, rol: ROLES.DOCENTE, paisId, quien: 'El docente' });
+				}
+				const total = [...porDocente.values()].reduce((t, n) => t + n, 0);
+				const origen = await billeteraBloqueada(trx, { edicionId: pais.edicion_id, paisId, tipo: electronica ? 'banco_virtual' : 'banco' });
+				if (Number(origen.saldo) < total) {
+					throw electronica
+						? new WgeError(409, 'SALDO_INSUFICIENTE', `En la cuenta virtual del banco hay ${Number(origen.saldo)} y para repartir se necesitan ${total}`)
+						: new WgeError(409, 'SALDO_INSUFICIENTE', `En el efectivo del banco hay ${Number(origen.saldo)} y para repartir se necesitan ${total}`);
+				}
+				for (const docenteId of [...porDocente.keys()].sort()) {
+					const monto = porDocente.get(docenteId);
+					const destino = await billeteraBloqueada(trx, { edicionId: pais.edicion_id, paisId, tipo: electronica ? 'cuenta' : 'docente', docenteId });
+					const id = crypto.randomUUID();
+					await moverSaldo(trx, origen, { tipo: 'transferencia_salida', monto: -monto, actor, referenciaTipo: 'transferencia', referenciaId: id });
+					await moverSaldo(trx, destino, { tipo: 'transferencia_entrada', monto, actor, referenciaTipo: 'transferencia', referenciaId: id });
+					await trx('wge_transferencias').insert({
+						id, edicion_id: pais.edicion_id, pais_id: paisId, billetera_origen_id: origen.id, billetera_destino_id: destino.id,
+						monto, estado: 'aplicada', clave_idempotencia: `${clave}:${docenteId}`, billetes: null, date_created: new Date(), user_created: actor,
+					});
+				}
+				return { docentes: porDocente.size, total, saldo_banco: Number(origen.saldo) };
+			});
+		}));
 
 		/**
 		 * POST /wge/transferencias

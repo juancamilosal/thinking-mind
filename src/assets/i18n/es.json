@@ -641,7 +641,17 @@
         "efectivo": "Efectivo",
         "virtual": "Saldo virtual",
         "detalleBilletes": "{{n}} de {{valor}}",
-        "totalEntregar": "Total a entregar"
+        "totalEntregar": "Total a entregar",
+        "masivo": "Repartir masivamente",
+        "mismoValor": "Mismo valor para todos",
+        "aplicarTodos": "Aplicar",
+        "valorPara": "Valor para {{nombre}}",
+        "totalMasivo": "Total a repartir a {{n}} docentes",
+        "disponibleMasivo": "El banco tiene {{n}} ({{medio}})",
+        "noAlcanza": "El banco no alcanza: solo tiene {{n}} {{medio}}",
+        "repartiendo": "Repartiendo…",
+        "repartirBoton": "Repartir {{monto}} a {{n}} docentes",
+        "repartido": "Listo: repartiste {{monto}} a {{n}} docentes."
       },
       "arqueo": {
         "tabArqueo": "Arqueo",
@@ -1271,7 +1281,11 @@
         "totalAEntregar": "Total a entregar",
         "calificarYEntregar": "Calificar para entregar",
         "calificado": "Calificado: ya puedes entregarle",
-        "calificadoRecomienda": "Calificado · se recomienda {{n}}"
+        "calificadoRecomienda": "Calificado · se recomienda {{n}}",
+        "calificaAntes": "Primero califícalo: luego le transfieres la recompensa recomendada.",
+        "faltanCriterios": "Faltan {{n}} criterios",
+        "calificarYSeguir": "Guardar calificación y seguir",
+        "guardandoCalificacion": "Guardando…"
       },
       "rubrica": {
         "titulo": "Rúbrica",

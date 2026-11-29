@@ -67,6 +67,26 @@ import { NumeroMilesDirective, formatearNumero } from '../../numero-miles.direct
         @if (!pais.docentes.length) {
           <div class="bg-white rounded-2xl border border-dashed border-gray-300 p-8 text-center text-gray-600">{{ 'wg.banco.repartir.sinDocentes' | translate: { pais: pais.nombre } }}</div>
         } @else {
+          <!-- Repartir masivamente: un valor por docente y un solo botón -->
+          <label class="mb-3 flex items-center gap-3 rounded-2xl border-2 px-4 py-3 cursor-pointer" [class]="masivo ? 'border-orange-400 bg-orange-50' : 'border-gray-200 bg-white'">
+            <input type="checkbox" [(ngModel)]="masivo" (ngModelChange)="alCambiarMasivo()" [disabled]="datos.edicion.estado !== 'abierta'" class="w-5 h-5 accent-orange-600">
+            <span class="font-semibold text-gray-800">{{ 'wg.banco.repartir.masivo' | translate }}</span>
+          </label>
+          @if (masivo) {
+            <div class="mb-3 rounded-2xl bg-white border border-gray-200 p-4 space-y-3">
+              <div class="grid grid-cols-2 gap-1 bg-gray-100 rounded-xl p-1" role="tablist">
+                <button type="button" role="tab" [attr.aria-selected]="medioMasivo === 'efectivo'" (click)="medioMasivo = 'efectivo'; errorMasivo = ''"
+                        class="py-2 rounded-lg text-sm font-semibold" [class]="medioMasivo === 'efectivo' ? 'bg-white shadow text-gray-900' : 'text-gray-600'">💵 {{ 'wg.banco.repartir.efectivo' | translate }}</button>
+                <button type="button" role="tab" [attr.aria-selected]="medioMasivo === 'transferencia'" (click)="medioMasivo = 'transferencia'; errorMasivo = ''"
+                        class="py-2 rounded-lg text-sm font-semibold" [class]="medioMasivo === 'transferencia' ? 'bg-white shadow text-gray-900' : 'text-gray-600'">💳 {{ 'wg.banco.repartir.virtual' | translate }}</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <label for="mismo-valor" class="text-sm text-gray-600 flex-1">{{ 'wg.banco.repartir.mismoValor' | translate }}</label>
+                <input id="mismo-valor" wgNumero [(ngModel)]="mismoValor" placeholder="0" class="w-28 px-3 py-2 border-2 border-gray-200 rounded-xl text-right font-semibold focus:outline-none focus:ring-2 focus:ring-orange-300">
+                <button type="button" (click)="aplicarATodos()" [disabled]="!mismoValor" class="px-3 py-2 rounded-xl text-sm font-semibold border-2 border-orange-300 text-orange-700 disabled:opacity-40">{{ 'wg.banco.repartir.aplicarTodos' | translate }}</button>
+              </div>
+            </div>
+          }
           <input type="search" [(ngModel)]="buscarDocente" [placeholder]="'wg.montobanco.buscarDocente' | translate" [attr.aria-label]="'wg.montobanco.buscarDocente' | translate"
                  class="w-full mb-3 px-4 py-3 bg-white border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-300">
           @if (!docentesFiltrados(pais).length) {
@@ -87,11 +107,37 @@ import { NumeroMilesDirective, formatearNumero } from '../../numero-miles.direct
                     </div>
                   </div>
                 </div>
+                @if (masivo) {
+                  <div class="w-full sm:w-36 shrink-0">
+                    <label class="sr-only" [for]="'m-' + d.id">{{ 'wg.banco.repartir.valorPara' | translate: { nombre: d.nombre } }}</label>
+                    <input [id]="'m-' + d.id" wgNumero [(ngModel)]="montosMasivo[d.id]" placeholder="0"
+                           class="w-full px-3 py-2.5 border-2 rounded-xl text-right text-lg font-bold focus:outline-none focus:ring-2 focus:ring-orange-300"
+                           [class]="(montosMasivo[d.id] || 0) > 0 ? 'border-orange-400 bg-orange-50' : 'border-gray-200 bg-white'">
+                  </div>
+                } @else {
                 <button type="button" (click)="abrir(d)" [disabled]="datos.edicion.estado !== 'abierta'"
                         class="w-full sm:w-auto shrink-0 px-5 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-orange-500 to-orange-600 disabled:opacity-40">{{ 'wg.banco.repartir.entregar' | translate }}</button>
+                }
               </li>
             }
           </ul>
+        }
+
+        @if (masivo && pais.docentes.length) {
+          <div class="sticky bottom-3 mt-4 rounded-2xl bg-white border-2 shadow-lg p-4" [class]="excedeMasivo ? 'border-red-300' : 'border-orange-300'">
+            <div class="flex items-baseline justify-between gap-3">
+              <p class="text-sm text-gray-600">{{ 'wg.banco.repartir.totalMasivo' | translate: { n: docentesMasivo } }}</p>
+              <p class="text-2xl font-extrabold" [class]="excedeMasivo ? 'text-red-600' : 'text-gray-900'">{{ miles(totalMasivo) }} <span class="text-sm font-semibold text-gray-500">{{ pais.codigo_moneda }}</span></p>
+            </div>
+            <p class="text-xs mt-1" [class]="excedeMasivo ? 'text-red-600 font-semibold' : 'text-gray-500'">
+              {{ (excedeMasivo ? 'wg.banco.repartir.noAlcanza' : 'wg.banco.repartir.disponibleMasivo') | translate: { n: miles(disponibleMasivo), medio: ((medioMasivo === 'efectivo' ? 'wg.banco.repartir.efectivo' : 'wg.banco.repartir.virtual') | translate) } }}
+            </p>
+            @if (errorMasivo) { <p class="mt-2 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700" role="alert">{{ errorMasivo }}</p> }
+            <button type="button" (click)="repartirMasivo()" [disabled]="!totalMasivo || excedeMasivo || enviando"
+                    class="mt-3 w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-orange-500 to-orange-600 disabled:opacity-40">
+              {{ enviando ? ('wg.banco.repartir.repartiendo' | translate) : ('wg.banco.repartir.repartirBoton' | translate: { n: docentesMasivo, monto: miles(totalMasivo) }) }}
+            </button>
+          </div>
         }
 
         <!-- Últimas entregas -->
@@ -278,6 +324,47 @@ export class RepartirWillGo implements OnInit {
         this.cargar();
       },
       error: (e) => { this.enviando = false; this.errorEntrega = WillGoService.mensajeDeError(e); },
+    });
+  }
+
+  /** Repartir masivamente: un valor por docente (id → monto), en efectivo o a sus cuentas. */
+  masivo = false;
+  medioMasivo: 'efectivo' | 'transferencia' = 'efectivo';
+  montosMasivo: Record<string, number | null> = {};
+  mismoValor: number | null = null;
+  errorMasivo = '';
+  private claveMasivo = crypto.randomUUID();
+
+  alCambiarMasivo(): void { this.montosMasivo = {}; this.errorMasivo = ''; this.claveMasivo = crypto.randomUUID(); }
+  aplicarATodos(): void {
+    const v = Number(this.mismoValor) || 0;
+    for (const d of this.pais ? this.docentesFiltrados(this.pais) : []) this.montosMasivo[d.id] = v || null;
+  }
+  private get itemsMasivo(): { docente_id: string; monto: number }[] {
+    return (this.pais?.docentes ?? []).map((d) => ({ docente_id: d.id, monto: Math.floor(Number(this.montosMasivo[d.id]) || 0) })).filter((i) => i.monto > 0);
+  }
+  get totalMasivo(): number { return this.itemsMasivo.reduce((t, i) => t + i.monto, 0); }
+  get docentesMasivo(): number { return this.itemsMasivo.length; }
+  get disponibleMasivo(): number { return Number((this.medioMasivo === 'efectivo' ? this.pais?.saldo_banco : this.pais?.saldo_virtual) ?? 0); }
+  get excedeMasivo(): boolean { return this.totalMasivo > this.disponibleMasivo; }
+
+  repartirMasivo(): void {
+    if (!this.pais || !this.totalMasivo || this.enviando) return;
+    if (this.excedeMasivo) { this.errorMasivo = this.t.instant('wg.banco.repartir.noAlcanza', { n: this.miles(this.disponibleMasivo), medio: '' }); return; }
+    const items = this.itemsMasivo;
+    this.enviando = true;
+    this.errorMasivo = '';
+    this.willGo.repartirMasivo(this.pais.id, this.medioMasivo === 'transferencia', items, this.claveMasivo).subscribe({
+      next: (r) => {
+        this.enviando = false;
+        this.masivo = false;
+        this.alCambiarMasivo();
+        this.avisoError = false;
+        this.aviso = this.t.instant('wg.banco.repartir.repartido', { n: r.docentes ?? items.length, monto: this.miles(r.total ?? 0) });
+        setTimeout(() => (this.aviso = ''), 6000);
+        this.cargar();
+      },
+      error: (e) => { this.enviando = false; this.errorMasivo = WillGoService.mensajeDeError(e); },
     });
   }
 

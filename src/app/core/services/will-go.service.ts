@@ -632,6 +632,11 @@ export class WillGoService {
     }).pipe(this.enZona(), map((r) => r.data));
   }
 
+  /** El banco reparte a varios docentes de una vez (efectivo o a sus cuentas). Todo o nada. */
+  repartirMasivo(paisId: string, electronica: boolean, items: { docente_id: string; monto: number }[], clave: string): Observable<{ docentes: number; total: number; saldo_banco: number; repetida?: boolean }> {
+    return this.http.post<{ data: any }>(`${this.api}/transferencias/masiva`, { pais_id: paisId, electronica, items, clave_idempotencia: clave }).pipe(this.enZona(), map((r) => r.data));
+  }
+
   /** Cuenta del docente → cuenta del estudiante (por su id o por su llave), sin billetes. */
   transferirAEstudiante(destino: { participante_id?: string; llave?: string }, monto: number, clave: string): Observable<{ monto: number; saldo_origen: number; saldo_destino: number }> {
     return this.http.post<{ data: any }>(`${this.api}/transferencias`, {

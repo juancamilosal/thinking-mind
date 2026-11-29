@@ -3,7 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FormsModule } from '@angular/forms';
-import { DatosDocente, DuenoLlave, EstudianteDocente, PaisDocente, WillGoService, EdicionVigente } from '../../../../core/services/will-go.service';
+import { DatosDocente, DuenoLlave, EstudianteDocente, PaisDocente, WillGoService, EdicionVigente, CriterioRubrica } from '../../../../core/services/will-go.service';
 import { NumeroMilesDirective, formatearNumero } from '../../numero-miles.directive';
 import { ListaMovimientosComponent, MovimientoLista } from '../../lista-movimientos.component';
 import { EscanerQrComponent } from '../../escaner-qr.component';
@@ -11,6 +11,11 @@ import { EscanerQrComponent } from '../../escaner-qr.component';
 const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 /** Pantalla del docente: su efectivo (el que le dio el banco) y su cuenta, y entregarlos a los estudiantes como un monto. */
+/** Criterios de la rúbrica para calificar al escanear la tarjeta (textos: claves de traducción). */
+const R = 'wg.operacion.rubrica.criterios.';
+const CRITERIOS_LLAVE: { id: CriterioRubrica; titulo: string; niveles: string[] }[] = (['uso_lengua', 'iniciativa', 'nivel_reto', 'colaboracion'] as CriterioRubrica[])
+  .map((id) => ({ id, titulo: `${R}${id}.titulo`, niveles: [0, 1, 2, 3].map((n) => `${R}${id}.n${n}`) }));
+
 @Component({
   selector: 'app-entregar-will-go',
   standalone: true,
@@ -203,6 +208,32 @@ const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
                 </div>
                 <button type="button" (click)="otraLlave()" [disabled]="enviando" class="shrink-0 text-sm font-semibold text-orange-700 hover:underline disabled:opacity-40">{{ 'wg.transferir.cambiar' | translate }}</button>
               </div>
+              @if (debeCalificarLlave) {
+                <!-- Siempre se califica antes de pagar: la rúbrica aparece aquí mismo al escanear la tarjeta -->
+                <p class="mt-4 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm text-emerald-800">{{ 'wg.operacion.entregar.calificaAntes' | translate }}</p>
+                @for (c of criterios; track c.id) {
+                  <fieldset class="mt-4">
+                    <legend class="w-full flex items-center justify-between text-sm font-bold text-gray-800">
+                      <span>{{ c.titulo | translate }}</span>
+                      @if (valoresLlave[c.id] !== null) { <span class="text-emerald-700">{{ 'wg.operacion.rubrica.nDe3' | translate: { n: valoresLlave[c.id] } }}</span> }
+                    </legend>
+                    <div class="mt-2 grid grid-cols-4 gap-1.5" role="radiogroup" [attr.aria-label]="c.titulo | translate">
+                      @for (n of [0, 1, 2, 3]; track n) {
+                        <button type="button" role="radio" [attr.aria-checked]="valoresLlave[c.id] === n" (click)="valoresLlave[c.id] = n" [title]="(c.niveles[n] | translate)"
+                                class="rounded-xl border-2 px-1 py-2 text-center transition"
+                                [class]="valoresLlave[c.id] === n ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white hover:border-gray-300'">
+                          <span class="block text-lg font-black" [class]="valoresLlave[c.id] === n ? 'text-emerald-700' : 'text-gray-400'">{{ n }}</span>
+                          <span class="block text-[10px] leading-tight text-gray-600 line-clamp-2">{{ c.niveles[n] | translate }}</span>
+                        </button>
+                      }
+                    </div>
+                  </fieldset>
+                }
+                @if (errorEntrega) { <p class="mt-3 rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700" role="alert">{{ errorEntrega }}</p> }
+              } @else {
+              @if (recompensaLlave !== null) {
+                <p class="mt-4 inline-block text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">{{ 'wg.montotienda.recompensaRecomendada' | translate: { n: miles(recompensaLlave) } }}</p>
+              }
               <label for="monto-llave" class="mt-4 block text-sm font-semibold text-gray-700">{{ 'wg.transferir.monto' | translate }}</label>
               <input id="monto-llave" wgNumero [(ngModel)]="monto" placeholder="0"
                      class="mt-1.5 w-full px-4 py-3 text-2xl font-extrabold bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-300">
@@ -210,9 +241,17 @@ const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
                 <p class="mt-1.5 text-xs" [class]="montoNum > (paisDueno.cuenta ?? 0) ? 'text-red-600 font-semibold' : 'text-gray-500'">{{ 'wg.transferir.disponibleCuenta' | translate: { n: miles(paisDueno.cuenta) } }} {{ dueno.codigo_moneda || '' }}</p>
               }
               @if (errorEntrega) { <p class="mt-3 rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700" role="alert">{{ errorEntrega }}</p> }
+              }
             }
           </div>
-          @if (dueno) {
+          @if (dueno && debeCalificarLlave) {
+            <div class="px-5 py-4 border-t border-gray-100">
+              <button type="button" (click)="calificarLlave()" [disabled]="faltanLlave > 0 || enviando"
+                      class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 disabled:opacity-40">
+                {{ enviando ? ('wg.operacion.entregar.guardandoCalificacion' | translate) : (faltanLlave ? ('wg.operacion.entregar.faltanCriterios' | translate: { n: faltanLlave }) : ('wg.operacion.entregar.calificarYSeguir' | translate)) }}
+              </button>
+            </div>
+          } @else if (dueno) {
             <div class="px-5 py-4 border-t border-gray-100">
               <button type="button" (click)="transferirPorLlave()" [disabled]="!montoValido(paisDueno ? paisDueno.cuenta : null) || enviando"
                       class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-orange-500 to-orange-600 disabled:opacity-40">
@@ -418,6 +457,7 @@ export class EntregarWillGo implements OnInit {
   otraLlave(): void {
     this.dueno = null;
     this.monto = null;
+    this.reiniciarRubricaLlave();
     this.errorLlave = '';
     this.errorEntrega = '';
     this.ultimaLeida = '';
@@ -438,12 +478,49 @@ export class EntregarWillGo implements OnInit {
         this.dueno = d;
         this.monto = null;
         this.errorEntrega = '';
+        this.reiniciarRubricaLlave();
+        // Si ya lo calificó hace poco, deja escrita la recompensa recomendada
+        const e = this.estudianteLlave;
+        if (e?.puede_recibir && e.recompensa) { this.recompensaLlave = e.recompensa; if (e.recompensa <= Number(this.paisDueno?.cuenta ?? 0)) this.monto = e.recompensa; }
         this.clave = crypto.randomUUID();
       },
       error: (e) => {
         this.buscandoLlave = false;
         this.errorLlave = e?.status === 404 ? this.t.instant('wg.transferir.llaveNoExiste', { llave }) : WillGoService.mensajeDeError(e);
       },
+    });
+  }
+
+  readonly criterios = CRITERIOS_LLAVE;
+  valoresLlave: Record<CriterioRubrica, number | null> = { uso_lengua: null, iniciativa: null, nivel_reto: null, colaboracion: null };
+  /** Ya lo calificó en este mismo panel (y la recompensa recomendada que dio el servidor). */
+  calificadoLlave = false;
+  recompensaLlave: number | null = null;
+  /** El estudiante de la tarjeta, si es de un país del docente. */
+  private get estudianteLlave(): EstudianteDocente | null {
+    return this.paisDueno?.estudiantes.find((e) => e.id === this.dueno?.participante_id) ?? null;
+  }
+  /** Al docente le aparece la rúbrica si no ha calificado a este estudiante (el servidor no deja pagar sin calificar). */
+  get debeCalificarLlave(): boolean {
+    return !!this.dueno && !this.calificadoLlave && this.estudianteLlave?.puede_recibir === false;
+  }
+  get faltanLlave(): number { return this.criterios.filter((c) => this.valoresLlave[c.id] === null).length; }
+
+  calificarLlave(): void {
+    const dueno = this.dueno;
+    if (!dueno || this.faltanLlave || this.enviando) return;
+    let idioma: 'ingles' | 'frances' = 'ingles';
+    try { if (localStorage.getItem('wg-rubrica-idioma') === 'frances') idioma = 'frances'; } catch { /* sin almacenamiento */ }
+    this.enviando = true;
+    this.errorEntrega = '';
+    this.willGo.calificar(dueno.participante_id, { ...this.valoresLlave } as Record<CriterioRubrica, number>, idioma, '').subscribe({
+      next: (r) => {
+        this.enviando = false;
+        this.calificadoLlave = true;
+        this.recompensaLlave = r.recompensa ?? 0;
+        if (r.recompensa && r.recompensa <= Number(this.paisDueno?.cuenta ?? 0)) this.monto = r.recompensa;
+      },
+      error: (e) => { this.enviando = false; this.errorEntrega = WillGoService.mensajeDeError(e); },
     });
   }
 
@@ -461,6 +538,12 @@ export class EntregarWillGo implements OnInit {
       },
       error: (e) => { this.enviando = false; this.errorEntrega = WillGoService.mensajeDeError(e); },
     });
+  }
+
+  private reiniciarRubricaLlave(): void {
+    this.valoresLlave = { uso_lengua: null, iniciativa: null, nivel_reto: null, colaboracion: null };
+    this.calificadoLlave = false;
+    this.recompensaLlave = null;
   }
 
   private avisar(texto: string): void {
