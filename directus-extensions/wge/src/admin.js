@@ -130,6 +130,19 @@ export function limpiar(datos, permitidos) {
 				throw new WgeError(400, 'VALOR_INVALIDO', `El tipo de cambio se calcula cada ${INTERVALOS_FX.join(', ')} minutos`);
 			}
 			if ('intervalo_minutos' in v) v = { ...v, intervalo_minutos: Number(v.intervalo_minutos) };
+			if (v.rubrica != null) {
+				// Recompensa de la rúbrica: máximo por rúbrica perfecta (0 = la tabla de siempre) y % de cada criterio (suman 100)
+				const maximo = Number(v.rubrica.maximo ?? 0);
+				if (!Number.isInteger(maximo) || maximo < 0) throw new WgeError(400, 'VALOR_INVALIDO', 'El máximo de la rúbrica debe ser un número entero de 0 en adelante');
+				const pesos = {};
+				for (const c of ['uso_lengua', 'iniciativa', 'nivel_reto', 'colaboracion']) {
+					const n = Number(v.rubrica.pesos?.[c] ?? 25);
+					if (!Number.isFinite(n) || n < 0 || n > 100) throw new WgeError(400, 'VALOR_INVALIDO', 'El peso de cada criterio debe ser de 0 a 100 %');
+					pesos[c] = n;
+				}
+				if (Math.abs(Object.values(pesos).reduce((t, n) => t + n, 0) - 100) > 0.01) throw new WgeError(400, 'VALOR_INVALIDO', 'Los pesos de los criterios deben sumar 100 %');
+				v = { ...v, rubrica: { maximo, pesos } };
+			}
 		}
 		if (CAMPOS_JSON.includes(campo) && v !== null) v = JSON.stringify(v);
 		if (typeof v === 'string' && !CAMPOS_JSON.includes(campo)) v = v.trim();

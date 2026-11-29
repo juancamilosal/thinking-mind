@@ -593,7 +593,23 @@
         "paises": "Países y banco",
         "reglas": "Economía",
         "horario": "Horario",
-        "fondos": "Fondos"
+        "fondos": "Fondos",
+        "rubrica": "Rúbrica"
+      },
+      "rec": {
+        "titulo": "Recompensa de la rúbrica",
+        "intro": "Cuánto dinero se recomienda pagar por cada calificación. Cada criterio vale según su peso y el nivel que le den; un criterio en 0 no paga.",
+        "maximo": "Máximo por una rúbrica perfecta (12 de 12)",
+        "ayudaMaximo": "El mismo número en la moneda de cada país. Déjalo en 0 para usar la tabla de siempre.",
+        "ayudaMaximoMonedas": "El mismo número en la moneda de cada país ({{monedas}}). Déjalo en 0 para usar la tabla de siempre.",
+        "pesos": "Peso de cada criterio",
+        "suma": "Suman {{n}} % (deben sumar 100 %)",
+        "tabla": "Cuánto vale cada criterio según el nivel",
+        "criterio": "Criterio",
+        "nivel": "Nivel {{n}}",
+        "total": "Rúbrica perfecta",
+        "ejemplo": "Ejemplo: con niveles 2, 3, 1 y 2 se recomienda pagar {{n}} (el total se redondea).",
+        "sinConfigurar": "Sin configurar: se usa la tabla de siempre (5–6 puntos = 2; 7–8 = 5; 9–10 = 10; 11–12 = 20)."
       }
     },
     "banco": {
@@ -1342,7 +1358,8 @@
         "mismosCriterios": "Todos reciben la misma calificación.",
         "avisoGrupo": "Listo: se calificaron {{n}} estudiantes de {{grupo}} con {{puntaje}} de 12.",
         "avisoRecomendacionCada": "Recompensa recomendada: {{n}} por estudiante.",
-        "nEstudiante": "1 estudiante"
+        "nEstudiante": "1 estudiante",
+        "sinRecompensaCero": "Sin recompensa (todos los criterios en 0)."
       },
       "caja": {
         "titulo": "Caja GO•STORE",
