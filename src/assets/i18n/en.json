@@ -1627,7 +1627,9 @@
         "sinLimiteCorto": "No limit",
         "cajerosEdicion": "Cashiers in this edition",
         "cajerosAyuda": "Every cashier on the team can sell at the same time. Each one keeps their own till and movements; the products are shared.",
-        "sinCajerosEquipo": "There are no cashiers on the team yet. Add them in the Team tab."
+        "sinCajerosEquipo": "There are no cashiers on the team yet. Add them in the Team tab.",
+        "vistaProductos": "Products",
+        "vistaVentas": "Sales"
       },
       "participantes": {
         "intro": "Students who fully paid the program show up here automatically. Assign each one a country.",

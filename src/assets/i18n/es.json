@@ -1627,7 +1627,9 @@
         "sinLimiteCorto": "Sin límite",
         "cajerosEdicion": "Cajeros de esta edición",
         "cajerosAyuda": "Todos los cajeros del equipo pueden vender al mismo tiempo. Cada uno lleva su propia caja y sus movimientos; los productos son compartidos.",
-        "sinCajerosEquipo": "Aún no hay cajeros en el equipo. Agrégalos en la pestaña Colaboradores."
+        "sinCajerosEquipo": "Aún no hay cajeros en el equipo. Agrégalos en la pestaña Colaboradores.",
+        "vistaProductos": "Productos",
+        "vistaVentas": "Ventas"
       },
       "participantes": {
         "intro": "Los inscritos con el programa pagado por completo aparecen aquí solos. Asigna a cada uno su país.",
