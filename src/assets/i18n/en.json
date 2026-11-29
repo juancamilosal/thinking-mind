@@ -1449,7 +1449,13 @@
         "cajasPorCajero": "Each cashier's till",
         "cajaGeneral": "General till (previous)",
         "entregar": "Hand over",
-        "cobro": "Charged by: {{nombre}}"
+        "cobro": "Charged by: {{nombre}}",
+        "buscarVenta": "Search by student, product, receipt or cashier…",
+        "todosPaises": "All",
+        "nVentas": "{{n}} sales",
+        "mostrandoVentas": "{{n}} of {{total}} sales",
+        "nadieVentas": "No sale matches the search.",
+        "verMasVentas": "Show more sales ({{n}} more)"
       },
       "productos": {
         "titulo": "Products",
