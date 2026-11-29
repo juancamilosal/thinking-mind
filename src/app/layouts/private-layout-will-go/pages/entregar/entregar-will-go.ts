@@ -1,6 +1,6 @@
 import { SelectorEdicionComponent } from '../../selector-edicion.component';
 import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FormsModule } from '@angular/forms';
 import { DatosDocente, DuenoLlave, EstudianteDocente, PaisDocente, WillGoService, EdicionVigente } from '../../../../core/services/will-go.service';
@@ -93,8 +93,17 @@ const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
                       </div>
                     </div>
                   </div>
-                  <button type="button" (click)="abrir(e)" [disabled]="datos.edicion.estado !== 'abierta' || (!pais.saldo && !pais.cuenta)"
-                          class="w-full sm:w-auto shrink-0 px-5 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-orange-500 to-orange-600 disabled:opacity-40">{{ 'wg.operacion.entregar.botonEntregar' | translate }}</button>
+                  @if (e.puede_recibir === false) {
+                    <!-- Siempre se califica antes de pagar: va a la rúbrica y vuelve con la recompensa recomendada -->
+                    <button type="button" (click)="calificarPrimero(e)" [disabled]="datos.edicion.estado !== 'abierta'"
+                            class="w-full sm:w-auto shrink-0 px-5 py-2.5 rounded-xl font-semibold text-emerald-800 bg-emerald-50 border-2 border-emerald-300 hover:bg-emerald-100 disabled:opacity-40">{{ 'wg.operacion.entregar.calificarYEntregar' | translate }}</button>
+                  } @else {
+                    <div class="w-full sm:w-auto shrink-0 flex flex-col items-stretch sm:items-end gap-1">
+                      @if (e.puede_recibir) { <span class="text-xs font-semibold text-emerald-700">✓ {{ (e.recompensa ? 'wg.operacion.entregar.calificadoRecomienda' : 'wg.operacion.entregar.calificado') | translate: { n: miles(e.recompensa ?? 0) } }}</span> }
+                      <button type="button" (click)="abrir(e)" [disabled]="datos.edicion.estado !== 'abierta' || (!pais.saldo && !pais.cuenta)"
+                              class="px-5 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-orange-500 to-orange-600 disabled:opacity-40">{{ 'wg.operacion.entregar.botonEntregar' | translate }}</button>
+                    </div>
+                  }
                 </li>
               }
               @if (!filtrados.length) { <li class="bg-white rounded-2xl border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">{{ 'wg.operacion.comun.nadieCoincide' | translate: { q: busqueda } }}</li> }
@@ -338,9 +347,15 @@ export class EntregarWillGo implements OnInit {
     this.clave = crypto.randomUUID(); // otra operación, otra clave
   }
 
+  /** Lo lleva a la rúbrica de ese estudiante; al guardar vuelve aquí con la recompensa recomendada. */
+  calificarPrimero(e: EstudianteDocente): void {
+    this.router.navigate(['/private-will-go/rubrica'], { queryParams: { estudiante: e.id, pagar: 1 } });
+  }
+  private router = inject(Router);
+
   abrir(e: EstudianteDocente): void {
     this.estudiante = e;
-    this.monto = null;
+    this.monto = e.puede_recibir && e.recompensa ? e.recompensa : null;
     // Sin efectivo pero con saldo en la cuenta: abre de una vez en transferencia
     this.medio = !this.pais?.saldo && this.pais?.cuenta ? 'transferencia' : 'efectivo';
     this.errorEntrega = '';

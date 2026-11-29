@@ -1268,7 +1268,10 @@
         "entregadoA": "Remis à {{nombre}}",
         "avisoEntregaste": "Vous avez remis {{monto}} à {{nombre}}.",
         "tienes": "Vous avez {{n}}",
-        "totalAEntregar": "Total à remettre"
+        "totalAEntregar": "Total à remettre",
+        "calificarYEntregar": "Évaluer pour donner",
+        "calificado": "Évalué : tu peux lui donner",
+        "calificadoRecomienda": "Évalué · recommandé {{n}}"
       },
       "rubrica": {
         "titulo": "Grille d'évaluation",

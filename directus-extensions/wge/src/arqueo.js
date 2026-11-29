@@ -1,5 +1,6 @@
 // Arqueo del banco: conteo de billetes físicos por denominación y su cuadre contra el saldo del sistema.
 import { idiomaDe, traducirMensaje } from './mensajes.js';
+import { calificacionesParaPago, configRecompensa, recompensaDe } from './rubrica.js';
 import { WgeError, ROLES, exigirRol, exigirEquipo, exigirResponsableBanco, ahoraColombia } from './lib.js';
 
 /** Denominaciones impresas de cada país (iguales en Wonderland, Neverland y Dreamland). */
@@ -308,8 +309,10 @@ export function rutasArqueo(router, { ruta, db }) {
 	 */
 	router.get('/ediciones/:id/docente', ruta(async (req, rol) => {
 		exigirRol(rol, ROLES.DOCENTE, ROLES.ADMIN_WG);
-		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'nombre', 'estado');
+		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'nombre', 'estado', 'parametros_fx');
 		if (!edicion) throw new WgeError(404, 'NO_EXISTE', 'La edición no existe');
+		const config = configRecompensa(edicion);
+		delete edicion.parametros_fx;
 		const docenteId = rol === ROLES.DOCENTE ? req.accountability.user : (req.query?.docente_id || req.accountability.user);
 		const miembro = await exigirEquipo(db, { edicionId: edicion.id, usuarioId: req.accountability.user, rol });
 		const consulta = db('wge_paises').where('edicion_id', edicion.id).orderBy('orden').select('id', 'nombre', 'codigo_moneda', 'color');
@@ -340,6 +343,15 @@ export function rutasArqueo(router, { ruta, db }) {
 				.leftJoin('wge_billeteras as c', function () { this.on('c.participante_id', 'pa.id').andOn('c.pais_id', 'pa.pais_id').andOnVal('c.tipo_dueno', 'cuenta'); })
 				.select('pa.id', 'pa.codigo', 'pa.llave', 'pa.presente', 'e.nombre', 'e.apellido', 'e.grado', db.raw('coalesce(b.saldo, 0)::int as saldo'), db.raw('coalesce(c.saldo, 0)::int as cuenta'))
 				.orderBy([{ column: 'e.nombre' }, { column: 'e.apellido' }]);
+			// A quién le puede pagar ya (lo calificó hace menos de 10 minutos y no le ha pagado) y cuánto se recomienda
+			if (rol === ROLES.DOCENTE) {
+				const listas = await calificacionesParaPago(db, docenteId, p.estudiantes.map((e) => e.id));
+				for (const e of p.estudiantes) {
+					const ev = listas.get(e.id);
+					e.puede_recibir = !!ev;
+					e.recompensa = ev ? recompensaDe(ev, config) : null;
+				}
+			}
 		}
 		return { edicion, denominaciones: DENOMINACIONES, paises };
 	}));

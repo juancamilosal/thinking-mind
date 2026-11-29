@@ -1268,7 +1268,10 @@
         "entregadoA": "Entregado a {{nombre}}",
         "avisoEntregaste": "Entregaste {{monto}} a {{nombre}}.",
         "tienes": "Tienes {{n}}",
-        "totalAEntregar": "Total a entregar"
+        "totalAEntregar": "Total a entregar",
+        "calificarYEntregar": "Calificar para entregar",
+        "calificado": "Calificado: ya puedes entregarle",
+        "calificadoRecomienda": "Calificado · se recomienda {{n}}"
       },
       "rubrica": {
         "titulo": "Rúbrica",

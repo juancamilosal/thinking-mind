@@ -9,7 +9,7 @@ import { rutasArqueo, totalDelConteo, montoOConteo, inventarioBanco, inventarioD
 import { rutasWfunds, cerrarYSeguir } from './wfunds.js';
 import { rutasAcudientes } from './acudientes.js';
 import { enviarFactura } from './factura.js';
-import { rutasRubrica } from './rubrica.js';
+import { rutasRubrica, calificacionesParaPago } from './rubrica.js';
 import { rutasTipoCambio } from './tipocambio.js';
 import { rutasCierre } from './cierre.js';
 import { idiomaDe, traducirMensaje } from './mensajes.js';
@@ -125,6 +125,10 @@ export default {
 					paisId = participante.pais_id;
 					const docenteId = rol === ROLES.ADMIN && req.body.docente_id ? req.body.docente_id : actor;
 					await exigirEquipo(trx, { edicionId: participante.edicion_id, usuarioId: docenteId, rol: docenteId === actor ? rol : ROLES.DOCENTE, paisId, quien: docenteId === actor ? 'Tu usuario' : 'El docente' });
+					// El docente siempre califica antes de pagar: cada calificación (de los últimos 10 minutos) sirve para un pago
+					if (rol === ROLES.DOCENTE && !(await calificacionesParaPago(trx, docenteId, [participante.id])).size) {
+						throw new WgeError(409, 'SIN_CALIFICAR', 'Primero califica a este estudiante: cada calificación sirve para un pago durante 10 minutos');
+					}
 					origen = await billeteraBloqueada(trx, { edicionId: participante.edicion_id, paisId, tipo: electronica ? 'cuenta' : 'docente', docenteId });
 					if (detalle) {
 						const tiene = await inventarioDocente(trx, participante.edicion_id, paisId, docenteId);

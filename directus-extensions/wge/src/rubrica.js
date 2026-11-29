@@ -46,6 +46,33 @@ export function recompensaDe(fila, config) {
 	return Math.round(CRITERIOS.reduce((t, c) => t + valorCriterio(config, c, fila[c]), 0));
 }
 
+/** Minutos que sirve una calificación para que el docente le pague al estudiante (una calificación = un pago). */
+export const MINUTOS_CALIFICACION_PAGO = 10;
+
+/**
+ * Calificaciones del docente que todavía dan derecho a un pago, por estudiante: hechas en los últimos 10 minutos
+ * y sin una entrega del docente a ese estudiante después de ellas (las entregas reversadas no cuentan).
+ * Devuelve Map(participanteId → la calificación más reciente).
+ */
+export async function calificacionesParaPago(db, docenteId, participanteIds = null) {
+	const desde = new Date(Date.now() - MINUTOS_CALIFICACION_PAGO * 60000);
+	const evs = await db('wge_evaluaciones').where('user_created', docenteId).where('date_created', '>=', desde)
+		.modify((q) => { if (participanteIds) q.whereIn('participante_id', participanteIds); })
+		.orderBy('date_created', 'desc').select('id', 'participante_id', 'date_created', ...CRITERIOS, 'puntaje');
+	const ultima = new Map();
+	for (const e of evs) if (!ultima.has(e.participante_id)) ultima.set(e.participante_id, e);
+	if (!ultima.size) return ultima;
+	const pagos = await db('wge_transferencias as t').join('wge_billeteras as bd', 'bd.id', 't.billetera_destino_id')
+		.join('wge_billeteras as bo', 'bo.id', 't.billetera_origen_id')
+		.where({ 't.user_created': docenteId, 't.estado': 'aplicada', 'bo.docente_id': docenteId }).where('t.date_created', '>=', desde)
+		.whereIn('bd.participante_id', [...ultima.keys()]).select('bd.participante_id', 't.date_created');
+	for (const pg of pagos) {
+		const e = ultima.get(pg.participante_id);
+		if (e && new Date(pg.date_created) >= new Date(e.date_created)) ultima.delete(pg.participante_id);
+	}
+	return ultima;
+}
+
 /** Puntos de inmersión para el tipo de cambio: puntaje ÷ 3 (de 0 a 4; un estudiante en nivel 2 aporta 2,67). */
 export const puntosDeInmersion = (puntaje) => Number(puntaje) / NIVEL_MAXIMO;
 
