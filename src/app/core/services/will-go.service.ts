@@ -283,7 +283,15 @@ export interface CalificacionRubrica {
   id: string; participante_id: string; uso_lengua: number; iniciativa: number; nivel_reto: number; colaboracion: number;
   puntaje: number; idioma: 'ingles' | 'frances' | null; evidencia: string | null; recompensa: number; date_created: string; nombre: string; apellido: string; se_puede_deshacer: boolean;
 }
-export interface DatosRubrica { edicion: { id: string; nombre: string; estado: string }; paises: PaisRubrica[]; recientes: CalificacionRubrica[]; criterios: CriterioRubrica[]; nivel_maximo: number; puntaje_maximo: number; }
+/** Recompensa de la rúbrica: lo que se paga por 12/12 (el mismo número en cada moneda) y el % de cada criterio. */
+export interface ConfigRecompensaRubrica { maximo: number; pesos: Record<CriterioRubrica, number>; }
+/** Lo que vale un criterio en un nivel (sin redondear). */
+export const valorCriterioRubrica = (c: ConfigRecompensaRubrica, criterio: CriterioRubrica, nivel: number) => (c.maximo * (c.pesos[criterio] ?? 0) / 100) * nivel / 3;
+/** Un número con un decimal como máximo, en el idioma de la página (10,7 / 10.7). */
+export const conUnDecimal = (v: number) => (Math.round(v * 10) / 10).toLocaleString(typeof document !== 'undefined' ? document.documentElement.lang || 'es' : 'es', { maximumFractionDigits: 1 });
+export interface DatosRubrica { edicion: { id: string; nombre: string; estado: string }; paises: PaisRubrica[]; recientes: CalificacionRubrica[]; criterios: CriterioRubrica[]; nivel_maximo: number; puntaje_maximo: number;
+  /** Recompensa configurada en la edición (null = la tabla de siempre). */
+  recompensa?: ConfigRecompensaRubrica | null; }
 
 export interface CalculoTasa { ventana: string; participantes_presentes: number; puntos: number; indice: number; tasa_anterior: number; tasa_nueva: number; }
 export interface PaisTasaCambio { id: string; nombre: string; codigo_moneda: string | null; color: string | null; tasa_actual: number; presentes: number; historial: CalculoTasa[]; }

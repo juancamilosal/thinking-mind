@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { CalificacionRubrica, CriterioRubrica, DatosRubrica, EstudianteRubrica, GrupoRubrica, PaisRubrica, WillGoService, EdicionVigente } from '../../../../core/services/will-go.service';
+import { CalificacionRubrica, CriterioRubrica, DatosRubrica, EstudianteRubrica, GrupoRubrica, PaisRubrica, WillGoService, EdicionVigente, conUnDecimal, valorCriterioRubrica } from '../../../../core/services/will-go.service';
 import { formatearNumero } from '../../numero-miles.directive';
 import { SelectorEdicionComponent } from '../../selector-edicion.component';
 import { FechaWillGoPipe } from '../../fecha.pipe';
@@ -240,7 +240,10 @@ const recompensa = (p: number) => (p >= 11 ? 20 : p >= 9 ? 10 : p >= 7 ? 5 : p >
                     <button type="button" role="radio" [attr.aria-checked]="valores[c.id] === n" (click)="valores[c.id] = n"
                             class="text-left rounded-xl border-2 px-3 py-2 transition min-h-[64px]"
                             [class]="valores[c.id] === n ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 bg-white hover:border-gray-300'">
-                      <span class="block text-lg font-black" [class]="valores[c.id] === n ? 'text-emerald-700' : 'text-gray-400'">{{ n }}</span>
+                      <span class="flex items-baseline justify-between gap-1">
+                        <span class="text-lg font-black" [class]="valores[c.id] === n ? 'text-emerald-700' : 'text-gray-400'">{{ n }}</span>
+                        @if (valorNivel(c.id, n); as v) { <span class="text-[11px] font-bold text-amber-700">+{{ v }}</span> }
+                      </span>
                       <span class="block text-xs leading-tight" [class]="valores[c.id] === n ? 'text-emerald-900' : 'text-gray-600'">{{ texto | translate }}</span>
                     </button>
                   }
@@ -262,7 +265,7 @@ const recompensa = (p: number) => (p >= 11 ? 20 : p >= 9 ? 10 : p >= 7 ? 5 : p >
               <div class="h-full rounded-full bg-emerald-500 transition-all" [style.width.%]="puntaje / 12 * 100"></div>
             </div>
             <p class="text-sm mb-3" [class]="recompensaActual ? 'text-amber-700 font-semibold' : 'text-gray-500'">
-              {{ faltan ? ((faltan === 1 ? 'wg.operacion.rubrica.faltaCriterio' : 'wg.operacion.rubrica.faltanCriterios') | translate: { n: faltan }) : (recompensaActual ? ('wg.operacion.rubrica.recompensaRecomendadaPunto' | translate: { n: recompensaActual }) : ('wg.operacion.rubrica.sinRecompensa' | translate)) }}
+              {{ faltan ? ((faltan === 1 ? 'wg.operacion.rubrica.faltaCriterio' : 'wg.operacion.rubrica.faltanCriterios') | translate: { n: faltan }) : (recompensaActual ? ('wg.operacion.rubrica.recompensaRecomendadaPunto' | translate: { n: recompensaActual }) : ((datos?.recompensa ? 'wg.operacion.rubrica.sinRecompensaCero' : 'wg.operacion.rubrica.sinRecompensa') | translate)) }}
             </p>
             @if (errorPanel) { <p class="mb-3 rounded-xl bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700" role="alert">{{ errorPanel }}</p> }
             <button type="button" (click)="guardar()" [disabled]="enviando || faltan > 0"
@@ -374,7 +377,18 @@ export class RubricaWillGo implements OnInit {
   get calificadosHoy(): number { return (this.pais?.estudiantes ?? []).filter((e) => e.hoy > 0).length; }
   get puntaje(): number { return CRITERIOS.reduce((t, c) => t + (this.valores[c.id] ?? 0), 0); }
   get faltan(): number { return CRITERIOS.filter((c) => this.valores[c.id] === null).length; }
-  get recompensaActual(): number { return this.faltan ? 0 : recompensa(this.puntaje); }
+  get recompensaActual(): number {
+    if (this.faltan) return 0;
+    const c = this.datos?.recompensa;
+    if (!c) return recompensa(this.puntaje);
+    // Con la recompensa de la edición: cada criterio vale según su peso y su nivel (un 0 no paga)
+    return Math.round(CRITERIOS.reduce((t, k) => t + valorCriterioRubrica(c, k.id, this.valores[k.id] ?? 0), 0));
+  }
+  /** Lo que suma un nivel de un criterio (solo con la recompensa de la edición). */
+  valorNivel(criterio: CriterioRubrica, nivel: number): string | null {
+    const c = this.datos?.recompensa;
+    return c && nivel > 0 ? conUnDecimal(valorCriterioRubrica(c, criterio, nivel)) : null;
+  }
 
   private avisar(texto: string, id: string | null = null, entregarA: { id: string; billetes: number } | null = null): void {
     this.aviso = texto;

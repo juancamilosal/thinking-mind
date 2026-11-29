@@ -593,7 +593,23 @@
         "paises": "Pays et banque",
         "reglas": "Économie",
         "horario": "Horaire",
-        "fondos": "Entreprises"
+        "fondos": "Entreprises",
+        "rubrica": "Grille"
+      },
+      "rec": {
+        "titulo": "Récompense de la grille",
+        "intro": "Combien d'argent est recommandé pour chaque évaluation. Chaque critère vaut son poids selon le niveau donné ; un critère à 0 ne rapporte rien.",
+        "maximo": "Maximum pour une grille parfaite (12 sur 12)",
+        "ayudaMaximo": "Le même nombre dans la monnaie de chaque pays. Laisse 0 pour utiliser le tableau habituel.",
+        "ayudaMaximoMonedas": "Le même nombre dans la monnaie de chaque pays ({{monedas}}). Laisse 0 pour utiliser le tableau habituel.",
+        "pesos": "Poids de chaque critère",
+        "suma": "Total : {{n}} % (doit faire 100 %)",
+        "tabla": "Valeur de chaque critère selon le niveau",
+        "criterio": "Critère",
+        "nivel": "Niveau {{n}}",
+        "total": "Grille parfaite",
+        "ejemplo": "Exemple : avec les niveaux 2, 3, 1 et 2, le paiement recommandé est {{n}} (le total est arrondi).",
+        "sinConfigurar": "Non configuré : le tableau habituel est utilisé (5–6 points = 2 ; 7–8 = 5 ; 9–10 = 10 ; 11–12 = 20)."
       }
     },
     "banco": {
@@ -1342,7 +1358,8 @@
         "mismosCriterios": "Tous reçoivent la même note.",
         "avisoGrupo": "C'est fait : {{n}} élèves de {{grupo}} évalués avec {{puntaje}} sur 12.",
         "avisoRecomendacionCada": "Récompense recommandée : {{n}} par élève.",
-        "nEstudiante": "1 élève"
+        "nEstudiante": "1 élève",
+        "sinRecompensaCero": "Pas de récompense (tous les critères à 0)."
       },
       "caja": {
         "titulo": "Caisse GO•STORE",

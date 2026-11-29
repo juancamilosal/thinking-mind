@@ -105,3 +105,14 @@ test('BR75 consolidado: muestra el real, los bloques sin calificar y los penaliz
 	assert.equal(c.bloques_sin_calificar, 5);
 	assert.equal(c.penalizados, 2);
 });
+
+import { configRecompensa, recompensaDe } from '../src/rubrica.js';
+test('recompensa configurada: suma de cada criterio según su peso, redondeada; un 0 no paga', () => {
+	const config = configRecompensa({ parametros_fx: { rubrica: { maximo: 40, pesos: { uso_lengua: 40, iniciativa: 20, nivel_reto: 20, colaboracion: 20 } } } });
+	assert.equal(recompensaDe({ uso_lengua: 3, iniciativa: 3, nivel_reto: 3, colaboracion: 3, puntaje: 12 }, config), 40);
+	assert.equal(recompensaDe({ uso_lengua: 0, iniciativa: 3, nivel_reto: 3, colaboracion: 3, puntaje: 9 }, config), 24);
+	assert.equal(recompensaDe({ uso_lengua: 2, iniciativa: 1, nivel_reto: 0, colaboracion: 0, puntaje: 3 }, config), 13); // 10,67 + 2,67 = 13,33
+	assert.equal(recompensaDe({ uso_lengua: 0, iniciativa: 0, nivel_reto: 0, colaboracion: 0, puntaje: 0 }, config), 0);
+	// Sin configurar: la tabla de siempre
+	assert.equal(recompensaDe({ puntaje: 12 }, configRecompensa({ parametros_fx: {} })), 20);
+});

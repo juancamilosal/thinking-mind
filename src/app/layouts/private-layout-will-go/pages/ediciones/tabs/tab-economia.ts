@@ -5,14 +5,15 @@ import { TabPaises } from './tab-paises';
 import { TabReglas } from './tab-reglas';
 import { TabHorario } from './tab-horario';
 import { TabFondos } from './tab-fondos';
+import { TabRecompensa } from './tab-recompensa';
 
-type Seccion = 'paises' | 'reglas' | 'horario' | 'fondos';
+type Seccion = 'paises' | 'reglas' | 'rubrica' | 'horario' | 'fondos';
 
 /** Pestaña Economía: agrupa países y banco, reglas de la tasa, horario y fondos. */
 @Component({
   selector: 'app-tab-economia',
   standalone: true,
-  imports: [TabPaises, TabReglas, TabHorario, TabFondos, TranslatePipe],
+  imports: [TabPaises, TabReglas, TabRecompensa, TabHorario, TabFondos, TranslatePipe],
   template: `
     <div class="flex flex-wrap gap-1" role="tablist">
       @for (s of secciones; track s.id) {
@@ -27,6 +28,7 @@ type Seccion = 'paises' | 'reglas' | 'horario' | 'fondos';
       @switch (seccion) {
         @case ('paises') { <app-tab-paises [edicion]="edicion" /> }
         @case ('reglas') { <app-tab-reglas [edicion]="edicion" (guardada)="guardada.emit($event)" /> }
+        @case ('rubrica') { <app-tab-recompensa [edicion]="edicion" (guardada)="guardada.emit($event)" /> }
         @case ('horario') { <app-tab-horario [edicion]="edicion" (guardada)="guardada.emit($event)" /> }
         @case ('fondos') { <app-tab-fondos [edicion]="edicion" /> }
       }
@@ -39,6 +41,7 @@ export class TabEconomia {
   readonly secciones: { id: Seccion; texto: string }[] = [
     { id: 'paises', texto: 'wg.admin.eco.paises' },
     { id: 'reglas', texto: 'wg.admin.eco.reglas' },
+    { id: 'rubrica', texto: 'wg.admin.eco.rubrica' },
     { id: 'horario', texto: 'wg.admin.eco.horario' },
     { id: 'fondos', texto: 'wg.admin.eco.fondos' },
   ];

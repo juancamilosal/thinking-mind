@@ -1,7 +1,7 @@
 // Rúbrica del docente (Especificación Maestra, sección 5): cada criterio de 0 a 3, puntaje de 0 a 12.
 // El puntaje ÷ 3 son los "puntos de inmersión" que mueven el tipo de cambio de cada país (ver hook.js, referencia B = 2).
 // Desde 5 puntos se recomienda una recompensa en billetes, que el docente entrega con sus propios billetes.
-import { WgeError, ROLES, exigirRol, exigirEquipo, exigirEconomiaActiva } from './lib.js';
+import { WgeError, ROLES, exigirRol, exigirEquipo, exigirEconomiaActiva, parametrosDe } from './lib.js';
 import { FX_POR_DEFECTO } from './hook.js';
 
 /** Los 4 criterios de la rúbrica (en el orden en que se muestran). */
@@ -22,6 +22,28 @@ export function recompensaSugerida(puntaje) {
 	if (p >= 7) return 5;
 	if (p >= 5) return 2;
 	return 0;
+}
+
+/**
+ * Recompensa configurada en la edición (parametros_fx.rubrica): `maximo` es lo que se paga por una rúbrica perfecta
+ * (12/12), el mismo número en la moneda de cada país, y `pesos` el % que vale cada criterio (suman 100).
+ * Sin configurar (o con máximo 0) se usa la tabla de la Especificación Maestra.
+ */
+export function configRecompensa(edicion) {
+	const r = parametrosDe(edicion).rubrica;
+	const maximo = Number(r?.maximo);
+	if (!r || !Number.isFinite(maximo) || maximo <= 0) return null;
+	const pesos = Object.fromEntries(CRITERIOS.map((c) => [c, Number(r.pesos?.[c] ?? 25)]));
+	return { maximo, pesos };
+}
+
+/** Lo que vale un criterio en un nivel: máximo × peso × nivel ÷ 3 (sin redondear). */
+export const valorCriterio = (config, criterio, nivel) => (config.maximo * (config.pesos[criterio] ?? 0) / 100) * (Number(nivel) || 0) / NIVEL_MAXIMO;
+
+/** Recompensa recomendada de una calificación: con la configuración de la edición, la suma de cada criterio, redondeada. */
+export function recompensaDe(fila, config) {
+	if (!config) return recompensaSugerida(fila.puntaje);
+	return Math.round(CRITERIOS.reduce((t, c) => t + valorCriterio(config, c, fila[c]), 0));
 }
 
 /** Puntos de inmersión para el tipo de cambio: puntaje ÷ 3 (de 0 a 4; un estudiante en nivel 2 aporta 2,67). */
@@ -143,7 +165,9 @@ export function rutasRubrica(router, { ruta, db }) {
 	 */
 	router.get('/ediciones/:id/rubrica', ruta(async (req, rol) => {
 		exigirRol(rol, ROLES.DOCENTE, ROLES.ADMIN_WG);
-		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'nombre', 'estado', 'tasa_inicial');
+		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'nombre', 'estado', 'tasa_inicial', 'parametros_fx');
+		const config = configRecompensa(edicion);
+		delete edicion.parametros_fx;
 		if (!edicion) throw new WgeError(404, 'NO_EXISTE', 'La edición no existe');
 		const miembro = await exigirEquipo(db, { edicionId: edicion.id, usuarioId: req.accountability.user, rol });
 		const consulta = db('wge_paises').where('edicion_id', edicion.id).orderBy('orden').select('id', 'nombre', 'codigo_moneda', 'color', 'tasa_actual');
@@ -168,9 +192,9 @@ export function rutasRubrica(router, { ruta, db }) {
 			.select('ev.id', 'ev.participante_id', ...CRITERIOS.map((c) => `ev.${c}`), 'ev.puntaje', 'ev.idioma', 'ev.evidencia', 'ev.date_created', 'e.nombre', 'e.apellido');
 		for (const r of recientes) {
 			r.se_puede_deshacer = Date.now() - new Date(r.date_created).getTime() < MINUTOS_DESHACER * 60000;
-			r.recompensa = recompensaSugerida(r.puntaje);
+			r.recompensa = recompensaDe(r, config);
 		}
-		return { edicion, paises, recientes, criterios: CRITERIOS, nivel_maximo: NIVEL_MAXIMO, puntaje_maximo: PUNTAJE_MAXIMO };
+		return { edicion, paises, recientes, criterios: CRITERIOS, nivel_maximo: NIVEL_MAXIMO, puntaje_maximo: PUNTAJE_MAXIMO, recompensa: config };
 	}));
 
 	/**
@@ -220,11 +244,11 @@ export function rutasRubrica(router, { ruta, db }) {
 			// Doble toque: si este docente ya calificó al estudiante hace menos de 5 segundos, no se repite
 			const reciente = await trx('wge_evaluaciones').where({ participante_id: p.id, user_created: actor })
 				.where('date_created', '>', new Date(Date.now() - 5000)).first();
-			if (reciente) return { ...reciente, repetida: true, recompensa: recompensaSugerida(reciente.puntaje) };
+			if (reciente) return { ...reciente, repetida: true, recompensa: recompensaDe(reciente, configRecompensa(edicion)) };
 			const nueva = { id: crypto.randomUUID(), participante_id: p.id, ...fila, date_created: new Date(), user_created: actor };
 			await trx('wge_evaluaciones').insert(nueva);
 			if (!p.presente) await trx('wge_participantes').where('id', p.id).update({ presente: true });
-			return { ...nueva, recompensa: recompensaSugerida(nueva.puntaje) };
+			return { ...nueva, recompensa: recompensaDe(nueva, configRecompensa(edicion)) };
 		});
 	}));
 
@@ -250,11 +274,11 @@ export function rutasRubrica(router, { ruta, db }) {
 			// Doble toque: si este docente calificó a este grupo hace menos de 5 segundos, no se repite
 			const reciente = await trx('wge_evaluaciones').whereIn('participante_id', miembros.map((m) => m.id)).where('user_created', actor)
 				.where('date_created', '>', new Date(Date.now() - 5000)).first('id');
-			if (reciente) return { calificados: 0, repetida: true, recompensa: recompensaSugerida(fila.puntaje) };
+			if (reciente) return { calificados: 0, repetida: true, recompensa: recompensaDe(fila, configRecompensa(edicion)) };
 			const ahora = new Date();
 			await trx('wge_evaluaciones').insert(miembros.map((m) => ({ id: crypto.randomUUID(), participante_id: m.id, ...fila, date_created: ahora, user_created: actor })));
 			await trx('wge_participantes').whereIn('id', miembros.filter((m) => !m.presente).map((m) => m.id)).update({ presente: true });
-			return { calificados: miembros.length, grupo: g.nombre, puntaje: fila.puntaje, recompensa: recompensaSugerida(fila.puntaje) };
+			return { calificados: miembros.length, grupo: g.nombre, puntaje: fila.puntaje, recompensa: recompensaDe(fila, configRecompensa(edicion)) };
 		});
 	}));
 

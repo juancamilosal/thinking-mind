@@ -593,7 +593,23 @@
         "paises": "Countries and bank",
         "reglas": "Economy",
         "horario": "Schedule",
-        "fondos": "Companies"
+        "fondos": "Companies",
+        "rubrica": "Rubric"
+      },
+      "rec": {
+        "titulo": "Rubric reward",
+        "intro": "How much money is recommended for each grade. Each criterion is worth its weight times the level given; a criterion at 0 pays nothing.",
+        "maximo": "Maximum for a perfect rubric (12 out of 12)",
+        "ayudaMaximo": "The same number in each country's currency. Leave it at 0 to use the usual table.",
+        "ayudaMaximoMonedas": "The same number in each country's currency ({{monedas}}). Leave it at 0 to use the usual table.",
+        "pesos": "Weight of each criterion",
+        "suma": "They add up to {{n}} % (must be 100 %)",
+        "tabla": "What each criterion is worth by level",
+        "criterio": "Criterion",
+        "nivel": "Level {{n}}",
+        "total": "Perfect rubric",
+        "ejemplo": "Example: with levels 2, 3, 1 and 2 the recommended payment is {{n}} (the total is rounded).",
+        "sinConfigurar": "Not set: the usual table is used (5–6 points = 2; 7–8 = 5; 9–10 = 10; 11–12 = 20)."
       }
     },
     "banco": {
@@ -1342,7 +1358,8 @@
         "mismosCriterios": "Everyone gets the same grade.",
         "avisoGrupo": "Done: {{n}} students in {{grupo}} graded with {{puntaje}} out of 12.",
         "avisoRecomendacionCada": "Recommended reward: {{n}} per student.",
-        "nEstudiante": "1 student"
+        "nEstudiante": "1 student",
+        "sinRecompensaCero": "No reward (all criteria at 0)."
       },
       "caja": {
         "titulo": "GO•STORE checkout",
