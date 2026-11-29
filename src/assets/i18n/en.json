@@ -641,7 +641,17 @@
         "efectivo": "Cash",
         "virtual": "Virtual balance",
         "detalleBilletes": "{{n}} × {{valor}}",
-        "totalEntregar": "Total to give"
+        "totalEntregar": "Total to give",
+        "masivo": "Hand out in bulk",
+        "mismoValor": "Same amount for everyone",
+        "aplicarTodos": "Apply",
+        "valorPara": "Amount for {{nombre}}",
+        "totalMasivo": "Total to hand out to {{n}} teachers",
+        "disponibleMasivo": "The bank has {{n}} ({{medio}})",
+        "noAlcanza": "Not enough in the bank: it only has {{n}} {{medio}}",
+        "repartiendo": "Handing out…",
+        "repartirBoton": "Hand out {{monto}} to {{n}} teachers",
+        "repartido": "Done: you handed out {{monto}} to {{n}} teachers."
       },
       "arqueo": {
         "tabArqueo": "Cash count",

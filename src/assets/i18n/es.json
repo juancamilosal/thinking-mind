@@ -641,7 +641,17 @@
         "efectivo": "Efectivo",
         "virtual": "Saldo virtual",
         "detalleBilletes": "{{n}} de {{valor}}",
-        "totalEntregar": "Total a entregar"
+        "totalEntregar": "Total a entregar",
+        "masivo": "Repartir masivamente",
+        "mismoValor": "Mismo valor para todos",
+        "aplicarTodos": "Aplicar",
+        "valorPara": "Valor para {{nombre}}",
+        "totalMasivo": "Total a repartir a {{n}} docentes",
+        "disponibleMasivo": "El banco tiene {{n}} ({{medio}})",
+        "noAlcanza": "El banco no alcanza: solo tiene {{n}} {{medio}}",
+        "repartiendo": "Repartiendo…",
+        "repartirBoton": "Repartir {{monto}} a {{n}} docentes",
+        "repartido": "Listo: repartiste {{monto}} a {{n}} docentes."
       },
       "arqueo": {
         "tabArqueo": "Arqueo",

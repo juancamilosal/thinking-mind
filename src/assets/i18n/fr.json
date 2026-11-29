@@ -641,7 +641,17 @@
         "efectivo": "Espèces",
         "virtual": "Solde virtuel",
         "detalleBilletes": "{{n}} × {{valor}}",
-        "totalEntregar": "Total à remettre"
+        "totalEntregar": "Total à remettre",
+        "masivo": "Distribuer en masse",
+        "mismoValor": "Même montant pour tous",
+        "aplicarTodos": "Appliquer",
+        "valorPara": "Montant pour {{nombre}}",
+        "totalMasivo": "Total à distribuer à {{n}} enseignants",
+        "disponibleMasivo": "La banque a {{n}} ({{medio}})",
+        "noAlcanza": "La banque n'a pas assez : seulement {{n}} {{medio}}",
+        "repartiendo": "Distribution…",
+        "repartirBoton": "Distribuer {{monto}} à {{n}} enseignants",
+        "repartido": "Terminé : tu as distribué {{monto}} à {{n}} enseignants."
       },
       "arqueo": {
         "tabArqueo": "Comptage",

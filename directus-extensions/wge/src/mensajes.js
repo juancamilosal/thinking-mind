@@ -220,6 +220,10 @@ const TRADUCCIONES = [
 	['El peso de cada criterio debe ser de 0 a 100 %', 'Each criterion weight must be from 0 to 100 %', 'Le poids de chaque critère doit être de 0 à 100 %'],
 	['Los pesos de los criterios deben sumar 100 %', 'The criteria weights must add up to 100 %', 'Les poids des critères doivent totaliser 100 %'],
 	['Primero califica a este estudiante: cada calificación sirve para un pago durante 10 minutos', 'Grade this student first: each grade is good for one payment for 10 minutes', "Évalue d'abord cet élève : chaque évaluation permet un paiement pendant 10 minutes"],
+	['Escribe el monto de al menos un docente', "Enter the amount for at least one teacher", "Saisis le montant d'au moins un enseignant"],
+	['Un docente aparece dos veces', 'A teacher appears twice', 'Un enseignant apparaît deux fois'],
+	['En la cuenta virtual del banco hay $1 y para repartir se necesitan $2', "The bank's virtual account has $1 and $2 are needed to hand out", 'Le compte virtuel de la banque contient $1 et il faut $2 pour distribuer'],
+	['En el efectivo del banco hay $1 y para repartir se necesitan $2', "The bank's cash has $1 and $2 are needed to hand out", "L'argent liquide de la banque est de $1 et il faut $2 pour distribuer"],
 	// Títulos de movimientos (portal de familias y arqueo del banco)
 	["Entrada", "Money in", "Entrée"],
 	["Salida", "Money out", "Sortie"],
