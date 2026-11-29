@@ -3826,7 +3826,7 @@ function rutasCaja(router, { ruta, db }) {
 		const ventas = await db('wge_ventas as v').join('wge_participantes as pa', 'pa.id', 'v.participante_id').join('estudiantes as e', 'e.id', 'pa.estudiante_id')
 			.leftJoin('directus_users as uv', 'uv.id', 'v.user_created')
 			.where('v.edicion_id', edicion.id).modify((q) => { if (!esAdmin) q.where('v.user_created', yo); }) // cada cajero ve sus ventas
-			.orderBy('v.date_created', 'desc').limit(esAdmin ? 100 : 50)
+			.orderBy('v.date_created', 'desc').limit(esAdmin ? 20000 : 50) // el administrativo las ve todas
 			.select('v.id', 'v.numero_recibo', 'v.total_billetes', 'v.tasa_aplicada', 'v.pais_id', db.raw("coalesce(v.metodo_pago, 'efectivo') as metodo_pago"), 'v.billetes_recibidos', 'v.billetes_vuelto', 'v.date_created', 'e.nombre', 'e.apellido',
 				db.raw("trim(coalesce(uv.first_name, '') || ' ' || coalesce(uv.last_name, '')) as cajero"));
 		const items = ventas.length ? await db('wge_venta_items as i').join('wge_productos as p', 'p.id', 'i.producto_id')

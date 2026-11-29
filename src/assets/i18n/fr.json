@@ -1449,7 +1449,13 @@
         "cajasPorCajero": "Caisse de chaque caissier",
         "cajaGeneral": "Caisse générale (ancienne)",
         "entregar": "Remettre",
-        "cobro": "Encaissé par : {{nombre}}"
+        "cobro": "Encaissé par : {{nombre}}",
+        "buscarVenta": "Rechercher par élève, produit, reçu ou caissier…",
+        "todosPaises": "Tous",
+        "nVentas": "{{n}} ventes",
+        "mostrandoVentas": "{{n}} sur {{total}} ventes",
+        "nadieVentas": "Aucune vente ne correspond à la recherche.",
+        "verMasVentas": "Voir plus de ventes ({{n}} de plus)"
       },
       "productos": {
         "titulo": "Produits",

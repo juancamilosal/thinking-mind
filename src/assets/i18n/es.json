@@ -1449,7 +1449,13 @@
         "cajasPorCajero": "Caja de cada cajero",
         "cajaGeneral": "Caja general (anterior)",
         "entregar": "Entregar",
-        "cobro": "Cobró: {{nombre}}"
+        "cobro": "Cobró: {{nombre}}",
+        "buscarVenta": "Buscar por estudiante, producto, recibo o cajero…",
+        "todosPaises": "Todos",
+        "nVentas": "{{n}} ventas",
+        "mostrandoVentas": "{{n}} de {{total}} ventas",
+        "nadieVentas": "Ninguna venta coincide con la búsqueda.",
+        "verMasVentas": "Ver más ventas ({{n}} más)"
       },
       "productos": {
         "titulo": "Productos",

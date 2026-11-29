@@ -180,11 +180,35 @@ const PASOS_REDONDEO = [10, 50, 100, 500, 1000, 5000, 10000, 50000];
             </ul>
           }
           <h2 class="mt-6 text-sm font-bold text-gray-700">{{ 'wg.operacion.caja.ventasTitulo' | translate }}</h2>
+          @if (datos.es_admin && datos.ventas.length) {
+            <!-- Administrativo: todas las ventas, con buscador, filtro por país y totales -->
+            <input type="search" [(ngModel)]="buscarVenta" (ngModelChange)="verVentas = 50" [placeholder]="'wg.operacion.caja.buscarVenta' | translate" [attr.aria-label]="'wg.operacion.caja.buscarVenta' | translate"
+                   class="mt-3 w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-300">
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" (click)="paisVentas = ''; verVentas = 50" class="px-3 py-1.5 rounded-full text-sm font-semibold border-2" [class]="!paisVentas ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-gray-700 border-gray-200'">{{ 'wg.operacion.caja.todosPaises' | translate }}</button>
+              @for (p of datos.paises; track p.id) {
+                <button type="button" (click)="paisVentas = p.id; verVentas = 50" class="px-3 py-1.5 rounded-full text-sm font-semibold border-2"
+                        [style.background]="paisVentas === p.id ? (p.color || '#1e293b') : '#fff'" [style.border-color]="p.color || '#cbd5e1'" [style.color]="paisVentas === p.id ? '#fff' : '#334155'">{{ p.nombre }}</button>
+              }
+            </div>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+              @for (r of resumenVentas; track r.pais_id) {
+                <div class="rounded-xl bg-white border border-gray-200 px-3 py-2">
+                  <p class="text-xs font-semibold text-gray-500">{{ pais(r.pais_id)?.nombre }}</p>
+                  <p class="text-lg font-extrabold text-gray-900">{{ miles(r.total) }} <span class="text-xs font-semibold text-gray-500">{{ pais(r.pais_id)?.codigo_moneda }}</span></p>
+                  <p class="text-xs text-gray-500">{{ 'wg.operacion.caja.nVentas' | translate: { n: r.n } }}</p>
+                </div>
+              }
+            </div>
+            <p class="mt-2 text-xs text-gray-500">{{ 'wg.operacion.caja.mostrandoVentas' | translate: { n: ventasFiltradas.length, total: datos.ventas.length } }}</p>
+          }
           @if (!datos.ventas.length) {
             <p class="mt-4 text-sm text-gray-500">{{ 'wg.operacion.caja.sinVentas' | translate }}</p>
+          } @else if (!ventasFiltradas.length) {
+            <p class="mt-4 text-sm text-gray-500">{{ 'wg.operacion.caja.nadieVentas' | translate }}</p>
           } @else {
             <ul class="mt-4 space-y-3">
-              @for (v of datos.ventas; track v.id) {
+              @for (v of ventasVisibles; track v.id) {
                 <li class="bg-white rounded-2xl border border-gray-200 p-4">
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
@@ -207,6 +231,9 @@ const PASOS_REDONDEO = [10, 50, 100, 500, 1000, 5000, 10000, 50000];
                 </li>
               }
             </ul>
+          }
+          @if (ventasFiltradas.length > verVentas) {
+            <button type="button" (click)="verVentas = verVentas + 100" class="mt-3 w-full py-3 rounded-xl border-2 border-gray-200 bg-white font-semibold text-gray-700 hover:bg-gray-50">{{ 'wg.operacion.caja.verMasVentas' | translate: { n: ventasFiltradas.length - verVentas } }}</button>
           }
           @if (datos.entregas.length) {
             <h2 class="mt-6 text-sm font-bold text-gray-700">{{ 'wg.operacion.caja.entregasAlBanco' | translate }}</h2>
@@ -418,6 +445,29 @@ export class CajaWillGo implements OnInit {
   private willGo = inject(WillGoService);
   private t = inject(TranslateService);
   readonly miles = (v: unknown) => formatearNumero((v as number) ?? 0);
+  /** Administrativo: buscador y filtro de todas las ventas (se muestran de a 100 para que la página no se ponga lenta). */
+  buscarVenta = '';
+  paisVentas = '';
+  verVentas = 50;
+  get ventasFiltradas(): DatosCaja['ventas'] {
+    const ventas = this.datos?.ventas ?? [];
+    const q = this.normal(this.buscarVenta.trim());
+    return ventas.filter((v) => (!this.paisVentas || v.pais_id === this.paisVentas)
+      && (!q || this.normal(`${v.nombre} ${v.apellido} ${v.numero_recibo ?? ''} ${v.cajero ?? ''} ${this.textoItems(v)}`).includes(q)));
+  }
+  get ventasVisibles(): DatosCaja['ventas'] {
+    const l = this.ventasFiltradas;
+    return this.datos?.es_admin ? l.slice(0, this.verVentas) : l;
+  }
+  /** Total vendido y número de ventas por país (con el buscador aplicado). */
+  get resumenVentas(): { pais_id: string; n: number; total: number }[] {
+    const m = new Map<string, { pais_id: string; n: number; total: number }>();
+    for (const p of this.datos?.paises ?? []) if (!this.paisVentas || p.id === this.paisVentas) m.set(p.id, { pais_id: p.id, n: 0, total: 0 });
+    for (const v of this.ventasFiltradas) { const r = m.get(v.pais_id); if (r) { r.n++; r.total += Number(v.total_billetes) || 0; } }
+    return [...m.values()];
+  }
+  private normal(t: string): string { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
   readonly vistas: { id: Vista; texto: string }[] = [{ id: 'vender', texto: 'wg.operacion.caja.vistaTienda' }, { id: 'ventas', texto: 'wg.operacion.caja.vistaMovimientos' }];
 
   ediciones: EdicionVigente[] = [];
