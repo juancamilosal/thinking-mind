@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CalificacionRubrica, CriterioRubrica, DatosRubrica, EstudianteRubrica, GrupoRubrica, PaisRubrica, WillGoService, EdicionVigente, conUnDecimal, valorCriterioRubrica } from '../../../../core/services/will-go.service';
@@ -329,9 +329,26 @@ export class RubricaWillGo implements OnInit {
         this.pais = d.paises.find((p) => p.id === this.pais?.id) ?? d.paises[0] ?? null;
         this.grupo = this.grupo ? (this.pais?.grupos ?? []).find((g) => g.id === this.grupo!.id) ?? null : null;
         this.cargando = false;
+        this.abrirPedido();
       },
       error: (e) => { this.error = WillGoService.mensajeDeError(e); this.cargando = false; },
     });
+  }
+
+  /** Viene de «Entregar» (?estudiante=…&pagar=1): abre de una vez la calificación de ese estudiante. */
+  private ruta = inject(ActivatedRoute);
+  private paraPagar = false;
+  private pedidoAbierto = false;
+  private abrirPedido(): void {
+    if (this.pedidoAbierto || !this.datos) return;
+    const q = this.ruta.snapshot.queryParamMap;
+    const id = q.get('estudiante');
+    if (!id) return;
+    this.pedidoAbierto = true;
+    for (const p of this.datos.paises) {
+      const e = p.estudiantes.find((x) => x.id === id);
+      if (e) { this.pais = p; this.paraPagar = q.get('pagar') === '1'; this.abrir(e); return; }
+    }
   }
 
   elegirIdioma(i: Idioma): void {
@@ -434,6 +451,12 @@ export class RubricaWillGo implements OnInit {
         this.estudiante = null;
         const texto = this.t.instant('wg.operacion.rubrica.avisoPuntaje', { nombre: e.nombre, puntaje: r.puntaje })
           + (r.recompensa ? ' ' + this.t.instant('wg.operacion.rubrica.avisoRecomendacion', { n: r.recompensa }) : '');
+        // Si venía de «Entregar», vuelve allá con la recompensa recomendada ya escrita
+        if (this.paraPagar) {
+          this.paraPagar = false;
+          this.router.navigate(['/private-will-go/entregar'], { queryParams: { estudiante: e.id, monto: r.recompensa ?? 0 } });
+          return;
+        }
         this.avisar(texto, r.id ?? null, r.recompensa ? { id: e.id, billetes: r.recompensa } : null);
         this.cargar();
       },

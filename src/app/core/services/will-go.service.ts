@@ -230,7 +230,9 @@ export interface PaisReparto {
 export interface DatosReparto { edicion: { id: string; nombre: string; estado: string }; denominaciones: number[]; paises: PaisReparto[]; }
 
 export interface MovimientoDocente { id: string; monto: number; billetes: Record<string, number> | string | null; date_created: string; quien?: string; nombre?: string; apellido?: string; medio?: 'billetes' | 'transferencia'; }
-export interface EstudianteDocente { id: string; codigo: string; llave?: string | null; presente: boolean; nombre: string; apellido: string; grado: string | null; saldo: number; cuenta?: number; }
+export interface EstudianteDocente { id: string; codigo: string; llave?: string | null; presente: boolean; nombre: string; apellido: string; grado: string | null; saldo: number; cuenta?: number;
+  /** Solo para el docente: si ya lo calificó (en los últimos 10 minutos, sin pagarle aún) y la recompensa recomendada. */
+  puede_recibir?: boolean; recompensa?: number | null; }
 export interface PaisDocente {
   id: string; nombre: string; codigo_moneda: string | null; color: string | null;
   saldo: number; inventario: Record<string, number>; recibidos: MovimientoDocente[]; entregas: MovimientoDocente[]; estudiantes: EstudianteDocente[];

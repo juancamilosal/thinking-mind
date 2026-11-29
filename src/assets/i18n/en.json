@@ -1268,7 +1268,10 @@
         "entregadoA": "Handed to {{nombre}}",
         "avisoEntregaste": "You handed {{monto}} to {{nombre}}.",
         "tienes": "You have {{n}}",
-        "totalAEntregar": "Total to hand out"
+        "totalAEntregar": "Total to hand out",
+        "calificarYEntregar": "Grade to give money",
+        "calificado": "Graded: you can give money now",
+        "calificadoRecomienda": "Graded · recommended {{n}}"
       },
       "rubrica": {
         "titulo": "Rubric",

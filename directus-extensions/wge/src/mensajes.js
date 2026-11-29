@@ -219,6 +219,7 @@ const TRADUCCIONES = [
 	['El máximo de la rúbrica debe ser un número entero de 0 en adelante', 'The rubric maximum must be a whole number from 0 up', 'Le maximum de la grille doit être un nombre entier à partir de 0'],
 	['El peso de cada criterio debe ser de 0 a 100 %', 'Each criterion weight must be from 0 to 100 %', 'Le poids de chaque critère doit être de 0 à 100 %'],
 	['Los pesos de los criterios deben sumar 100 %', 'The criteria weights must add up to 100 %', 'Les poids des critères doivent totaliser 100 %'],
+	['Primero califica a este estudiante: cada calificación sirve para un pago durante 10 minutos', 'Grade this student first: each grade is good for one payment for 10 minutes', "Évalue d'abord cet élève : chaque évaluation permet un paiement pendant 10 minutes"],
 	// Títulos de movimientos (portal de familias y arqueo del banco)
 	["Entrada", "Money in", "Entrée"],
 	["Salida", "Money out", "Sortie"],

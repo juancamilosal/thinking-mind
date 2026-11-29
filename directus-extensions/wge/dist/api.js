@@ -612,6 +612,7 @@ const TRADUCCIONES = [
 	['El máximo de la rúbrica debe ser un número entero de 0 en adelante', 'The rubric maximum must be a whole number from 0 up', 'Le maximum de la grille doit être un nombre entier à partir de 0'],
 	['El peso de cada criterio debe ser de 0 a 100 %', 'Each criterion weight must be from 0 to 100 %', 'Le poids de chaque critère doit être de 0 à 100 %'],
 	['Los pesos de los criterios deben sumar 100 %', 'The criteria weights must add up to 100 %', 'Les poids des critères doivent totaliser 100 %'],
+	['Primero califica a este estudiante: cada calificación sirve para un pago durante 10 minutos', 'Grade this student first: each grade is good for one payment for 10 minutes', "Évalue d'abord cet élève : chaque évaluation permet un paiement pendant 10 minutes"],
 	// Títulos de movimientos (portal de familias y arqueo del banco)
 	["Entrada", "Money in", "Entrée"],
 	["Salida", "Money out", "Sortie"],
@@ -2427,8 +2428,10 @@ function rutasArqueo(router, { ruta, db }) {
 	 */
 	router.get('/ediciones/:id/docente', ruta(async (req, rol) => {
 		exigirRol(rol, ROLES.DOCENTE, ROLES.ADMIN_WG);
-		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'nombre', 'estado');
+		const edicion = await db('wge_ediciones').where('id', req.params.id).first('id', 'nombre', 'estado', 'parametros_fx');
 		if (!edicion) throw new WgeError(404, 'NO_EXISTE', 'La edición no existe');
+		const config = configRecompensa(edicion);
+		delete edicion.parametros_fx;
 		const docenteId = rol === ROLES.DOCENTE ? req.accountability.user : (req.query?.docente_id || req.accountability.user);
 		const miembro = await exigirEquipo(db, { edicionId: edicion.id, usuarioId: req.accountability.user, rol });
 		const consulta = db('wge_paises').where('edicion_id', edicion.id).orderBy('orden').select('id', 'nombre', 'codigo_moneda', 'color');
@@ -2459,6 +2462,15 @@ function rutasArqueo(router, { ruta, db }) {
 				.leftJoin('wge_billeteras as c', function () { this.on('c.participante_id', 'pa.id').andOn('c.pais_id', 'pa.pais_id').andOnVal('c.tipo_dueno', 'cuenta'); })
 				.select('pa.id', 'pa.codigo', 'pa.llave', 'pa.presente', 'e.nombre', 'e.apellido', 'e.grado', db.raw('coalesce(b.saldo, 0)::int as saldo'), db.raw('coalesce(c.saldo, 0)::int as cuenta'))
 				.orderBy([{ column: 'e.nombre' }, { column: 'e.apellido' }]);
+			// A quién le puede pagar ya (lo calificó hace menos de 10 minutos y no le ha pagado) y cuánto se recomienda
+			if (rol === ROLES.DOCENTE) {
+				const listas = await calificacionesParaPago(db, docenteId, p.estudiantes.map((e) => e.id));
+				for (const e of p.estudiantes) {
+					const ev = listas.get(e.id);
+					e.puede_recibir = !!ev;
+					e.recompensa = ev ? recompensaDe(ev, config) : null;
+				}
+			}
 		}
 		return { edicion, denominaciones: DENOMINACIONES, paises };
 	}));
@@ -2981,6 +2993,33 @@ const valorCriterio = (config, criterio, nivel) => (config.maximo * (config.peso
 function recompensaDe(fila, config) {
 	if (!config) return recompensaSugerida(fila.puntaje);
 	return Math.round(CRITERIOS.reduce((t, c) => t + valorCriterio(config, c, fila[c]), 0));
+}
+
+/** Minutos que sirve una calificación para que el docente le pague al estudiante (una calificación = un pago). */
+const MINUTOS_CALIFICACION_PAGO = 10;
+
+/**
+ * Calificaciones del docente que todavía dan derecho a un pago, por estudiante: hechas en los últimos 10 minutos
+ * y sin una entrega del docente a ese estudiante después de ellas (las entregas reversadas no cuentan).
+ * Devuelve Map(participanteId → la calificación más reciente).
+ */
+async function calificacionesParaPago(db, docenteId, participanteIds = null) {
+	const desde = new Date(Date.now() - MINUTOS_CALIFICACION_PAGO * 60000);
+	const evs = await db('wge_evaluaciones').where('user_created', docenteId).where('date_created', '>=', desde)
+		.modify((q) => { if (participanteIds) q.whereIn('participante_id', participanteIds); })
+		.orderBy('date_created', 'desc').select('id', 'participante_id', 'date_created', ...CRITERIOS, 'puntaje');
+	const ultima = new Map();
+	for (const e of evs) if (!ultima.has(e.participante_id)) ultima.set(e.participante_id, e);
+	if (!ultima.size) return ultima;
+	const pagos = await db('wge_transferencias as t').join('wge_billeteras as bd', 'bd.id', 't.billetera_destino_id')
+		.join('wge_billeteras as bo', 'bo.id', 't.billetera_origen_id')
+		.where({ 't.user_created': docenteId, 't.estado': 'aplicada', 'bo.docente_id': docenteId }).where('t.date_created', '>=', desde)
+		.whereIn('bd.participante_id', [...ultima.keys()]).select('bd.participante_id', 't.date_created');
+	for (const pg of pagos) {
+		const e = ultima.get(pg.participante_id);
+		if (e && new Date(pg.date_created) >= new Date(e.date_created)) ultima.delete(pg.participante_id);
+	}
+	return ultima;
 }
 
 /** Puntos de inmersión para el tipo de cambio: puntaje ÷ 3 (de 0 a 4; un estudiante en nivel 2 aporta 2,67). */
@@ -4595,6 +4634,10 @@ const configEndpoint = {
 					paisId = participante.pais_id;
 					const docenteId = rol === ROLES.ADMIN && req.body.docente_id ? req.body.docente_id : actor;
 					await exigirEquipo(trx, { edicionId: participante.edicion_id, usuarioId: docenteId, rol: docenteId === actor ? rol : ROLES.DOCENTE, paisId, quien: docenteId === actor ? 'Tu usuario' : 'El docente' });
+					// El docente siempre califica antes de pagar: cada calificación (de los últimos 10 minutos) sirve para un pago
+					if (rol === ROLES.DOCENTE && !(await calificacionesParaPago(trx, docenteId, [participante.id])).size) {
+						throw new WgeError(409, 'SIN_CALIFICAR', 'Primero califica a este estudiante: cada calificación sirve para un pago durante 10 minutos');
+					}
 					origen = await billeteraBloqueada(trx, { edicionId: participante.edicion_id, paisId, tipo: electronica ? 'cuenta' : 'docente', docenteId });
 					if (detalle) {
 						const tiene = await inventarioDocente(trx, participante.edicion_id, paisId, docenteId);
