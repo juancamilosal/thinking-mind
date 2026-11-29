@@ -1271,7 +1271,11 @@
         "totalAEntregar": "Total a entregar",
         "calificarYEntregar": "Calificar para entregar",
         "calificado": "Calificado: ya puedes entregarle",
-        "calificadoRecomienda": "Calificado · se recomienda {{n}}"
+        "calificadoRecomienda": "Calificado · se recomienda {{n}}",
+        "calificaAntes": "Primero califícalo: luego le transfieres la recompensa recomendada.",
+        "faltanCriterios": "Faltan {{n}} criterios",
+        "calificarYSeguir": "Guardar calificación y seguir",
+        "guardandoCalificacion": "Guardando…"
       },
       "rubrica": {
         "titulo": "Rúbrica",

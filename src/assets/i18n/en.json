@@ -1271,7 +1271,11 @@
         "totalAEntregar": "Total to hand out",
         "calificarYEntregar": "Grade to give money",
         "calificado": "Graded: you can give money now",
-        "calificadoRecomienda": "Graded · recommended {{n}}"
+        "calificadoRecomienda": "Graded · recommended {{n}}",
+        "calificaAntes": "Grade them first: then you transfer the recommended reward.",
+        "faltanCriterios": "{{n}} criteria missing",
+        "calificarYSeguir": "Save grade and continue",
+        "guardandoCalificacion": "Saving…"
       },
       "rubrica": {
         "titulo": "Rubric",

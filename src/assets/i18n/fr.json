@@ -1271,7 +1271,11 @@
         "totalAEntregar": "Total à remettre",
         "calificarYEntregar": "Évaluer pour donner",
         "calificado": "Évalué : tu peux lui donner",
-        "calificadoRecomienda": "Évalué · recommandé {{n}}"
+        "calificadoRecomienda": "Évalué · recommandé {{n}}",
+        "calificaAntes": "Évalue-le d'abord : ensuite tu lui vires la récompense recommandée.",
+        "faltanCriterios": "Il manque {{n}} critères",
+        "calificarYSeguir": "Enregistrer l'évaluation et continuer",
+        "guardandoCalificacion": "Enregistrement…"
       },
       "rubrica": {
         "titulo": "Grille d'évaluation",
