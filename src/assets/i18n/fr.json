@@ -1629,7 +1629,28 @@
         "cajerosAyuda": "Tous les caissiers de l'équipe peuvent vendre en même temps. Chacun a sa propre caisse et ses mouvements ; les produits sont partagés.",
         "sinCajerosEquipo": "Il n'y a pas encore de caissiers dans l'équipe. Ajoutez-les dans l'onglet Collaborateurs.",
         "vistaProductos": "Produits",
-        "vistaVentas": "Ventes"
+        "vistaVentas": "Ventes",
+        "xls": {
+          "resumen": "Résumé",
+          "productos": "Produits",
+          "detalle": "Ventes",
+          "pais": "Pays",
+          "moneda": "Monnaie",
+          "ventas": "Ventes",
+          "estudiantes": "Élèves",
+          "unidades": "Unités",
+          "total": "Total",
+          "tarjeta": "Carte",
+          "efectivo": "Espèces",
+          "producto": "Produit",
+          "fecha": "Date",
+          "recibo": "Reçu",
+          "estudiante": "Élève",
+          "pago": "Paiement",
+          "cajero": "Caissier"
+        },
+        "descargarExcel": "Télécharger Excel",
+        "generandoExcel": "Génération…"
       },
       "participantes": {
         "intro": "Les élèves ayant entièrement payé le programme apparaissent ici automatiquement. Attribuez un pays à chacun.",
