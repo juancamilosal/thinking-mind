@@ -1,3 +1,4 @@
+import { VentasTiendaComponent } from './ventas-tienda.component';
 import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -12,13 +13,22 @@ type Borrador = Partial<Producto> & { fotoVista?: string | null };
 @Component({
   selector: 'app-tab-tienda',
   standalone: true,
-  imports: [FormsModule, NumeroMilesDirective, DecimalPipe, TranslatePipe],
+  imports: [FormsModule, NumeroMilesDirective, DecimalPipe, TranslatePipe, VentasTiendaComponent],
   template: `
     <!-- Logo de la tienda -->
     <div class="mb-5 bg-white rounded-2xl border border-gray-200 shadow-sm px-4 py-3 flex items-center justify-center sm:justify-start">
       <img src="assets/images/will-go/gostore-logo.png" alt="GO.STORE · Earn · Shop · Take Home" class="h-14 sm:h-16 w-auto max-w-full">
     </div>
 
+    <!-- Productos o ventas de la tienda -->
+    <div class="mb-5 inline-flex gap-1 bg-white border border-gray-200 rounded-xl p-1" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="vista === 'productos'" (click)="vista = 'productos'" class="px-4 py-2 rounded-lg text-sm font-semibold" [class]="vista === 'productos' ? 'bg-orange-100 text-orange-800' : 'text-gray-500 hover:bg-gray-100'">{{ 'wg.pestanas.tienda.vistaProductos' | translate }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="vista === 'ventas'" (click)="vista = 'ventas'" class="px-4 py-2 rounded-lg text-sm font-semibold" [class]="vista === 'ventas' ? 'bg-orange-100 text-orange-800' : 'text-gray-500 hover:bg-gray-100'">{{ 'wg.pestanas.tienda.vistaVentas' | translate }}</button>
+    </div>
+
+    @if (vista === 'ventas') {
+      <wg-ventas-tienda [edicionId]="edicion.id" />
+    } @else {
     <!-- Cajeros: todos los del equipo venden; cada uno con su caja, los productos son de todos -->
     <section class="mb-5 bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
       <p class="text-sm font-semibold text-gray-700">{{ 'wg.pestanas.tienda.cajerosEdicion' | translate }}</p>
@@ -90,6 +100,8 @@ type Borrador = Partial<Producto> & { fotoVista?: string | null };
           </article>
         }
       </div>
+    }
+
     }
 
     @if (borrador) {
@@ -167,6 +179,8 @@ type Borrador = Partial<Producto> & { fotoVista?: string | null };
 })
 export class TabTienda implements OnInit {
   @Input({ required: true }) edicion!: Edicion;
+  /** Productos de la tienda o todas sus ventas. */
+  vista: 'productos' | 'ventas' = 'productos';
   @Output() guardada = new EventEmitter<Edicion>();
   private willGo = inject(WillGoService);
   private t = inject(TranslateService);

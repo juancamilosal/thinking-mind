@@ -1627,7 +1627,9 @@
         "sinLimiteCorto": "Sans limite",
         "cajerosEdicion": "Caissiers de cette édition",
         "cajerosAyuda": "Tous les caissiers de l'équipe peuvent vendre en même temps. Chacun a sa propre caisse et ses mouvements ; les produits sont partagés.",
-        "sinCajerosEquipo": "Il n'y a pas encore de caissiers dans l'équipe. Ajoutez-les dans l'onglet Collaborateurs."
+        "sinCajerosEquipo": "Il n'y a pas encore de caissiers dans l'équipe. Ajoutez-les dans l'onglet Collaborateurs.",
+        "vistaProductos": "Produits",
+        "vistaVentas": "Ventes"
       },
       "participantes": {
         "intro": "Les élèves ayant entièrement payé le programme apparaissent ici automatiquement. Attribuez un pays à chacun.",
