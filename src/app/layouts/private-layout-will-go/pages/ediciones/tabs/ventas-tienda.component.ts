@@ -1,9 +1,12 @@
 import { Component, Input, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DatosCaja, VentaCaja, WillGoService } from '../../../../../core/services/will-go.service';
 import { FechaWillGoPipe } from '../../../fecha.pipe';
 import { formatearNumero } from '../../../numero-miles.directive';
+
+/** Excel guarda las fechas sin zona horaria: se pasa la hora local para que no salga en UTC. */
+const horaLocal = (iso: string) => { const d = new Date(iso); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds())); };
 
 /** Todas las ventas de GO•STORE de la edición (para el administrativo): buscador, filtro por país y totales. */
 @Component({
@@ -19,6 +22,13 @@ import { formatearNumero } from '../../../numero-miles.directive';
       @if (!datos.ventas.length) {
         <div class="bg-white rounded-2xl border border-dashed border-gray-300 p-10 text-center text-gray-600">{{ 'wg.operacion.caja.sinVentas' | translate }}</div>
       } @else {
+        <div class="mb-3 flex justify-end">
+          <button type="button" (click)="descargarExcel()" [disabled]="generando"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow disabled:opacity-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            {{ (generando ? 'wg.pestanas.tienda.generandoExcel' : 'wg.pestanas.tienda.descargarExcel') | translate }}
+          </button>
+        </div>
         <input type="search" [(ngModel)]="buscar" (ngModelChange)="ver = 50" [placeholder]="'wg.operacion.caja.buscarVenta' | translate" [attr.aria-label]="'wg.operacion.caja.buscarVenta' | translate"
                class="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-300">
         <div class="mt-2 flex flex-wrap gap-2">
@@ -77,6 +87,102 @@ export class VentasTiendaComponent implements OnInit {
   buscar = '';
   paisId = '';
   ver = 50;
+
+  private t = inject(TranslateService);
+  generando = false;
+
+  /** Informe en Excel de las ventas (las que se ven con el buscador y el filtro): resumen por país, productos y detalle. */
+  async descargarExcel(): Promise<void> {
+    if (!this.datos || this.generando) return;
+    this.generando = true;
+    try {
+      const ExcelJS: any = await import('exceljs');
+      const Libro = ExcelJS.Workbook ?? ExcelJS.default?.Workbook;
+      const libro = new Libro();
+      const tr = (k: string) => this.t.instant('wg.pestanas.tienda.xls.' + k);
+      const ventas = this.filtradas;
+      const paises = this.datos.paises.filter((p) => !this.paisId || p.id === this.paisId);
+      const encabezado = (hoja: any) => {
+        const fila = hoja.getRow(1);
+        fila.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        fila.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEA580C' } };
+        hoja.views = [{ state: 'frozen', ySplit: 1 }];
+        hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: hoja.columnCount } };
+      };
+
+      // Resumen por país
+      const r = libro.addWorksheet(tr('resumen'));
+      r.columns = [
+        { header: tr('pais'), key: 'pais', width: 18 }, { header: tr('moneda'), key: 'moneda', width: 10 },
+        { header: tr('ventas'), key: 'ventas', width: 10 }, { header: tr('estudiantes'), key: 'est', width: 12 },
+        { header: tr('unidades'), key: 'uni', width: 11 }, { header: tr('total'), key: 'total', width: 14 },
+        { header: tr('tarjeta'), key: 'tarjeta', width: 12 }, { header: tr('efectivo'), key: 'efectivo', width: 12 },
+      ];
+      for (const p of paises) {
+        const vs = ventas.filter((v) => v.pais_id === p.id);
+        r.addRow({
+          pais: p.nombre, moneda: p.codigo_moneda ?? '', ventas: vs.length, est: new Set(vs.map((v) => `${v.nombre} ${v.apellido}`)).size,
+          uni: vs.reduce((t, v) => t + v.items.reduce((a, i) => a + Number(i.cantidad), 0), 0),
+          total: vs.reduce((t, v) => t + Number(v.total_billetes), 0),
+          tarjeta: vs.filter((v) => v.metodo_pago === 'tarjeta').length, efectivo: vs.filter((v) => v.metodo_pago !== 'tarjeta').length,
+        });
+      }
+      encabezado(r);
+
+      // Productos: unidades y total vendido en cada país
+      const pr = libro.addWorksheet(tr('productos'));
+      pr.columns = [
+        { header: tr('producto'), key: 'producto', width: 28 }, { header: tr('unidades'), key: 'uni', width: 11 },
+        ...paises.flatMap((p) => [
+          { header: `${p.nombre} · ${tr('unidades')}`, key: 'u_' + p.id, width: 18 },
+          { header: `${p.nombre} · ${tr('total')} (${p.codigo_moneda ?? ''})`, key: 't_' + p.id, width: 20 },
+        ]),
+      ];
+      const porProducto = new Map<string, Record<string, number | string>>();
+      for (const v of ventas) for (const i of v.items) {
+        const f = porProducto.get(i.nombre) ?? { producto: i.nombre, uni: 0 };
+        f['uni'] = Number(f['uni']) + Number(i.cantidad);
+        f['u_' + v.pais_id] = Number(f['u_' + v.pais_id] ?? 0) + Number(i.cantidad);
+        f['t_' + v.pais_id] = Number(f['t_' + v.pais_id] ?? 0) + Number(i.cantidad) * Number(i.precio_billetes);
+        porProducto.set(i.nombre, f);
+      }
+      for (const f of [...porProducto.values()].sort((a, b) => Number(b['uni']) - Number(a['uni']))) pr.addRow(f);
+      encabezado(pr);
+
+      // Detalle: una fila por venta
+      const d = libro.addWorksheet(tr('detalle'));
+      d.columns = [
+        { header: tr('fecha'), key: 'fecha', width: 18 }, { header: tr('recibo'), key: 'recibo', width: 12 },
+        { header: tr('pais'), key: 'pais', width: 14 }, { header: tr('estudiante'), key: 'est', width: 30 },
+        { header: tr('productos'), key: 'prod', width: 40 }, { header: tr('unidades'), key: 'uni', width: 10 },
+        { header: tr('total'), key: 'total', width: 10 }, { header: tr('moneda'), key: 'moneda', width: 9 },
+        { header: tr('pago'), key: 'pago', width: 11 }, { header: tr('cajero'), key: 'cajero', width: 24 },
+      ];
+      for (const v of ventas) {
+        const p = this.pais(v.pais_id);
+        d.addRow({
+          fecha: horaLocal(v.date_created), recibo: v.numero_recibo ?? '', pais: p?.nombre ?? '', est: `${v.nombre} ${v.apellido}`.trim(),
+          prod: this.items(v), uni: v.items.reduce((a, i) => a + Number(i.cantidad), 0), total: Number(v.total_billetes), moneda: p?.codigo_moneda ?? '',
+          pago: v.metodo_pago === 'tarjeta' ? tr('tarjeta') : tr('efectivo'), cajero: v.cajero ?? '',
+        });
+      }
+      d.getColumn('fecha').numFmt = 'dd/mm/yyyy hh:mm';
+      encabezado(d);
+
+      const datos = await libro.xlsx.writeBuffer();
+      const url = URL.createObjectURL(new Blob([datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const a = document.createElement('a');
+      const pais = this.paisId ? ' - ' + (this.pais(this.paisId)?.nombre ?? '') : '';
+      a.href = url;
+      a.download = `GO-STORE ${this.datos.edicion.nombre}${pais} - ${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) {
+      this.error = WillGoService.mensajeDeError(e);
+    } finally {
+      this.generando = false;
+    }
+  }
 
   ngOnInit(): void {
     this.willGo.caja(this.edicionId).subscribe({
