@@ -14,6 +14,18 @@ import { formatearNumero } from '../../../numero-miles.directive';
     } @else if (error) {
       <div class="bg-white rounded-2xl border border-red-200 p-8 text-center text-red-700">{{ error }}</div>
     } @else if (datos) {
+      <!-- Informe completo (resumen y análisis) para guardar en PDF -->
+      <div class="mb-4 rounded-2xl bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex-1">
+          <p class="font-bold text-gray-800">{{ 'wg.informe.botonTitulo' | translate }}</p>
+          <p class="text-sm text-gray-600">{{ 'wg.informe.botonTexto' | translate }}</p>
+        </div>
+        <a [href]="'/informe-will-go/' + edicion.id" target="_blank" rel="noopener"
+           class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white bg-orange-600 hover:bg-orange-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          {{ 'wg.informe.verInforme' | translate }}
+        </a>
+      </div>
       @if (edicion.estado !== 'cerrada') {
         <p class="mb-4 rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-sm text-sky-900">
           {{ 'wg.pestanas.resumen.vistaPrevia' | translate }}

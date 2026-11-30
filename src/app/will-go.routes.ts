@@ -12,6 +12,7 @@ import { EdicionWillGo } from './layouts/private-layout-will-go/pages/ediciones/
 import { ArqueoWillGo } from './layouts/private-layout-will-go/pages/arqueo/arqueo-will-go';
 import { RepartirWillGo } from './layouts/private-layout-will-go/pages/repartir/repartir-will-go';
 import { EntregarWillGo } from './layouts/private-layout-will-go/pages/entregar/entregar-will-go';
+import { InformeEdicionWillGo } from './layouts/private-layout-will-go/pages/informe/informe-edicion';
 import { WfundsWillGo } from './layouts/private-layout-will-go/pages/wfunds/wfunds-will-go';
 import { RubricaWillGo } from './layouts/private-layout-will-go/pages/rubrica/rubrica-will-go';
 import { TipoCambioWillGo } from './layouts/private-layout-will-go/pages/tipo-cambio/tipo-cambio-will-go';
@@ -55,6 +56,14 @@ export const willGoRoutes: Routes = [
     component: PantallaTvWillGo,
     canActivate: [authGuard, willGoGuard],
     data: { roles: ['tv', 'administrativo', 'administrador'] },
+  },
+  // Informe de la economía (resumen y análisis) para imprimir o guardar en PDF; se abre solo al cerrar la edición
+  {
+    path: 'informe-will-go/:id',
+    title: 'Will-Go Economy | Informe',
+    component: InformeEdicionWillGo,
+    canActivate: [authGuard, willGoGuard],
+    data: { roles: ['administrativo', 'administrador'] },
   },
   {
     path: 'private-will-go',

@@ -367,6 +367,8 @@ export class EdicionWillGo implements OnInit {
         this.pestana = 'resumen';
         this.pestanaPedida = true;
         this.recargar();
+        // Al cerrar, el informe final (resumen y análisis) se abre solo, listo para guardarlo en PDF
+        window.open(`/informe-will-go/${this.edicion!.id}`, '_blank');
       },
       error: (err) => { this.cerrandoAhora = false; this.errorCierre = WillGoService.mensajeDeError(err); },
     });
