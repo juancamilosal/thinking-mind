@@ -76,6 +76,14 @@ import { EliminarEdicionComponent } from './eliminar-edicion.component';
                 </a>
                 <div class="mt-4 pt-4 border-t border-gray-100 flex flex-wrap items-center gap-2">
                   <a [routerLink]="['/private-will-go/ediciones', e.id]" class="w-full sm:w-auto text-sm font-semibold text-orange-700 hover:underline sm:mr-auto">{{ 'wg.admin.ed.administrar' | translate }}</a>
+                  @if (terminada(e)) {
+                    <!-- Edición finalizada (cerrada o ya pasó su fecha de fin): su informe (resumen y análisis) para guardar en PDF -->
+                    <a [href]="'/informe-will-go/' + e.id" target="_blank" rel="noopener"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-lg text-white bg-orange-600 hover:bg-orange-700">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      {{ 'wg.informe.botonTarjeta' | translate }}
+                    </a>
+                  }
                   <a [routerLink]="['/private-will-go/ediciones', e.id]" [queryParams]="{ pestana: 'general' }" class="px-3 py-1.5 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50">{{ 'wg.admin.editar' | translate }}</a>
                   <button type="button" (click)="aEliminar = e" class="px-3 py-1.5 text-sm rounded-lg border border-red-200 text-red-700 hover:bg-red-50">{{ 'wg.admin.eliminar' | translate }}</button>
                 </div>
