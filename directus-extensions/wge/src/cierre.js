@@ -83,6 +83,29 @@ export async function resumenDelCierre(db, edicionId) {
 			rubrica: nota.get(e.id) ?? null,
 		})).sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre));
 		p.total_estudiantes = p.estudiantes.reduce((t, e) => t + e.total, 0);
+		// Docentes: lo que le repartieron a sus estudiantes (efectivo y a la cuenta) y cuántas calificaciones hicieron
+		const repartos = await db('wge_transferencias as t')
+			.join('wge_billeteras as bo', 'bo.id', 't.billetera_origen_id').join('wge_billeteras as bd', 'bd.id', 't.billetera_destino_id')
+			.where({ 't.edicion_id': edicionId, 't.pais_id': p.id, 't.estado': 'aplicada' })
+			.whereIn('bo.tipo_dueno', ['docente', 'cuenta']).whereNotNull('bo.docente_id').whereNotNull('bd.participante_id')
+			.groupBy('bo.docente_id')
+			.select('bo.docente_id as id',
+				db.raw("coalesce(sum(case when bo.tipo_dueno = 'docente' then t.monto else 0 end), 0)::int as efectivo"),
+				db.raw("coalesce(sum(case when bo.tipo_dueno = 'cuenta' then t.monto else 0 end), 0)::int as virtual"),
+				db.raw('count(*)::int as entregas'), db.raw('count(distinct bd.participante_id)::int as estudiantes'));
+		const califs = ids.length ? await db('wge_evaluaciones').whereIn('participante_id', ids).whereNotNull('user_created')
+			.groupBy('user_created').select('user_created as id').count({ n: '*' }) : [];
+		const porDocente = new Map();
+		for (const r of repartos) porDocente.set(r.id, { id: r.id, efectivo: r.efectivo, virtual: r.virtual, repartido: r.efectivo + r.virtual, entregas: r.entregas, estudiantes: r.estudiantes, calificaciones: 0 });
+		for (const c of califs) {
+			const d = porDocente.get(c.id) ?? { id: c.id, efectivo: 0, virtual: 0, repartido: 0, entregas: 0, estudiantes: 0, calificaciones: 0 };
+			d.calificaciones = Number(c.n);
+			porDocente.set(c.id, d);
+		}
+		const nombres = porDocente.size ? new Map((await db('directus_users').whereIn('id', [...porDocente.keys()]).select('id', 'first_name', 'last_name'))
+			.map((u) => [u.id, { nombre: u.first_name ?? '', apellido: u.last_name ?? '' }])) : new Map();
+		p.docentes = [...porDocente.values()].map(({ id, ...d }) => ({ ...(nombres.get(id) ?? { nombre: '', apellido: '' }), ...d }))
+			.sort((a, b) => b.repartido - a.repartido || b.calificaciones - a.calificaciones);
 	}
 	return { edicion, rondas: rondas.length, empresas, paises, maximo_rubrica: 12 };
 }

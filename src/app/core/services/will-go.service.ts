@@ -370,7 +370,10 @@ export interface PaisResumen {
   id: string; nombre: string; codigo_moneda: string | null; color: string | null; provision_inicial: number; tasa_actual: number | null;
   saldo_banco: number; saldo_caja: number; saldo_docentes: number; saldo_cuentas?: number; saldo_virtual?: number; ventas: number; total_ventas: number;
   estudiantes: EstudianteResumen[]; total_estudiantes: number;
+  /** Docentes del país: lo que repartieron a sus estudiantes y cuántas calificaciones hicieron. */
+  docentes?: DocenteResumen[];
 }
+export interface DocenteResumen { nombre: string; apellido: string; efectivo: number; virtual: number; repartido: number; entregas: number; estudiantes: number; calificaciones: number; }
 export interface ResumenFinal {
   edicion: { id: string; nombre: string; estado: string; fecha_inicio: string | null; fecha_fin: string | null };
   rondas: number; empresas: EmpresaResumen[]; paises: PaisResumen[]; maximo_rubrica: number;

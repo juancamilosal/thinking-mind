@@ -36,6 +36,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'acudiente-will-go/**',
     renderMode: RenderMode.Client
   },
+  // Informe de una edición (página con parámetro): solo en el navegador
+  {
+    path: 'informe-will-go/**',
+    renderMode: RenderMode.Client
+  },
   {
     path: '**',
     renderMode: RenderMode.Prerender
