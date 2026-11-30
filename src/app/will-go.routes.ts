@@ -12,8 +12,6 @@ import { EdicionWillGo } from './layouts/private-layout-will-go/pages/ediciones/
 import { ArqueoWillGo } from './layouts/private-layout-will-go/pages/arqueo/arqueo-will-go';
 import { RepartirWillGo } from './layouts/private-layout-will-go/pages/repartir/repartir-will-go';
 import { EntregarWillGo } from './layouts/private-layout-will-go/pages/entregar/entregar-will-go';
-import { InformeEdicionWillGo } from './layouts/private-layout-will-go/pages/informe/informe-edicion';
-import { WfundsWillGo } from './layouts/private-layout-will-go/pages/wfunds/wfunds-will-go';
 import { RubricaWillGo } from './layouts/private-layout-will-go/pages/rubrica/rubrica-will-go';
 import { TipoCambioWillGo } from './layouts/private-layout-will-go/pages/tipo-cambio/tipo-cambio-will-go';
 import { CuentasWillGo } from './layouts/private-layout-will-go/pages/cuentas/cuentas-will-go';
@@ -21,9 +19,6 @@ import { TarjetasWillGo } from './layouts/private-layout-will-go/pages/tarjetas/
 import { ProductosWillGo } from './layouts/private-layout-will-go/pages/productos/productos-will-go';
 import { CajaWillGo } from './layouts/private-layout-will-go/pages/caja/caja-will-go';
 import { SaldoWillGo } from './layouts/private-layout-will-go/pages/saldo/saldo-will-go';
-import { ResumenEconomiaWillGo } from './layouts/private-layout-will-go/pages/resumen/resumen-economia-will-go';
-import { ProyectarWillGo } from './layouts/private-layout-will-go/pages/proyectar/proyectar-will-go';
-import { PantallaTvWillGo } from './layouts/private-layout-will-go/pages/pantalla-tv/pantalla-tv-will-go';
 import { IngresoAcudiente } from './layouts/public-layout/pages/acudiente-will-go/ingreso-acudiente';
 import { PanelAcudiente } from './layouts/public-layout/pages/acudiente-will-go/panel-acudiente';
 
@@ -53,7 +48,7 @@ export const willGoRoutes: Routes = [
   {
     path: 'will-go-tv',
     title: 'Will-Go Economy | Resumen economía',
-    component: PantallaTvWillGo,
+    loadComponent: () => import('./layouts/private-layout-will-go/pages/pantalla-tv/pantalla-tv-will-go').then((m) => m.PantallaTvWillGo),
     canActivate: [authGuard, willGoGuard],
     data: { roles: ['tv', 'administrativo', 'administrador'] },
   },
@@ -61,7 +56,8 @@ export const willGoRoutes: Routes = [
   {
     path: 'informe-will-go/:id',
     title: 'Will-Go Economy | Informe',
-    component: InformeEdicionWillGo,
+    // Se carga solo al abrirlo (no pesa en la carga inicial de la app)
+    loadComponent: () => import('./layouts/private-layout-will-go/pages/informe/informe-edicion').then((m) => m.InformeEdicionWillGo),
     canActivate: [authGuard, willGoGuard],
     data: { roles: ['administrativo', 'administrador'] },
   },
@@ -113,7 +109,7 @@ export const willGoRoutes: Routes = [
       {
         path: 'wfunds',
         title: 'Will-Go Economy | W-Funds',
-        component: WfundsWillGo,
+        loadComponent: () => import('./layouts/private-layout-will-go/pages/wfunds/wfunds-will-go').then((m) => m.WfundsWillGo),
         data: { roles: ['banco', 'docente', 'administrativo', 'administrador'] },
       },
       {
@@ -125,13 +121,13 @@ export const willGoRoutes: Routes = [
       {
         path: 'proyectar',
         title: 'Will-Go Economy | Proyectar',
-        component: ProyectarWillGo,
+        loadComponent: () => import('./layouts/private-layout-will-go/pages/proyectar/proyectar-will-go').then((m) => m.ProyectarWillGo),
         data: { roles: ['tv'] },
       },
       {
         path: 'resumen-economia',
         title: 'Will-Go Economy | Resumen economía',
-        component: ResumenEconomiaWillGo,
+        loadComponent: () => import('./layouts/private-layout-will-go/pages/resumen/resumen-economia-will-go').then((m) => m.ResumenEconomiaWillGo),
         data: { roles: ['administrativo', 'administrador'] },
       },
       {
