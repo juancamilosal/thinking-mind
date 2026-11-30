@@ -1069,7 +1069,8 @@
         "tienda": "Solo el {{pct}}% de los estudiantes compró en GO•STORE: abrir la tienda en más momentos o anunciar los productos ayudaría.",
         "wfunds": "Solo {{n}} de {{total}} estudiantes invirtieron en W-Funds: explicar las empresas al inicio y abrir rondas desde temprano.",
         "cierre": "Guardar este informe junto con el Excel de ventas para el informe a las familias y al colegio."
-      }
+      },
+      "botonTarjeta": "Informe PDF"
     },
     "montobanco": {
       "efectivo": "Efectivo",

@@ -1069,7 +1069,8 @@
         "tienda": "Only {{pct}}% of students bought at GO•STORE: opening the store more often or announcing products would help.",
         "wfunds": "Only {{n}} of {{total}} students invested in W-Funds: explain the companies at the start and open rounds early.",
         "cierre": "Keep this report with the sales Excel for the families' and school's report."
-      }
+      },
+      "botonTarjeta": "PDF report"
     },
     "montobanco": {
       "efectivo": "Cash",

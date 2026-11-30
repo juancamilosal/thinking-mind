@@ -1069,7 +1069,8 @@
         "tienda": "Seulement {{pct}}% des élèves ont acheté à GO•STORE : ouvrir la boutique plus souvent aiderait.",
         "wfunds": "Seulement {{n}} élèves sur {{total}} ont investi dans W-Funds : expliquer les entreprises au début et ouvrir les manches tôt.",
         "cierre": "Conserver ce rapport avec l'Excel des ventes pour le rapport aux familles et à l'école."
-      }
+      },
+      "botonTarjeta": "Rapport PDF"
     },
     "montobanco": {
       "efectivo": "Espèces",
