@@ -9,6 +9,7 @@ import {
 import { formatearNumero } from '../../numero-miles.directive';
 import { GraficaTvComponent, SerieTv } from '../pantalla-tv/grafica-tv.component';
 import { SelectorIdiomaComponent } from '../../selector-idioma.component';
+import { IdiomaWillGoService } from '../../../../core/services/idioma-will-go.service';
 
 type Criterio = 'uso_lengua' | 'iniciativa' | 'nivel_reto' | 'colaboracion';
 const CRITERIOS: Criterio[] = ['uso_lengua', 'iniciativa', 'nivel_reto', 'colaboracion'];
@@ -272,6 +273,7 @@ export class InformeEdicionWillGo implements OnInit {
   private willGo = inject(WillGoService);
   private route = inject(ActivatedRoute);
   private t = inject(TranslateService);
+  private idioma = inject(IdiomaWillGoService);
   readonly miles = (v: unknown) => formatearNumero(Math.round(Number(v) || 0));
   readonly criterios = CRITERIOS;
 
@@ -284,7 +286,7 @@ export class InformeEdicionWillGo implements OnInit {
   pantalla: DatosPantallaTv | null = null;
   participantes: Participante[] = [];
   caja: DatosCaja | null = null;
-  hoy = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+  get hoy(): string { return new Date().toLocaleDateString(this.idioma.locale, { day: 'numeric', month: 'long', year: 'numeric' }); }
 
   // Cálculos (se hacen una vez al cargar)
   docentesTotal: DocenteTotal[] = [];
@@ -306,6 +308,7 @@ export class InformeEdicionWillGo implements OnInit {
       next: (d) => {
         this.edicion = d.edicion; this.resumen = d.resumen; this.pantalla = d.pantalla; this.participantes = d.participantes; this.caja = d.caja;
         this.calcular();
+        this.t.onLangChange.subscribe(() => this.calcular());
         this.cargando = false;
         this.listo = true;
         // ?imprimir=1 (al cerrar la edición): abre de una vez el cuadro para guardar el PDF
@@ -353,8 +356,8 @@ export class InformeEdicionWillGo implements OnInit {
   }
   cambioTasa(p: PaisResumen): number { return ((Number(p.tasa_actual ?? this.tasaInicial) - this.tasaInicial) / this.tasaInicial) * 100; }
   promedioPais(p: PaisResumen): number { return p.estudiantes.length ? p.total_estudiantes / p.estudiantes.length : 0; }
-  pct(v: number): string { const r = Math.round(v * 10) / 10; return `${r > 0 ? '+' : ''}${r.toLocaleString('es-CO')} %`; }
-  fecha(v: string | null | undefined): string { return v ? new Date(v.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; }
+  pct(v: number): string { const r = Math.round(v * 10) / 10; return `${r > 0 ? '+' : ''}${r.toLocaleString(this.idioma.locale)} %`; }
+  fecha(v: string | null | undefined): string { return v ? new Date(v.slice(0, 10) + 'T12:00:00').toLocaleDateString(this.idioma.locale, { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; }
 
   private calcular(): void {
     const r = this.resumen!;
@@ -374,7 +377,7 @@ export class InformeEdicionWillGo implements OnInit {
     const paisesTv = this.pantalla?.paises ?? [];
     const largo = Math.max(0, ...paisesTv.map((p) => p.historial.length));
     this.seriesTasa = paisesTv.map((p) => ({ nombre: p.nombre, color: p.color || '#64748b', valores: [this.tasaInicial, ...p.historial.map((h) => h.tasa)] }));
-    this.etiquetasTasa = Array.from({ length: largo + 1 }, (_, i) => (i === 0 ? '' : (i % Math.max(1, Math.ceil(largo / 8)) === 0 ? new Date(paisesTv[0].historial[i - 1].ventana).toLocaleString('es-CO', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '')));
+    this.etiquetasTasa = Array.from({ length: largo + 1 }, (_, i) => (i === 0 ? '' : (i % Math.max(1, Math.ceil(largo / 8)) === 0 ? new Date(paisesTv[0].historial[i - 1].ventana).toLocaleString(this.idioma.locale, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '')));
     const fondos = this.pantalla?.fondos ?? [];
     this.seriesFondos = fondos.map((f, k) => ({ nombre: f.nombre, color: COLORES_FONDOS[k % COLORES_FONDOS.length], valores: f.puntos.map((x) => x.valor) }));
     const n = Math.max(0, ...fondos.map((f) => f.puntos.length));

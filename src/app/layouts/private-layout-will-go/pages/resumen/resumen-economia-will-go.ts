@@ -26,6 +26,20 @@ const COLORES_FONDOS = ['#F97316', '#3B82F6', '#22C55E', '#A855F7', '#EF4444', '
         </div>
       </div>
       <wg-selector-edicion class="block mt-4" [ediciones]="ediciones" [(edicionId)]="edicionId" (cambio)="cargar()" />
+      @if (edicionId) {
+        <!-- Informe completo (resumen y análisis) de la edición elegida, para guardar en PDF -->
+        <div class="mt-4 rounded-2xl bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex-1">
+            <p class="font-bold text-gray-800">{{ 'wg.informe.botonTitulo' | translate }}</p>
+            <p class="text-sm text-gray-600">{{ 'wg.informe.botonTexto' | translate }}</p>
+          </div>
+          <a [href]="'/informe-will-go/' + edicionId" target="_blank" rel="noopener"
+             class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white bg-orange-600 hover:bg-orange-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            {{ 'wg.informe.verInforme' | translate }}
+          </a>
+        </div>
+      }
 
       @if (cargando && !datos) {
         <div class="mt-5 bg-white rounded-2xl border border-gray-200 p-10 text-center text-gray-500">{{ 'wg.operacion.comun.cargando' | translate }}</div>
