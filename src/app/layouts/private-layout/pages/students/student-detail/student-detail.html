@@ -20,7 +20,7 @@
           <div class="tm-dato"><span>Nombre completo</span><b>{{ student.nombre }} {{ student.apellido }}</b></div>
           <div class="tm-dato"><span>Tipo de documento</span><b>{{ student.tipo_documento }}</b></div>
           <div class="tm-dato"><span>Número de documento</span><b>{{ student.numero_documento }}</b></div>
-          <div class="tm-dato"><span>Correo</span><b>{{ student.email || 'Sin correo' }}</b></div>
+          <div class="tm-dato"><span>Correo</span><b>{{ student.email && student.email !== 'undefined' ? student.email : 'Sin correo' }}</b></div>
           <div class="tm-dato" style="border-bottom: 0"><span>Colegio</span><b>{{ student.colegio_id?.nombre || '—' }}</b></div>
         </div>
 

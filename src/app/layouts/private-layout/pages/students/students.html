@@ -104,7 +104,7 @@
                       <div>
                         <b>{{ student.nombre }} {{ student.apellido }}</b>
                         <span>{{ student.tipo_documento }} {{ student.numero_documento }}</span>
-                        @if (student.email) { <span>{{ student.email }}</span> }
+                        @if (student.email && student.email !== 'undefined') { <span>{{ student.email }}</span> }
                       </div>
                     </div>
                   </td>
