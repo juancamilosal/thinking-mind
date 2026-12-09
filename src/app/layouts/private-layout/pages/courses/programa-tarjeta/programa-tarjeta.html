@@ -1,13 +1,20 @@
 <article class="tm-tarjeta pg-tarjeta">
-  <!-- Franja de color -->
-  <div class="pg-franja" [style.background]="degradado">
-    @if (course.img_url && !imagenFallo) {
-      <span class="pg-franja-img"><img [src]="course.img_url" [alt]="course.nombre" (error)="onImageError()"></span>
-    }
-    <b class="pg-franja-nombre">{{ course.nombre }}</b>
-  </div>
+  <!-- Imagen del programa completa (sin recortar) sobre un fondo difuminado de la misma imagen; sin imagen, el degradado -->
+  @if (course.img_url && !imagenFallo) {
+    <button type="button" class="pg-portada" (click)="verImagen = true" [attr.aria-label]="'Ver imagen de ' + course.nombre">
+      <span class="pg-portada-fondo" [style.background-image]="'url(' + course.img_url + ')'"></span>
+      <img [src]="course.img_url" [alt]="course.nombre" (error)="onImageError()" loading="lazy">
+      <span class="pg-portada-lupa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg></span>
+    </button>
+  } @else {
+    <div class="pg-portada pg-portada-vacia" [style.background]="degradado">
+      <span class="pg-portada-ini">{{ course.nombre.trim().charAt(0) }}</span>
+    </div>
+  }
+  <div class="pg-linea" [style.background]="degradado"></div>
 
   <div class="pg-cuerpo">
+    <h3 class="pg-nombre" [title]="course.nombre">{{ course.nombre }}</h3>
     <div class="pg-fila-precio">
       <span class="pg-mini">Precio {{ anio }}</span>
       <span class="tm-estado {{ estado.clase }}">{{ estado.texto }}</span>
@@ -16,7 +23,7 @@
       @if (precioNumero !== null) {
         $ {{ precioNumero | number:'1.0-0':'es-CO' }}
       } @else {
-        Sin precio
+        <span class="pg-precio-colegio">Precio según el colegio</span>
       }
     </b>
     @if (course.sku) {
@@ -153,5 +160,14 @@
         <button type="button" class="tm-btn" (click)="closeColegiosModal()">Cerrar</button>
       </div>
     </div>
+  </div>
+}
+
+<!-- Imagen en grande -->
+@if (verImagen && course.img_url) {
+  <div class="pg-visor" (click)="verImagen = false">
+    <img [src]="course.img_url" [alt]="course.nombre" (click)="$event.stopPropagation()">
+    <button type="button" class="pg-visor-cerrar" (click)="verImagen = false" aria-label="Cerrar">✕</button>
+    <p class="pg-visor-nombre">{{ course.nombre }}</p>
   </div>
 }

@@ -3,13 +3,23 @@
 
 /* ---------- Tarjeta del programa ---------- */
 .pg-tarjeta { display: flex; flex-direction: column; height: 100%; }
-.pg-franja { position: relative; height: 110px; display: flex; align-items: flex-end; padding: 14px; color: #fff; }
-.pg-franja-nombre { font-size: 17px; font-weight: 700; line-height: 1.2; text-shadow: 0 1px 2px rgba(15, 23, 42, .25); word-break: break-word; }
-.pg-franja-img {
-  position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 12px; background: #fff;
-  overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px -6px rgba(15, 23, 42, .4);
-}
-.pg-franja-img img { width: 100%; height: 100%; object-fit: cover; }
+.pg-tarjeta { transition: box-shadow .2s, transform .2s; }
+.pg-tarjeta:hover { box-shadow: 0 18px 40px -22px rgba(15, 23, 42, .45); transform: translateY(-2px); }
+.pg-portada { position: relative; display: block; width: 100%; height: 230px; overflow: hidden; border: 0; padding: 0; background: #0F172A; cursor: zoom-in; }
+.pg-portada-fondo { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(18px) brightness(.75) saturate(1.2); }
+.pg-portada img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; transition: transform .3s; }
+.pg-portada:hover img { transform: scale(1.03); }
+.pg-portada-lupa { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 10px; background: rgba(15, 23, 42, .55); color: #fff; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .2s; }
+.pg-portada-lupa svg { width: 17px; height: 17px; }
+.pg-portada:hover .pg-portada-lupa { opacity: 1; }
+.pg-portada-vacia { cursor: default; display: flex; align-items: center; justify-content: center; }
+.pg-portada-ini { font-size: 64px; font-weight: 800; color: rgba(255, 255, 255, .85); text-transform: uppercase; }
+.pg-linea { height: 4px; }
+.pg-nombre { font-size: 16px; font-weight: 700; color: var(--tm-noche); line-height: 1.3; margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pg-visor { position: fixed; inset: 0; z-index: 80; background: rgba(15, 23, 42, .85); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
+.pg-visor img { max-width: min(92vw, 720px); max-height: 82vh; object-fit: contain; border-radius: 14px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .6); cursor: default; }
+.pg-visor-cerrar { position: absolute; top: 18px; right: 18px; width: 40px; height: 40px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, .15); color: #fff; font-size: 18px; cursor: pointer; }
+.pg-visor-nombre { color: #fff; font-weight: 600; margin-top: 14px; }
 .pg-cuerpo { padding: 16px; display: flex; flex-direction: column; flex: 1; }
 .pg-fila-precio { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .pg-mini { font-size: 11.5px; color: var(--tm-gris); display: block; }
@@ -36,7 +46,7 @@
 
 /* ---------- Rejilla y esqueleto ---------- */
 .pg-rejilla { align-items: stretch; }
-.pg-esqueleto { height: 110px; background: #E2E8F0; }
+.pg-esqueleto { height: 230px; background: #E2E8F0; }
 .pg-esq-linea { height: 12px; border-radius: 6px; background: #EEF2F7; margin-top: 10px; }
 .pg-buscando { font-size: 12.5px; color: var(--tm-gris); padding: 0 18px 12px; }
 .pg-buscando b { color: var(--tm-noche); }
@@ -128,3 +138,5 @@
 .pg-lista-item:hover { background: #F8FAFC; }
 .pg-lista-item small { display: block; font-size: 11.5px; color: var(--tm-gris); }
 .tm-buscador.pg-mal { border-color: #F87171; }
+
+.pg-precio-colegio { font-size: 13.5px; font-weight: 600; color: var(--tm-gris); }

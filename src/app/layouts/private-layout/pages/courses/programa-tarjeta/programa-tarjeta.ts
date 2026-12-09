@@ -42,6 +42,8 @@ export class ProgramaTarjetaComponent {
 
   showColegiosModal = false;
   imagenFallo = false;
+  /** Imagen del programa en grande. */
+  verImagen = false;
 
   readonly anio = new Date().getFullYear();
 
