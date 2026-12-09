@@ -1,705 +1,498 @@
-<div class="p-6 bg-gray-50 min-h-full">
-  <!-- Header -->
-  <div class="mb-8">
-    <h1 class="text-xl font-bold text-gray-800 mb-2">Listado del Colegio</h1>
-    <p class="text-gray-600">Visualiza la información completa de todos los colegios registrados</p>
+<div class="tm-pagina">
+  <!-- Título -->
+  <div class="tm-titulo">
+    <div>
+      <h1>Inscripciones</h1>
+      <p>Estudiantes inscritos por colegio y programa.</p>
+    </div>
+    <div class="tm-acciones">
+      <button type="button" class="tm-btn" (click)="navigateToShirts()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3l-5 3 2 4 3-1v12h8V9l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg>
+        Camisetas
+      </button>
+    </div>
   </div>
 
-  <!-- Barra de Búsqueda - Solo visible para usuarios que no son rectores -->
-  @if (!isRector) {
-    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
-      <div class="text-lg font-bold text-gray-800 mb-3">Busqueda Colegio</div>
-      <div class="flex gap-4 flex-wrap sm:flex-nowrap items-start">
-        <div class="flex-1 relative">
-          <input
-            type="text"
-            placeholder="Buscar por nombre, ciudad o rector..."
-            [value]="searchTerm"
-            (input)="onSearchInputChange($event)"
-            (focus)="onSearchFocus()"
-            (blur)="onSearchBlur()"
-            (keyup.enter)="onSearch()"
-            class="w-full px-6 py-4 pl-12 rounded-lg border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 bg-white">
-          <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
+  <!-- Cifras (de las inscripciones cargadas) -->
+  @if (!isLoading && schoolsWithAccounts.length > 0) {
+    <div class="tm-kpis">
+      <div class="tm-kpi tm-kpi-verde">
+        <div class="tm-kpi-eti">Inscripciones
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ kpiInscripciones.toLocaleString('es-CO') }}</div>
+        <div class="tm-kpi-sub">{{ yearFilter ? 'Año ' + yearFilter : 'Todas las fechas' }}{{ editionFilter ? ' · edición ' + editionFilter : '' }}</div>
+      </div>
+      <div class="tm-kpi tm-kpi-azul">
+        <div class="tm-kpi-eti">Colegios con inscritos
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M10 10h4"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ kpiColegios }}</div>
+        <div class="tm-kpi-sub">{{ schoolsWithAccounts.length }} listado{{ schoolsWithAccounts.length !== 1 ? 's' : '' }} por edición</div>
+      </div>
+      <div class="tm-kpi tm-kpi-morado">
+        <div class="tm-kpi-eti">Programas con inscritos
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.3C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6.3v13C4.2 18.5 5.8 18 7.5 18s3.3.5 4.5 1.3m0-13C13.2 5.5 14.8 5 16.5 5s3.3.5 4.5 1.3v13c-1.2-.8-2.8-1.3-4.5-1.3s-3.3.5-4.5 1.3"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ kpiProgramas }}</div>
+        <div class="tm-kpi-sub">{{ kpiPorcentajePagado }} % de las cuentas pagadas</div>
+      </div>
+      <div class="tm-kpi tm-kpi-rojo">
+        <div class="tm-kpi-eti">Pendientes de pago
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ kpiPendientes }}</div>
+        <div class="tm-kpi-sub">@if (kpiPendientes > 0) {<span class="tm-baja">Revisar</span>} @else {Todo al día}</div>
+      </div>
+    </div>
+  }
+
+  <!-- Listado -->
+  <div class="tm-tarjeta" style="overflow: visible">
+    <div class="tm-filtros">
+      @if (!isRector) {
+        <!-- Búsqueda de colegio (no rectores) -->
+        <div class="tm-busqueda-colegio">
+          <label class="tm-buscador">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <input
+              type="text"
+              placeholder="Buscar colegio por nombre o ciudad…"
+              [value]="searchTerm"
+              (input)="onSearchInputChange($event)"
+              (focus)="onSearchFocus()"
+              (blur)="onSearchBlur()"
+              (keyup.enter)="onSearch()" />
+          </label>
           @if (showSchoolSuggestions) {
-            <div class="absolute z-20 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-64 overflow-auto">
+            <div class="tm-lista-sug">
               @for (school of schoolSuggestions; track school.id) {
-                <div
-                  class="px-4 py-3 hover:bg-blue-50 cursor-pointer"
-                  (mousedown)="selectSchoolSuggestion(school)">
-                  <div class="text-sm font-medium text-gray-900">{{ school.nombre }}</div>
-                  <div class="text-xs text-gray-500">{{ school.ciudad || '' }}</div>
+                <div (mousedown)="selectSchoolSuggestion(school)">
+                  <span style="font-weight: 600">{{ school.nombre }}</span>
+                  @if (school.ciudad) {
+                    <small>{{ school.ciudad }}</small>
+                  }
                 </div>
               }
             </div>
           }
         </div>
-        <div class="relative">
-          <input
-            type="number"
-            placeholder="Filtrar por año..."
-            [value]="yearFilter"
-            (input)="onYearFilterChange($event)"
-            (keyup.enter)="onSearch()"
-            min="2020"
-            max="2030"
-            class="w-full px-6 py-4 pl-12 rounded-lg border border-gray-300 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 bg-white">
-          <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-          </svg>
-        </div>
-        <div class="relative">
-          <input
-            type="number"
-            placeholder="Filtrar por edición..."
-            [value]="editionFilter"
-            (input)="onEditionFilterChange($event)"
-            (keyup.enter)="onSearch()"
-            min="0"
-            class="w-full px-6 py-4 pl-12 rounded-lg border border-gray-300 shadow-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-200 bg-white">
-          <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
-          </svg>
-        </div>
-      </div>
-    </div>
-  }
-
-  <!-- Filtros para Rectores -->
-  @if (isRector) {
-    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
-      <div class="flex gap-4 flex-wrap sm:flex-nowrap justify-center">
-        <div class="relative">
-          <input
-            type="number"
-            placeholder="Filtrar por año..."
-            [value]="yearFilter"
-            (input)="onYearFilterChange($event)"
-            (keyup.enter)="onSearch()"
-            min="2020"
-            max="2030"
-            class="w-full px-6 py-4 pl-12 rounded-lg border border-gray-300 shadow-sm focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 bg-white">
-          <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 002 2z"/>
-          </svg>
-        </div>
-        <div class="relative">
-          <input
-            type="number"
-            placeholder="Filtrar por edición..."
-            [value]="editionFilter"
-            (input)="onEditionFilterChange($event)"
-            (keyup.enter)="onSearch()"
-            min="0"
-            class="w-full px-6 py-4 pl-12 rounded-lg border border-gray-300 shadow-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all duration-200 bg-white">
-          <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
-          </svg>
-        </div>
-        <app-button
-          (btnClick)="onSortByInscriptionChange()"
-          variant="secondary"
-          [customClass]="(sortByInscriptionDate ? '!bg-purple-600 !text-white hover:!bg-purple-700' : '!bg-gray-200 !text-gray-700') + ' px-6 py-4 rounded-lg border border-gray-300 shadow-sm focus:ring-2 focus:ring-purple-200 transition-all duration-200 font-semibold flex items-center space-x-2'">
-          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
-          </svg>
-          <span>{{ sortByInscriptionDate ? 'Más Recientes' : 'Ordenar por Fecha' }}</span>
-        </app-button>
-        <app-button
-          (btnClick)="onSearch()"
-          variant="primary"
-          customClass="transform hover:scale-105 shadow-lg font-semibold flex items-center space-x-2 h-full">
-          <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
-          <span>Aplicar Filtros</span>
-        </app-button>
-      </div>
-    </div>
-  }
-
-  <!-- Tabla de Colegios -->
-  <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-    <div class="px-4 md:px-6 py-3 md:py-4 border-b border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-0">
-      <h2 class="text-xl font-semibold text-gray-800">Listado Completo de Colegios</h2>
-      <div class="flex flex-col md:flex-row gap-2 md:gap-3 w-full md:w-auto">
-        <app-button
-          (btnClick)="toggleViewMode()"
-          variant="primary"
-          customClass="w-full md:w-auto px-3 md:px-4 py-2 !bg-gradient-to-br !from-blue-500 !to-purple-600 text-white rounded-lg hover:!from-purple-600 hover:!to-blue-700 transition-all transform hover:scale-105 shadow-md font-semibold flex items-center justify-center space-x-2 text-sm md:text-base">
-          <svg class="w-4 h-4 md:w-5 md:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            @if (viewMode === 'table') {
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14-7H5m14 14H5"/>
-            } @else {
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
-            }
-          </svg>
-          <span>{{ viewMode === 'table' ? 'Vista Por Programas' : 'Vista Por Estudiantes' }}</span>
-        </app-button>
-        <app-button
-          (btnClick)="navigateToShirts()"
-          variant="warning"
-          customClass="w-full md:w-auto px-3 md:px-4 py-2 !bg-gradient-to-br !from-yellow-300 !via-orange-400 !to-red-500 text-white rounded-lg hover:!from-red-600 hover:!to-orange-700 transition-all transform hover:scale-105 shadow-md font-semibold flex items-center justify-center space-x-2 text-sm md:text-base">
-          <svg class="w-4 h-4 md:w-5 md:h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M16 2l-3 1.5L12 3l-1 .5L8 2 4 4v4l2-1v13h12V7l2 1V4l-4-2z"/>
-          </svg>
-          <span>Camisetas</span>
-        </app-button>
-      </div>
+      }
+      <input
+        type="number"
+        class="tm-campo tm-filtro-num"
+        placeholder="Año…"
+        aria-label="Filtrar por año"
+        [value]="yearFilter"
+        (input)="onYearFilterChange($event)"
+        (keyup.enter)="onSearch()"
+        min="2020"
+        max="2030" />
+      <input
+        type="number"
+        class="tm-campo tm-filtro-num"
+        placeholder="Edición…"
+        aria-label="Filtrar por edición"
+        [value]="editionFilter"
+        (input)="onEditionFilterChange($event)"
+        (keyup.enter)="onSearch()"
+        min="0" />
+      @if (isRector) {
+        <button type="button" class="tm-chip" [class.on]="sortByInscriptionDate" (click)="onSortByInscriptionChange()">
+          {{ sortByInscriptionDate ? 'Más recientes' : 'Ordenar por fecha' }}
+        </button>
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="onSearch()">Aplicar filtros</button>
+      }
+      <span class="tm-separador"></span>
+      <button type="button" class="tm-chip" [class.on]="viewMode === 'table'" (click)="viewMode !== 'table' && toggleViewMode()">Por estudiantes</button>
+      <button type="button" class="tm-chip" [class.on]="viewMode === 'courses'" (click)="viewMode !== 'courses' && toggleViewMode()">Por programas</button>
     </div>
 
-    <div class="overflow-x-auto">
-      <!-- Vista de Tabla -->
+    <div class="tm-tabla-cont">
       @if (viewMode === 'table') {
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+        <!-- Vista por estudiantes (listado por colegio) -->
+        <table class="tm-tabla tm-tabla-cel">
+          <thead>
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre del Colegio</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ciudad</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dirección</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rectores</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Teléfono</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiantes</th>
-              <th class="flex justify-center items-center px-6 py-3  text-xs font-medium text-gray-500 uppercase tracking-wider">Descargar Excel</th>
+              <th>Colegio</th>
+              <th>Rectores</th>
+              <th>Inscritos</th>
+              <th>Pagado</th>
+              <th>Última inscripción</th>
+              <th>Descargar</th>
+              <th></th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-          <!-- Loading Skeleton -->
-          @if (isLoading) {
-            @for (item of [1,2,3,4,5]; track $index) {
-              <tr class="animate-pulse">
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                  <div class="h-3 bg-gray-200 rounded w-24"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-24"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-40"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-32"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-28"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-16"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-8 bg-gray-200 rounded w-36"></div>
+          <tbody>
+            @if (isLoading) {
+              @for (item of [1,2,3,4,5]; track $index) {
+                <tr>
+                  <td><div class="tm-esqueleto" style="width: 180px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 120px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 40px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 120px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 80px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 60px"></div></td>
+                  <td></td>
+                </tr>
+              }
+            } @else if (schoolsWithAccounts.length === 0) {
+              <tr>
+                <td colspan="7">
+                  <div class="tm-vacio">
+                    @if (!isRector && !selectedSchoolId) {
+                      Busca y selecciona un colegio para ver sus inscripciones.
+                    } @else {
+                      No hay colegios con inscripciones. Los colegios con estudiantes inscritos aparecerán aquí.
+                    }
+                  </div>
                 </td>
               </tr>
-            }
-          } @else if (schoolsWithAccounts.length === 0) {
-            <tr>
-              <td colspan="7" class="px-6 py-12 text-center">
-                <div class="flex flex-col items-center justify-center space-y-3">
-                  <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                  </svg>
-                  <p class="text-lg font-medium text-gray-500">No hay colegios con inscripciones</p>
-                  <p class="text-sm text-gray-400">Los colegios con estudiantes inscritos aparecerán aquí</p>
-                </div>
-              </td>
-            </tr>
-          } @else {
-            @for(schoolData of schoolsWithAccounts; track $index) {
-              <tr class="hover:bg-blue-50 transition-colors duration-200 cursor-pointer" (click)="toggleSchoolStudents(schoolData)">
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center justify-between flex-1">
+            } @else {
+              @for (schoolData of schoolsWithAccounts; track $index; let i = $index) {
+                <tr class="tm-fila-clic" (click)="toggleSchoolStudents(schoolData)">
+                  <td>
+                    <div class="tm-per">
+                      <span class="tm-avatar" [style.background]="colorAvatar(i)">{{ iniciales(schoolData.school.nombre) }}</span>
                       <div>
-                        <div class="text-sm font-medium text-gray-900">{{ schoolData.school.nombre }}</div>
+                        <b>{{ schoolData.school.nombre }}</b>
+                        <span>{{ schoolData.school.ciudad || 'Ciudad no especificada' }} · {{ schoolData.school.celular || 'Teléfono no disponible' }}</span>
                         @if (schoolData.edicionPrograma !== undefined) {
-                          <div class="text-xs text-purple-600 font-medium mt-0.5">
-                            {{ formatEdition(schoolData.edicionPrograma) }}
-                          </div>
+                          <span class="tm-edicion">{{ formatEdition(schoolData.edicionPrograma) }}</span>
                         }
                       </div>
                     </div>
-                    <svg class="w-5 h-5 text-gray-400 transform transition-transform duration-200"
-                         [class.rotate-180]="schoolData.showStudents"
-                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                  </div>
-                </td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{{ schoolData.school.ciudad || 'Ciudad no especificada' }}</td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{{ schoolData.school.direccion || 'Dirección no especificada' }}</td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">
-                  @if (schoolData.school.rector_id && schoolData.school.rector_id.length > 0) {
-                    @if (schoolData.school.rector_id.length === 1) {
-                      <div class="text-sm">
-                        <span class="text-gray-900 font-medium">{{ schoolData.school.rector_id[0].first_name }} {{ schoolData.school.rector_id[0].last_name }}</span>
-                        <div class="text-xs text-gray-500">{{ schoolData.school.rector_id[0].email || 'Email no disponible' }}</div>
-                      </div>
-                    } @else {
-                      <div class="space-y-1">
-                        @for (rector of schoolData.school.rector_id; track rector.id) {
-                          <div class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full inline-block mr-1 mb-1">
-                            {{ rector.first_name }} {{ rector.last_name }}
-                          </div>
-                        }
-                      </div>
-                    }
-                  } @else {
-                    <span class="text-gray-400 italic text-sm">Sin rector asignado</span>
-                  }
-                </td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{{ schoolData.school.celular || 'Teléfono no disponible' }}</td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">
-                  @if (schoolData.studentsCount > 0) {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      {{ schoolData.studentsCount }} estudiante{{ schoolData.studentsCount !== 1 ? 's' : '' }}
-                    </span>
-                  } @else {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                      Sin estudiantes
-                    </span>
-                  }
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
-                  <app-button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Descargar Excel"
-                    (btnClick)="$event.stopPropagation(); downloadSchoolExcel(schoolData)">
-                    <img src="assets/icons/excel.png" alt="Excel" class="h-5" />
-                  </app-button>
-                </td>
-              </tr>
-
-              <!-- Fila expandible con estudiantes -->
-              @if (schoolData.showStudents) {
-                <tr>
-                  <td colspan="7" class="px-0 py-0">
-                    <div class="bg-gray-50 border-t border-gray-200">
-                      @if (schoolData.isLoadingStudents) {
-                        <div class="flex justify-center items-center py-8">
-                          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                          <span class="ml-3 text-gray-600">Cargando estudiantes...</span>
-                        </div>
-                      } @else if (schoolData.students && schoolData.students.length > 0) {
-                        <div class="p-6">
-                          <div class="flex items-center justify-between mb-4">
-                            <h4 class="text-lg font-semibold text-gray-900">
-                              Estudiantes de {{ schoolData.school.nombre }}
-                            </h4>
-                            <app-button
-                              (btnClick)="navigateToShirtsForSchool(schoolData.school.id)"
-                              variant="ghost"
-                              customClass="w-8 h-8 rounded-full !bg-gradient-to-br !from-yellow-300 !via-orange-400 !to-red-500 hover:!from-red-600 hover:!to-orange-700 transition-all transform hover:scale-105 shadow-md flex items-center justify-center">
-                              <span class="text-white font-bold text-base leading-none">👕</span>
-                            </app-button>
-                          </div>
-                          <div class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-200">
-                              <thead class="bg-gray-100">
-                                <tr>
-                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
-                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha de Inscripción</th>
-                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grado</th>
-                                  @if (isIndependentProgramSchool(schoolData.school)) {
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Colegio</th>
-                                  }
-                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
-                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado de la Cuenta</th>
-                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pin Entregado</th>
-                                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acción</th>
-                                </tr>
-                              </thead>
-                              <tbody class="bg-white divide-y divide-gray-200">
-                                @for(studentWithAccount of schoolData.students; track $index) {
-                                  @let isNewToday = isStudentNewToday(studentWithAccount.student);
-                                  <tr class="transition-colors duration-200"
-                                      [class]="isNewToday ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-400' : 'hover:bg-gray-50'">
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                      <div class="flex items-center">
-                                        <div class="w-10 h-10 rounded-full bg-gradient-to-r from-green-500 to-green-600 flex items-center justify-center mr-4">
-                                          <span class="text-white font-semibold text-sm">
-                                            {{ (studentWithAccount.student.nombre?.charAt(0) || '') + (studentWithAccount.student.apellido?.charAt(0) || '') }}
-                                          </span>
-                                        </div>
-                                        <div>
-                                          <div class="text-xs font-medium text-gray-900">{{ studentWithAccount.student.nombre }} {{ studentWithAccount.student.apellido }}</div>
-                                          <div class="text-xs text-gray-500 mt-1">
-                                            {{ studentWithAccount.student.tipo_documento || 'Tipo no especificado' }}: {{ studentWithAccount.student.numero_documento || 'Número no disponible' }}
-                                          </div>
-                                          @if (isNewToday) {
-                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 mt-1">
-                                              ¡NUEVO HOY!
-                                            </span>
-                                          }
-                                        </div>
-                                      </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                      <div class="flex flex-col">
-                                        <span class="font-medium">{{ formatInscriptionDate(studentWithAccount.account) }}</span>
-                                      </div>
-                                    </td>
-                                    <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                      <span class="font-medium">{{ studentWithAccount.student.grado || 'Grado no especificado' }}</span>
-                                    </td>
-                                    @if (isIndependentProgramSchool(schoolData.school)) {
-                                      <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                        <span class="font-medium">{{ studentWithAccount.student.colegio_independiente || 'Colegio no especificado' }}</span>
-                                      </td>
-                                    }
-                                    <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                      @if (studentWithAccount.account.curso_id && typeof studentWithAccount.account.curso_id === 'object') {
-                                        <div class="flex flex-col">
-                                          <span class="font-medium">{{ isWillGoCourse(studentWithAccount.account.curso_id.nombre) ? 'WILL - GO' : studentWithAccount.account.curso_id.nombre }}</span>
-                                          <span class="text-xs text-gray-500">{{ studentWithAccount.account.curso_id.sku }}</span>
-                                        </div>
-                                      } @else {
-                                        <span class="text-gray-400">Sin curso asignado</span>
-                                      }
-                                    </td>
-                                    <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                      <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-                                            [class]="studentWithAccount.account.estado === 'PENDIENTE' ? 'bg-orange-100 text-orange-800' : (studentWithAccount.account.estado === 'PAGADO' || studentWithAccount.account.estado === 'PAGADA') ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'">
-                                        {{ studentWithAccount.account.estado }}
-                                      </span>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                                      <div class="flex items-center">
-                                        <input
-                                          type="checkbox"
-                                          [checked]="isPinEntregado(studentWithAccount.account)"
-                                          [disabled]="getEffectiveSaldo(studentWithAccount.account) <= 0"
-                                          (change)="updatePinEntregado(studentWithAccount.account, $event)"
-                                          class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                          [class.opacity-50]="getEffectiveSaldo(studentWithAccount.account) <= 0"
-                                          [class.cursor-not-allowed]="getEffectiveSaldo(studentWithAccount.account) <= 0"
-                                        />
-                                        <span class="ml-2 text-xs text-gray-600"
-                                              [class.text-gray-400]="getEffectiveSaldo(studentWithAccount.account) <= 0">
-                                          {{ getPinEntregadoText(studentWithAccount.account) }}
-                                        </span>
-                                      </div>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                      <app-button
-                                        (btnClick)="viewStudent(studentWithAccount.student, studentWithAccount.account)"
-                                        variant="ghost"
-                                        customClass="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md !text-blue-600 !bg-blue-100 hover:!bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-                                      >
-                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                        </svg>
-                                        Ver
-                                      </app-button>
-                                    </td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
-                          </div>
-                        </div>
-                      } @else {
-                        <div class="text-center py-8 text-gray-500">
-                          No se encontraron estudiantes para este colegio.
+                  </td>
+                  <td>
+                    @if (schoolData.school.rector_id && schoolData.school.rector_id.length > 0) {
+                      @for (rector of schoolData.school.rector_id; track rector.id) {
+                        <div class="tm-rector">
+                          <b>{{ rector.first_name }} {{ rector.last_name }}</b>
+                          @if (schoolData.school.rector_id.length === 1) {
+                            <span>{{ rector.email || 'Email no disponible' }}</span>
+                          }
                         </div>
                       }
+                    } @else {
+                      <span class="tm-mini">Sin rector asignado</span>
+                    }
+                  </td>
+                  <td>
+                    @if (schoolData.studentsCount > 0) {
+                      <b>{{ schoolData.studentsCount }}</b>
+                    } @else {
+                      <span class="tm-estado tm-neu">Sin estudiantes</span>
+                    }
+                  </td>
+                  <td>
+                    <div class="tm-pagado">
+                      <div class="tm-barra"><i [style.width.%]="porcentajePagado(schoolData)"></i></div>
+                      <b>{{ porcentajePagado(schoolData) }} %</b>
+                    </div>
+                  </td>
+                  <td style="white-space: nowrap">{{ ultimaInscripcion(schoolData) }}</td>
+                  <td>
+                    <button type="button" class="tm-btn tm-btn-sm" aria-label="Descargar Excel" (click)="$event.stopPropagation(); downloadSchoolExcel(schoolData)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                      Excel
+                    </button>
+                  </td>
+                  <td>
+                    <div class="tm-acciones-fila">
+                      <button type="button" class="tm-ver" (click)="$event.stopPropagation(); navigateToStudents(schoolData.school.id!)">Ver inscritos →</button>
+                      <svg class="tm-flecha" [class.abierta]="schoolData.showStudents" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9l-7 7-7-7"/></svg>
                     </div>
                   </td>
                 </tr>
+                <!-- Fila expandible con estudiantes -->
+                @if (schoolData.showStudents) {
+                  <tr class="tm-fila-panel">
+                    <td colspan="7">
+                      <div class="tm-panel">
+                        @if (schoolData.isLoadingStudents) {
+                          <div class="tm-vacio">Cargando estudiantes…</div>
+                        } @else if (schoolData.students && schoolData.students.length > 0) {
+                          <div class="tm-panel-cab">
+                            <div>
+                              <h4>Estudiantes de {{ schoolData.school.nombre }}</h4>
+                              <span class="tm-mini">{{ schoolData.school.direccion || 'Dirección no especificada' }}</span>
+                            </div>
+                            <button type="button" class="tm-btn tm-btn-sm" (click)="navigateToShirtsForSchool(schoolData.school.id!)">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3l-5 3 2 4 3-1v12h8V9l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg>
+                              Camisetas
+                            </button>
+                          </div>
+                          <div class="tm-tarjeta">
+                            <div class="tm-tabla-cont">
+                              <table class="tm-tabla tm-tabla-cel">
+                                <thead>
+                                  <tr>
+                                    <th>Estudiante</th>
+                                    <th>Fecha de inscripción</th>
+                                    <th>Grado</th>
+                                    @if (isIndependentProgramSchool(schoolData.school)) {
+                                      <th>Colegio</th>
+                                    }
+                                    <th>Programa</th>
+                                    <th>Estado de la cuenta</th>
+                                    <th>PIN entregado</th>
+                                    <th></th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  @for (studentWithAccount of schoolData.students; track $index; let j = $index) {
+                                    @let isNewToday = isStudentNewToday(studentWithAccount.student);
+                                    <tr [class.tm-fila-nueva]="isNewToday">
+                                      <td>
+                                        <div class="tm-per">
+                                          <span class="tm-avatar" [style.background]="colorAvatar(j)">{{ iniciales(studentWithAccount.student.nombre, studentWithAccount.student.apellido) }}</span>
+                                          <div>
+                                            <b>{{ studentWithAccount.student.nombre }} {{ studentWithAccount.student.apellido }}</b>
+                                            <span>{{ studentWithAccount.student.tipo_documento || 'Tipo no especificado' }} {{ studentWithAccount.student.numero_documento || 'Número no disponible' }}</span>
+                                            @if (isNewToday) {
+                                              <span class="tm-nuevo">¡Nuevo hoy!</span>
+                                            }
+                                          </div>
+                                        </div>
+                                      </td>
+                                      <td style="white-space: nowrap">{{ formatInscriptionDate(studentWithAccount.account) }}</td>
+                                      <td>{{ studentWithAccount.student.grado || 'Grado no especificado' }}</td>
+                                      @if (isIndependentProgramSchool(schoolData.school)) {
+                                        <td>{{ studentWithAccount.student.colegio_independiente || 'Colegio no especificado' }}</td>
+                                      }
+                                      <td>
+                                        @if (studentWithAccount.account.curso_id && typeof studentWithAccount.account.curso_id === 'object') {
+                                          <div class="tm-per">
+                                            <div>
+                                              <b style="font-weight: 500">{{ isWillGoCourse(studentWithAccount.account.curso_id.nombre) ? 'WILL - GO' : studentWithAccount.account.curso_id.nombre }}</b>
+                                              <span>{{ studentWithAccount.account.curso_id.sku }}</span>
+                                            </div>
+                                          </div>
+                                        } @else {
+                                          <span class="tm-mini">Sin curso asignado</span>
+                                        }
+                                      </td>
+                                      <td><span [class]="claseEstado(studentWithAccount.account.estado)">{{ studentWithAccount.account.estado }}</span></td>
+                                      <td>
+                                        <label class="tm-pin">
+                                          <input
+                                            type="checkbox"
+                                            [checked]="isPinEntregado(studentWithAccount.account)"
+                                            [disabled]="getEffectiveSaldo(studentWithAccount.account) <= 0"
+                                            (change)="updatePinEntregado(studentWithAccount.account, $event)" />
+                                          {{ getPinEntregadoText(studentWithAccount.account) }}
+                                        </label>
+                                      </td>
+                                      <td class="tm-num">
+                                        <button type="button" class="tm-btn tm-btn-sm" (click)="viewStudent(studentWithAccount.student, studentWithAccount.account)">Ver</button>
+                                      </td>
+                                    </tr>
+                                  }
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        } @else {
+                          <div class="tm-vacio">No se encontraron estudiantes para este colegio.</div>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
               }
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
       } @else {
-        <!-- Vista por Cursos -->
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+        <!-- Vista por programas -->
+        <table class="tm-tabla tm-tabla-cel">
+          <thead>
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre del Colegio</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ciudad</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dirección</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rectores</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Teléfono</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cursos</th>
-              <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Descargar Excel</th>
+              <th>Colegio</th>
+              <th>Rectores</th>
+              <th>Programas</th>
+              <th>Descargar</th>
+              <th></th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
+          <tbody>
             @if (schoolsWithCourses.length === 0) {
               <tr>
-                <td colspan="7" class="px-6 py-12 text-center">
-                  <div class="flex flex-col items-center justify-center space-y-3">
-                    <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
-                    <p class="text-lg font-medium text-gray-500">No hay colegios con inscripciones</p>
-                    <p class="text-sm text-gray-400">Los colegios con estudiantes inscritos aparecerán aquí</p>
+                <td colspan="5">
+                  <div class="tm-vacio">
+                    @if (!isRector && !selectedSchoolId) {
+                      Busca y selecciona un colegio para ver sus inscripciones.
+                    } @else {
+                      No hay colegios con inscripciones. Los colegios con estudiantes inscritos aparecerán aquí.
+                    }
                   </div>
                 </td>
               </tr>
             } @else {
               @for (schoolData of schoolsWithCourses; track schoolData.school.id; let schoolIndex = $index) {
-              <!-- Fila principal del colegio -->
-              <tr class="hover:bg-blue-50 transition-colors duration-200 cursor-pointer" (click)="toggleSchool(schoolIndex)">
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center justify-between flex-1">
-                      <div class="flex items-center space-x-2">
-                        <span class="text-sm font-medium text-gray-900">{{ schoolData.school.nombre }}</span>
-                        @if (isSchoolNewToday(schoolData.school)) {
-                          <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 animate-pulse">
-                            ¡NUEVO!
-                          </span>
-                        }
+                <!-- Fila principal del colegio -->
+                <tr class="tm-fila-clic" (click)="toggleSchool(schoolIndex)">
+                  <td>
+                    <div class="tm-per">
+                      <span class="tm-avatar" [style.background]="colorAvatar(schoolIndex)">{{ iniciales(schoolData.school.nombre) }}</span>
+                      <div>
+                        <b>
+                          {{ schoolData.school.nombre }}
+                          @if (isSchoolNewToday(schoolData.school)) {
+                            <span class="tm-nuevo">¡Nuevo!</span>
+                          }
+                        </b>
+                        <span>{{ schoolData.school.ciudad || 'Ciudad no especificada' }} · {{ schoolData.school.celular || 'Teléfono no disponible' }}</span>
                       </div>
                     </div>
-                    <svg class="w-5 h-5 text-gray-400 transform transition-transform duration-200"
-                         [class.rotate-180]="schoolData.isExpanded"
-                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                  </div>
-                </td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{{ schoolData.school.ciudad || 'Ciudad no especificada' }}</td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{{ schoolData.school.direccion || 'Dirección no especificada' }}</td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">
-                  @if (schoolData.school.rector_id && schoolData.school.rector_id.length > 0) {
-                    @if (schoolData.school.rector_id.length === 1) {
-                      <div class="text-sm">
-                        <span class="text-gray-900 font-medium">{{ schoolData.school.rector_id[0].first_name }} {{ schoolData.school.rector_id[0].last_name }}</span>
-                        <div class="text-xs text-gray-500">{{ schoolData.school.rector_id[0].email || 'Email no disponible' }}</div>
-                      </div>
-                    } @else {
-                      <div class="space-y-1">
-                        @for (rector of schoolData.school.rector_id; track rector.id) {
-                          <div class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full inline-block mr-1 mb-1">
-                            {{ rector.first_name }} {{ rector.last_name }}
-                          </div>
-                        }
-                      </div>
-                    }
-                  } @else {
-                    <span class="text-gray-400 italic text-sm">Sin rector asignado</span>
-                  }
-                </td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">{{ schoolData.school.celular || 'Teléfono no disponible' }}</td>
-                <td class="px-6 py-4 text-sm text-gray-700 whitespace-nowrap">
-                  @if (schoolData.courses.length > 0) {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      {{ schoolData.courses.length }} curso{{ schoolData.courses.length !== 1 ? 's' : '' }}
-                    </span>
-                  } @else {
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                      Sin cursos
-                    </span>
-                  }
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-center">
-                  <app-button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Descargar Excel"
-                    (btnClick)="$event.stopPropagation(); downloadSchoolExcelById(schoolData.school.id)">
-                    <img src="assets/icons/excel.png" alt="Excel" class="h-5" />
-                  </app-button>
-                </td>
-              </tr>
-
-              <!-- Fila expandible con cursos -->
-              @if (schoolData.isExpanded) {
-                <tr>
-                  <td colspan="7" class="px-0 py-0">
-                    <div class="bg-gray-50 border-t border-gray-200">
-                      <div class="p-6">
-                        <div class="flex items-center justify-between mb-4">
-                          <h4 class="text-lg font-semibold text-gray-900">
-                            Cursos de {{ schoolData.school.nombre }}
-                          </h4>
-                          <app-button
-                            (btnClick)="navigateToShirtsForSchool(schoolData.school.id)"
-                            variant="ghost"
-                            customClass="w-8 h-8 rounded-full !bg-gradient-to-br !from-yellow-300 !via-orange-400 !to-red-500 hover:!from-red-600 hover:!to-orange-700 transition-all transform hover:scale-105 shadow-md flex items-center justify-center">
-                            <span class="text-white font-bold text-sm leading-none">👕</span>
-                          </app-button>
+                  </td>
+                  <td>
+                    @if (schoolData.school.rector_id && schoolData.school.rector_id.length > 0) {
+                      @for (rector of schoolData.school.rector_id; track rector.id) {
+                        <div class="tm-rector">
+                          <b>{{ rector.first_name }} {{ rector.last_name }}</b>
+                          @if (schoolData.school.rector_id.length === 1) {
+                            <span>{{ rector.email || 'Email no disponible' }}</span>
+                          }
                         </div>
-                        <div class="space-y-4">
+                      }
+                    } @else {
+                      <span class="tm-mini">Sin rector asignado</span>
+                    }
+                  </td>
+                  <td>
+                    @if (schoolData.courses.length > 0) {
+                      {{ schoolData.courses.length }} programa{{ schoolData.courses.length !== 1 ? 's' : '' }}
+                    } @else {
+                      <span class="tm-estado tm-neu">Sin programas</span>
+                    }
+                  </td>
+                  <td>
+                    <button type="button" class="tm-btn tm-btn-sm" aria-label="Descargar Excel" (click)="$event.stopPropagation(); downloadSchoolExcelById(schoolData.school.id!)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                      Excel
+                    </button>
+                  </td>
+                  <td>
+                    <div class="tm-acciones-fila">
+                      <button type="button" class="tm-ver" (click)="$event.stopPropagation(); navigateToStudents(schoolData.school.id!)">Ver inscritos →</button>
+                      <svg class="tm-flecha" [class.abierta]="schoolData.isExpanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9l-7 7-7-7"/></svg>
+                    </div>
+                  </td>
+                </tr>
+                <!-- Fila expandible con programas -->
+                @if (schoolData.isExpanded) {
+                  <tr class="tm-fila-panel">
+                    <td colspan="5">
+                      <div class="tm-panel">
+                        <div class="tm-panel-cab">
+                          <div>
+                            <h4>Programas de {{ schoolData.school.nombre }}</h4>
+                            <span class="tm-mini">{{ schoolData.school.direccion || 'Dirección no especificada' }}</span>
+                          </div>
+                          <button type="button" class="tm-btn tm-btn-sm" (click)="navigateToShirtsForSchool(schoolData.school.id!)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3l-5 3 2 4 3-1v12h8V9l3 1 2-4-5-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg>
+                            Camisetas
+                          </button>
+                        </div>
+                        <div class="tm-programas">
                           @for (courseData of schoolData.courses; track courseIndex; let courseIndex = $index) {
-                            <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
-                              <!-- Header del curso -->
-                              <app-button
-                                (btnClick)="toggleCourse(schoolIndex, courseIndex)"
-                                variant="ghost"
-                                customClass="w-full px-4 py-3 text-left hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus:bg-gray-50 border-b border-gray-200 block">
-                                <div class="flex items-center justify-between">
-                                  <div class="flex items-center space-x-3">
-                                    <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
-                                      <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                                      </svg>
-                                    </div>
-                                    <div>
-                                      <h5 class="font-semibold text-gray-900">{{ isWillGoCourse(courseData.course.nombre) ? 'WILL - GO' : courseData.course.nombre }}</h5>
-                                      @if (courseData.edicionPrograma !== undefined) {
-                                        <span class="block text-xs text-purple-600 font-medium">{{ formatEdition(courseData.edicionPrograma) }}</span>
-                                      }
-                                      <span class="text-sm text-gray-500">
-                                        {{ courseData.students.length }} estudiante{{ courseData.students.length !== 1 ? 's' : '' }}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div class="flex items-center space-x-2">
-                                    <span class="text-sm text-gray-500">
-                                      {{ courseData.isExpanded ? 'Ocultar' : 'Ver' }} estudiantes
-                                    </span>
-                                    <svg
-                                      class="w-4 h-4 transition-transform duration-200"
-                                      [class.rotate-180]="courseData.isExpanded"
-                                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                    </svg>
-                                  </div>
-                                </div>
-                              </app-button>
-
-                              <!-- Tabla de estudiantes del curso -->
+                            <div class="tm-tarjeta">
+                              <!-- Cabecera del programa -->
+                              <button type="button" class="tm-programa-cab" (click)="toggleCourse(schoolIndex, courseIndex)">
+                                <span class="tm-bloque-ico morado">
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.3C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6.3v13C4.2 18.5 5.8 18 7.5 18s3.3.5 4.5 1.3m0-13C13.2 5.5 14.8 5 16.5 5s3.3.5 4.5 1.3v13c-1.2-.8-2.8-1.3-4.5-1.3s-3.3.5-4.5 1.3"/></svg>
+                                </span>
+                                <span class="tm-programa-tit">
+                                  <b>{{ isWillGoCourse(courseData.course.nombre) ? 'WILL - GO' : courseData.course.nombre }}</b>
+                                  @if (courseData.edicionPrograma !== undefined) {
+                                    <span class="tm-edicion">{{ formatEdition(courseData.edicionPrograma) }}</span>
+                                  }
+                                  <span class="tm-mini">{{ courseData.students.length }} estudiante{{ courseData.students.length !== 1 ? 's' : '' }}</span>
+                                </span>
+                                <span class="tm-mini" style="margin-left: auto">{{ courseData.isExpanded ? 'Ocultar' : 'Ver' }} estudiantes</span>
+                                <svg class="tm-flecha" [class.abierta]="courseData.isExpanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9l-7 7-7-7"/></svg>
+                              </button>
+                              <!-- Estudiantes del programa -->
                               @if (courseData.isExpanded) {
-                                <div class="p-4">
-                                  <div class="overflow-x-auto">
-                                    <table class="min-w-full divide-y divide-gray-200">
-                                          <thead class="bg-gray-100">
-                                            <tr>
-                                              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
-                                              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha de Inscripción</th>
-                                              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grado</th>
-                                              @if (isIndependentProgramSchool(schoolData.school)) {
-                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Colegio</th>
-                                              }
-                                              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado de la Cuenta</th>
-                                              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pin Entregado</th>
-                                              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acción</th>
-                                            </tr>
-                                          </thead>
-                                      <tbody class="bg-white divide-y divide-gray-200">
-                                        @for(studentWithAccount of courseData.students; track $index) {
-                                          @let isNewToday = isStudentNewToday(studentWithAccount.student);
-                                          <tr class="transition-colors duration-200"
-                                              [class]="isNewToday ? 'bg-green-50 hover:bg-green-100 border-l-4 border-green-400' : 'hover:bg-gray-50'">
-                                            <td class="px-6 py-4 whitespace-nowrap">
-                                              <div class="flex items-center">
-                                                <div class="w-10 h-10 rounded-full bg-gradient-to-r from-green-500 to-green-600 flex items-center justify-center mr-4">
-                                                  <span class="text-white font-semibold text-sm">
-                                                    {{ (studentWithAccount.student.nombre?.charAt(0) || '') + (studentWithAccount.student.apellido?.charAt(0) || '') }}
-                                                  </span>
-                                                </div>
-                                                <div>
-                                                  <div class="text-xs font-medium text-gray-900">{{ studentWithAccount.student.nombre }} {{ studentWithAccount.student.apellido }}</div>
-                                                  <div class="text-xs text-gray-500 mt-1">
-                                                    {{ studentWithAccount.student.tipo_documento || 'Tipo no especificado' }}: {{ studentWithAccount.student.numero_documento || 'Número no disponible' }}
-                                                  </div>
-                                                  @if (isNewToday) {
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 mt-1">
-                                                      ¡NUEVO HOY!
-                                                    </span>
-                                                  }
-                                                </div>
-                                              </div>
-                                            </td>
-                                            <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                              <div class="flex flex-col">
-                                                <span class="font-medium">{{ formatInscriptionDate(studentWithAccount.account) }}</span>
-                                              </div>
-                                            </td>
-                                            <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                              <span class="font-medium">{{ studentWithAccount.student.grado || 'Grado no especificado' }}</span>
-                                            </td>
-                                            @if (isIndependentProgramSchool(schoolData.school)) {
-                                              <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                                <span class="font-medium">{{ studentWithAccount.student.colegio_independiente || 'Colegio no especificado' }}</span>
-                                              </td>
-                                            }
-                                            <td class="px-6 py-4 text-xs text-gray-700 whitespace-nowrap">
-                                              <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-                                                    [class]="studentWithAccount.account.estado === 'PENDIENTE' ? 'bg-orange-100 text-orange-800' : (studentWithAccount.account.estado === 'PAGADO' || studentWithAccount.account.estado === 'PAGADA') ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'">
-                                                {{ studentWithAccount.account.estado }}
-                                              </span>
-                                            </td>
-                                            <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                                              <div class="flex items-center">
-                                                <input
-                                                  type="checkbox"
-                                                  [checked]="isPinEntregado(studentWithAccount.account)"
-                                                  [disabled]="getEffectiveSaldo(studentWithAccount.account) <= 0"
-                                                  (change)="updatePinEntregado(studentWithAccount.account, $event)"
-                                                  class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                                  [class.opacity-50]="getEffectiveSaldo(studentWithAccount.account) <= 0"
-                                                  [class.cursor-not-allowed]="getEffectiveSaldo(studentWithAccount.account) <= 0"
-                                                />
-                                                <span class="ml-2 text-xs"
-                                                      [class.text-gray-400]="getEffectiveSaldo(studentWithAccount.account) <= 0">
-                                                  {{ getPinEntregadoText(studentWithAccount.account) }}
-                                                </span>
-                                              </div>
-                                            </td>
-                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                              <app-button
-                                                (btnClick)="viewStudent(studentWithAccount.student, studentWithAccount.account)"
-                                                variant="ghost"
-                                                customClass="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md !text-blue-600 !bg-blue-100 hover:!bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-                                              >
-                                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                                </svg>
-                                                Ver
-                                              </app-button>
-                                            </td>
-                                          </tr>
+                                <div class="tm-tabla-cont" style="border-top: 1px solid var(--tm-borde)">
+                                  <table class="tm-tabla tm-tabla-cel">
+                                    <thead>
+                                      <tr>
+                                        <th>Estudiante</th>
+                                        <th>Fecha de inscripción</th>
+                                        <th>Grado</th>
+                                        @if (isIndependentProgramSchool(schoolData.school)) {
+                                          <th>Colegio</th>
                                         }
-                                      </tbody>
-                                    </table>
-                                  </div>
+                                        <th>Estado de la cuenta</th>
+                                        <th>PIN entregado</th>
+                                        <th></th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      @for (studentWithAccount of courseData.students; track $index; let j = $index) {
+                                        @let isNewToday = isStudentNewToday(studentWithAccount.student);
+                                        <tr [class.tm-fila-nueva]="isNewToday">
+                                          <td>
+                                            <div class="tm-per">
+                                              <span class="tm-avatar" [style.background]="colorAvatar(j)">{{ iniciales(studentWithAccount.student.nombre, studentWithAccount.student.apellido) }}</span>
+                                              <div>
+                                                <b>{{ studentWithAccount.student.nombre }} {{ studentWithAccount.student.apellido }}</b>
+                                                <span>{{ studentWithAccount.student.tipo_documento || 'Tipo no especificado' }} {{ studentWithAccount.student.numero_documento || 'Número no disponible' }}</span>
+                                                @if (isNewToday) {
+                                                  <span class="tm-nuevo">¡Nuevo hoy!</span>
+                                                }
+                                              </div>
+                                            </div>
+                                          </td>
+                                          <td style="white-space: nowrap">{{ formatInscriptionDate(studentWithAccount.account) }}</td>
+                                          <td>{{ studentWithAccount.student.grado || 'Grado no especificado' }}</td>
+                                          @if (isIndependentProgramSchool(schoolData.school)) {
+                                            <td>{{ studentWithAccount.student.colegio_independiente || 'Colegio no especificado' }}</td>
+                                          }
+                                          <td><span [class]="claseEstado(studentWithAccount.account.estado)">{{ studentWithAccount.account.estado }}</span></td>
+                                          <td>
+                                            <label class="tm-pin">
+                                              <input
+                                                type="checkbox"
+                                                [checked]="isPinEntregado(studentWithAccount.account)"
+                                                [disabled]="getEffectiveSaldo(studentWithAccount.account) <= 0"
+                                                (change)="updatePinEntregado(studentWithAccount.account, $event)" />
+                                              {{ getPinEntregadoText(studentWithAccount.account) }}
+                                            </label>
+                                          </td>
+                                          <td class="tm-num">
+                                            <button type="button" class="tm-btn tm-btn-sm" (click)="viewStudent(studentWithAccount.student, studentWithAccount.account)">Ver</button>
+                                          </td>
+                                        </tr>
+                                      }
+                                    </tbody>
+                                  </table>
                                 </div>
                               }
                             </div>
                           }
                         </div>
                       </div>
-                    </div>
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                }
               }
-            }
             }
           </tbody>
         </table>
       }
     </div>
 
-  <!-- Información adicional -->
-  @if (!isLoading && schoolsWithAccounts.length > 0) {
-    <div class="mt-6 bg-white rounded-xl shadow-lg p-6">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-4">
-          <div class="flex items-center space-x-2">
-            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-            </svg>
-            <span class="text-sm font-medium text-gray-700">Total de colegios con inscripciones: {{ totalItems > 0 ? totalItems : schoolsWithAccounts.length }}</span>
-          </div>
-        </div>
-        <div class="text-xs text-gray-500">
-          Última actualización: {{ currentDate.toLocaleString('es-ES') }}
-        </div>
+    <!-- Información adicional -->
+    @if (!isLoading && schoolsWithAccounts.length > 0) {
+      <div class="tm-pag">
+        <span>Total de colegios con inscripciones: <b style="color: var(--tm-noche)">{{ totalItems > 0 ? totalItems : schoolsWithAccounts.length }}</b></span>
+        <span>Última actualización: {{ currentDate.toLocaleString('es-ES') }}</span>
       </div>
-    </div>
-  }
+    }
+  </div>
 </div>
 
 <!-- Modal de detalle del estudiante -->
@@ -711,4 +504,3 @@
     (edit)="editStudent($event)">
   </app-student-detail>
 }
-</div>

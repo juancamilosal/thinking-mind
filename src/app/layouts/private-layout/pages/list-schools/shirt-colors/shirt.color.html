@@ -1,93 +1,81 @@
-
-<div class="m-8">
-  <h1 class="text-3xl font-bold text-gray-800 mb-2">Listado de Camisetas Will-Go!</h1>
-  @if (schoolName) {
-    <div class="text-lg font-semibold text-blue-700 mb-6">Colegio: {{ schoolName }}</div>
-  }
-
-  <!-- Resumen por color -->
-  <div class="bg-gray-50 rounded-lg p-6 mb-6">
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="text-xl font-semibold text-gray-800 mb-4">Resumen por Color</h2>
-      <app-button
-        type="button"
-        (btnClick)="onRegresar()"
-        variant="secondary"
-        customClass="transform hover:scale-105 shadow-md font-semibold flex items-center space-x-2">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-        </svg>
-        <span>Regresar</span>
-      </app-button>
+<div class="tm-pagina">
+  <p class="tm-migas"><a style="cursor: pointer" (click)="onRegresar()">Inscripciones</a> / <b>Camisetas</b></p>
+  <div class="tm-titulo">
+    <div>
+      <h1>Camisetas Will-Go!</h1>
+      <p>{{ schoolName ? 'Colegio: ' + schoolName : 'Estudiantes inscritos en Will-Go y el color de camiseta por grado.' }}</p>
     </div>
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-      @for(category of gradeCategories; track category.colorName){
-        <div class="bg-white rounded-lg p-4 shadow-sm border-2"
-             [style.border-color]="category.color">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-600">Grado {{ category.gradeRange }}</p>
-              <p class="text-2xl font-bold" [style.color]="category.color">{{ category.count }}</p>
-            </div>
-            <div class="w-10 h-10 rounded-full"
-                 [style.background-color]="category.color"></div>
-          </div>
-          <p class="text-xs text-gray-500 mt-2 capitalize">{{ category.colorName }}</p>
-        </div>
-      }
+    <div class="tm-acciones">
+      <button type="button" class="tm-btn" (click)="onRegresar()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Regresar
+      </button>
     </div>
   </div>
 
-  <!-- Listado estudiantes -->
-  <div class="overflow-x-auto">
-    <table class="min-w-full divide-y divide-gray-200">
-      <thead class="bg-gray-50">
-        <tr>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grado</th>
-        </tr>
-      </thead>
-      <tbody class="bg-white divide-y divide-gray-200">
-        @if(isLoading) {
+  <!-- Resumen por color -->
+  <div class="tm-camisetas">
+    @for (category of gradeCategories; track category.colorName) {
+      <div class="tm-kpi" [style.--c]="category.color">
+        <div class="tm-kpi-eti">
+          Grado {{ category.gradeRange }}
+          <span class="tm-color" [style.background-color]="category.color"></span>
+        </div>
+        <div class="tm-kpi-val">{{ category.count }}</div>
+        <div class="tm-kpi-sub" style="text-transform: capitalize">{{ category.colorName }}</div>
+      </div>
+    }
+  </div>
+
+  <!-- Listado de estudiantes -->
+  <div class="tm-tarjeta">
+    <div class="tm-tarjeta-cab">
+      <h3>Estudiantes</h3>
+      @if (!isLoading) {
+        <span class="tm-sub">{{ willGoStudents.length }} inscrito{{ willGoStudents.length !== 1 ? 's' : '' }} en Will-Go</span>
+      }
+    </div>
+    <div class="tm-tabla-cont">
+      <table class="tm-tabla tm-tabla-cel">
+        <thead>
           <tr>
-            <td colspan="3" class="px-6 py-4 text-sm text-gray-500 text-center">
-              Cargando estudiantes...
-            </td>
+            <th>Nombre</th>
+            <th>Grado</th>
+            <th>Estado</th>
           </tr>
-        } @else if(willGoStudents.length === 0) {
-          <tr>
-            <td colspan="3" class="px-6 py-4 text-sm text-gray-500 text-center">
-              No se encontraron estudiantes inscritos en Will-Go
-            </td>
-          </tr>
-        } @else {
-          @for(student of willGoStudents; track student.id){
-          <tr>
-            <td class="px-6 py-4 text-xs">
-              <span class="px-2 py-1 rounded-full text-sm font-medium"
-                    [ngClass]="{
-                      'bg-green-100 text-green-800': getEnrollmentStatus(student) === 'Inscrito',
-                      'bg-yellow-100 text-yellow-800': getEnrollmentStatus(student) === 'Preinscrito',
-                      'bg-red-100 text-red-800': getEnrollmentStatus(student) === 'Pendiente',
-                      'bg-gray-100 text-gray-800': getEnrollmentStatus(student) === 'Sin cuenta' || getEnrollmentStatus(student) === 'Sin estado'
-                    }">
-                {{ getEnrollmentStatus(student) }}
-              </span>
-            </td>
-            <td class="px-6 py-4 text-xs text-gray-700">{{ student.nombre }} {{ student.apellido }}</td>
-            <td class="px-6 py-4 text-xs">
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium"
-                    [style.background-color]="getGradeColor(student.grado)"
-                    [class.text-white]="getGradeColorName(student.grado) !== 'yellow'"
-                    [class.text-gray-800]="getGradeColorName(student.grado) === 'yellow'">
-                {{ student.grado }}
-              </span>
-            </td>
-          </tr>
-        }
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @if (isLoading) {
+            <tr><td colspan="3"><div class="tm-vacio">Cargando estudiantes…</div></td></tr>
+          } @else if (willGoStudents.length === 0) {
+            <tr><td colspan="3"><div class="tm-vacio">No se encontraron estudiantes inscritos en Will-Go.</div></td></tr>
+          } @else {
+            @for (student of willGoStudents; track student.id) {
+              <tr>
+                <td><b style="font-weight: 600">{{ student.nombre }} {{ student.apellido }}</b></td>
+                <td>
+                  <span class="tm-grado"
+                        [style.background-color]="getGradeColor(student.grado)"
+                        [class.claro]="getGradeColorName(student.grado) === 'yellow'">
+                    {{ student.grado }}
+                  </span>
+                </td>
+                <td>
+                  <span class="tm-estado"
+                        [ngClass]="{
+                          'tm-ok': getEnrollmentStatus(student) === 'Inscrito',
+                          'tm-pend': getEnrollmentStatus(student) === 'Preinscrito',
+                          'tm-mal': getEnrollmentStatus(student) === 'Pendiente',
+                          'tm-neu': getEnrollmentStatus(student) === 'Sin cuenta' || getEnrollmentStatus(student) === 'Sin estado'
+                        }">
+                    {{ getEnrollmentStatus(student) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>

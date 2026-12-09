@@ -1,17 +1,19 @@
-import {Component, OnInit} from '@angular/core';
+import {Component, DestroyRef, OnInit, inject} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormBuilder} from '@angular/forms';
+import {ActivatedRoute} from '@angular/router';
 
 import {StudentService} from '../../../../core/services/student.service';
 import {Student} from '../../../../core/models/Student';
 import {FormStudent} from './form-student/form-student';
 import {StudentDetail} from './student-detail/student-detail';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-students',
   standalone: true,
-  imports: [FormStudent, StudentDetail, AppButtonComponent],
-  templateUrl: './students.html'
+  imports: [FormStudent, StudentDetail],
+  templateUrl: './students.html',
+  styleUrls: ['./tm-comun.css']
 })
 export class Students implements OnInit {
   showForm = false;
@@ -30,12 +32,52 @@ export class Students implements OnInit {
   itemsPerPageOptions = [5, 10, 15, 20, 50];
   Math = Math; // Para usar Math.min en el template
   private searchTimeout: any;
+  /** Total de estudiantes registrados (meta.total_count del servidor, sin filtros). */
+  totalRegistrados = 0;
+  readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   
   constructor(private fb: FormBuilder, private studentService: StudentService) {
   }
 
   ngOnInit(): void {
-    this.loadStudentsPage();
+    // La barra superior manda a /private/students?q=<texto>: se usa como búsqueda (y sus cambios).
+    let primeraCarga = true;
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const q = (params.get('q') || '').trim();
+        if (primeraCarga || q !== this.searchTerm.trim()) {
+          primeraCarga = false;
+          clearTimeout(this.searchTimeout);
+          this.searchTerm = q;
+          this.currentPage = 1;
+          if (this.showForm) {
+            this.showForm = false;
+            this.editMode = false;
+            this.selectedStudent = null;
+          }
+          this.loadStudentsPage();
+        }
+      });
+  }
+
+  // Cifras de la cabecera (solo con lo que ya devuelve el servidor o la página cargada)
+  get ayoEnPagina(): number {
+    return this.students.filter(s => !!s.estudiante_ayo).length;
+  }
+
+  get sinAcudienteEnPagina(): number {
+    return this.students.filter(s => !s.acudiente).length;
+  }
+
+  iniciales(nombre?: string, apellido?: string): string {
+    return ((nombre || '').trim().charAt(0) + (apellido || '').trim().charAt(0)).toUpperCase() || '?';
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
   }
 
   // Métodos de paginación
@@ -63,6 +105,7 @@ export class Students implements OnInit {
       next: (response) => {
         this.students = response.data;
         this.totalItems = response.meta?.filter_count || response.data.length;
+        this.totalRegistrados = response.meta?.total_count ?? (this.searchTerm.trim() ? this.totalRegistrados : this.totalItems);
         this.totalPages = Math.ceil(this.totalItems / this.itemsPerPage);
         this.isLoading = false;
       },
