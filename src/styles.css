@@ -150,7 +150,7 @@ button.btn-warning {
   .tm-tabla tbody tr:hover td { background: #FAFBFD; }
   .tm-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .tm-per { display: flex; align-items: center; gap: 11px; }
-  .tm-per b { display: block; font-weight: 600; font-size: 13.5px; } .tm-per span { font-size: 12px; color: var(--tm-gris); }
+  .tm-per b { display: block; font-weight: 600; font-size: 13.5px; } .tm-per > div > span, .tm-per > span:not(.tm-avatar):not(.tm-estado) { display: block; font-size: 12px; color: var(--tm-gris); }
   .tm-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: #fff; flex-shrink: 0; background: var(--tm-teal); }
   .tm-estado { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .tm-estado::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -167,7 +167,7 @@ button.btn-warning {
   @media (max-width: 760px) { .tm-g2, .tm-g3, .tm-g4 { grid-template-columns: 1fr; } }
   .tm-vacio { padding: 40px 18px; text-align: center; color: var(--tm-gris); font-size: 13.5px; }
   .tm-dato { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--tm-borde); font-size: 13.5px; }
-  .tm-dato span { color: var(--tm-gris); } .tm-dato b { font-weight: 600; text-align: right; }
+  .tm-dato > span:first-child { color: var(--tm-gris); } .tm-dato b { font-weight: 600; text-align: right; }
   /* Celular: cada fila de una tabla .tm-tabla-cel se vuelve una tarjeta */
   @media (max-width: 760px) {
     .tm-tabla-cel thead { display: none; }
