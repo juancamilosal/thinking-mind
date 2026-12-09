@@ -4,11 +4,10 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CourseService } from '../../../../core/services/course.service';
 import { Course } from '../../../../core/models/Course';
-import { CourseCardComponent } from '../../../../components/course-card/course-card';
 import { CourseInfoComponent } from '../../../../components/course-info/course-info';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 import { FormCourse } from './form-course/form-course';
 import { ColegioCursosComponent } from './form-colegio-cursos/form-colegio-cursos';
+import { ProgramaTarjetaComponent, EstadoPrograma, estadoPrograma } from './programa-tarjeta/programa-tarjeta';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ColegioCursosService } from '../../../../core/services/colegio-cursos.service';
 import { ConfirmationService } from '../../../../core/services/confirmation.service';
@@ -23,13 +22,13 @@ declare var google: any;
     CommonModule,
     DatePipe,
     ReactiveFormsModule,
-    CourseCardComponent,
     CourseInfoComponent,
-    AppButtonComponent,
+    ProgramaTarjetaComponent,
     FormCourse,
     ColegioCursosComponent
   ],
-  templateUrl: './courses.html'
+  templateUrl: './courses.html',
+  styleUrls: ['./programas.css']
 })
 
 export class Courses {
@@ -44,6 +43,18 @@ export class Courses {
   isLoading = false;
   searchTerm = '';
   private searchTimeout: any;
+
+  // Filtro rápido por estado (sobre la lista ya cargada)
+  filtroEstado: 'todos' | EstadoPrograma = 'todos';
+
+  get programasFiltrados(): Course[] {
+    if (this.filtroEstado === 'todos') return this.courses;
+    return this.courses.filter(c => estadoPrograma(c) === this.filtroEstado);
+  }
+
+  contarEstado(estado: EstadoPrograma): number {
+    return this.courses.filter(c => estadoPrograma(c) === estado).length;
+  }
 
   // Utility method for Math functions in template
   Math = Math;

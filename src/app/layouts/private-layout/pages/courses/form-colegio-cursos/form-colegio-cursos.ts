@@ -7,18 +7,16 @@ import { SchoolService } from '../../../../../core/services/school.service';
 import { School } from '../../../../../core/models/School';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { ColegioCursosService } from '../../../../../core/services/colegio-cursos.service';
-import {AppButtonComponent} from '../../../../../components/app-button/app-button.component';
 
 
 @Component({
   selector: 'app-form-colegio-cursos',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
-    AppButtonComponent
+    ReactiveFormsModule
 ],
   templateUrl: './form-colegio-cursos.html',
-  styleUrl: './form-colegio-cursos.css'
+  styleUrls: ['./form-colegio-cursos.css', '../programas.css']
 })
 export class ColegioCursosComponent implements OnInit {
   @Input() selectedCourse: Course | null = null;
