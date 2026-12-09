@@ -57,7 +57,7 @@ const SECCIONES: Record<string, { grupo: Grupo; icono: string }> = {
     </aside>
   `,
   styles: [`
-    :host { display: block; height: 100%; }
+    :host { display: block; height: 100vh; height: 100dvh; }
     .tm-lado { height: 100%; display: flex; flex-direction: column; padding: 20px 16px; color: #cbd5e1; overflow-y: auto;
       background: radial-gradient(120% 60% at 0% 0%, #132a4e 0%, #0F172A 55%); }
     .tm-marca { background: #fff; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: center; }
