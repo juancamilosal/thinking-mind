@@ -1,7 +1,7 @@
 import { Component, HostListener, OnInit, AfterViewInit, Inject, PLATFORM_ID, ChangeDetectorRef } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { SidebarComponent } from '../../components/sidebar/sidebar.component';
-import { HeaderComponent } from '../../components/header/header.component';
+import { TmSidebarComponent } from '../../components/tm-shell/tm-sidebar.component';
+import { TmHeaderComponent } from '../../components/tm-shell/tm-header.component';
 import { NgClass, isPlatformBrowser } from "@angular/common";
 import { NotificationModalComponent, NotificationData } from '../../components/notification-modal/notification-modal';
 import { ConfirmationModalComponent, ConfirmationData } from '../../components/confirmation-modal/confirmation-modal';
@@ -11,7 +11,7 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 @Component({
   selector: 'app-private-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, NotificationModalComponent, ConfirmationModalComponent, NgClass],
+  imports: [RouterOutlet, TmSidebarComponent, TmHeaderComponent, NotificationModalComponent, ConfirmationModalComponent, NgClass],
   templateUrl: './private-layout.html'
 })
 export class PrivateLayout implements OnInit, AfterViewInit {
