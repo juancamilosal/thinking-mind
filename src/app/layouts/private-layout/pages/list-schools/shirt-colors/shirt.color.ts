@@ -6,7 +6,6 @@ import { SchoolWithPaymentsService } from '../../../../../core/services/school-w
 import { Student } from '../../../../../core/models/Student';
 import { PaymentModel } from '../../../../../core/models/AccountReceivable';
 
-import {AppButtonComponent} from '../../../../../components/app-button/app-button.component';
 
 class GradeCategory {
   color: string;
@@ -19,9 +18,16 @@ class GradeCategory {
 @Component({
   selector: 'app-shirt-colors',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent],
-
-  templateUrl: './shirt.color.html'
+  imports: [CommonModule],
+  templateUrl: './shirt.color.html',
+  styles: [`
+    .tm-camisetas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 1100px) { .tm-camisetas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .tm-camisetas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+    .tm-color { width: 22px; height: 22px; border-radius: 50%; margin-left: auto; flex-shrink: 0; border: 1px solid rgba(15, 23, 42, .1); }
+    .tm-grado { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #fff; }
+    .tm-grado.claro { color: #1E293B; }
+  `]
 })
 export class ShirtColor implements OnInit {
   gradeCategories: GradeCategory[] = [];

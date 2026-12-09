@@ -1,0 +1,34 @@
+.tm-busqueda-colegio { position: relative; flex: 1; min-width: 220px; display: flex; }
+.tm-busqueda-colegio .tm-buscador { width: 100%; }
+.tm-busqueda-colegio .tm-lista-sug { top: 100%; }
+.tm-filtro-num { width: 130px; }
+.tm-separador { flex: 0 0 1px; align-self: stretch; background: var(--tm-borde); margin: 0 4px; }
+@media (max-width: 760px) {
+  .tm-filtro-num { flex: 1; width: auto; min-width: 0; }
+  .tm-separador { display: none; }
+}
+.tm-tarjeta > .tm-tabla-cont:last-child { border-radius: 0 0 18px 18px; }
+.tm-fila-clic { cursor: pointer; }
+.tm-edicion { display: block; color: #7C3AED !important; font-weight: 600; font-size: 11.5px; }
+.tm-rector b { display: block; font-weight: 600; font-size: 13px; }
+.tm-rector span { display: block; font-size: 12px; color: var(--tm-gris); }
+.tm-rector + .tm-rector { margin-top: 4px; }
+.tm-pagado { display: flex; align-items: center; gap: 10px; }
+.tm-pagado .tm-barra { width: 110px; flex-shrink: 0; }
+.tm-pagado b { font-weight: 700; white-space: nowrap; }
+.tm-acciones-fila { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.tm-flecha { width: 18px; height: 18px; color: var(--tm-gris); transition: transform .2s; flex-shrink: 0; }
+.tm-flecha.abierta { transform: rotate(180deg); }
+.tm-fila-panel > td { padding: 0 !important; background: #F8FAFC !important; }
+.tm-panel { padding: 16px 18px; }
+.tm-panel-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.tm-panel-cab h4 { font-size: 14.5px; font-weight: 600; color: var(--tm-noche); }
+.tm-programas { display: flex; flex-direction: column; gap: 12px; }
+.tm-programa-cab { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #fff; border: 0; text-align: left; cursor: pointer; }
+.tm-programa-cab:hover { background: #FAFBFD; }
+.tm-programa-tit { display: flex; flex-direction: column; }
+.tm-programa-tit b { font-weight: 600; font-size: 13.5px; color: var(--tm-noche); }
+@media (max-width: 760px) {
+  .tm-acciones-fila { justify-content: flex-start; }
+  .tm-panel { padding: 12px; }
+}

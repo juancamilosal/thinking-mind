@@ -19,13 +19,13 @@ import {
   CourseWithSchools,
   SchoolInCourse
 } from '../../../../core/models/SchoolModels';
-import {AppButtonComponent} from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-list-schools',
   standalone: true,
-  imports: [StudentDetail, AppButtonComponent],
-  templateUrl: './list.school.html'
+  imports: [StudentDetail],
+  templateUrl: './list.school.html',
+  styleUrls: ['../students/tm-comun.css', './list.school.css']
 })
 
 
@@ -65,6 +65,7 @@ export class ListSchool implements OnInit {
 
   // Para usar Math en el template
   Math = Math;
+  readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
 
   constructor(
     private schoolService: SchoolService,
@@ -893,6 +894,85 @@ export class ListSchool implements OnInit {
     if (this.schoolsWithCourses[schoolIndex] && this.schoolsWithCourses[schoolIndex].courses[courseIndex]) {
       this.schoolsWithCourses[schoolIndex].courses[courseIndex].isExpanded = !this.schoolsWithCourses[schoolIndex].courses[courseIndex].isExpanded;
     }
+  }
+
+  // ===== Rediseño: cifras y ayudas visuales (solo con las cuentas ya cargadas) =====
+  /** Inscripciones (cuentas con abono) que se muestran en el listado. */
+  get kpiInscripciones(): number {
+    return this.schoolsWithAccounts.reduce((sum, s) => sum + (s.accountsCount || 0), 0);
+  }
+
+  /** Colegios distintos con inscritos en el listado. */
+  get kpiColegios(): number {
+    return new Set(this.schoolsWithAccounts.map(s => s.school?.id)).size;
+  }
+
+  /** Programas distintos con inscritos (WILL-GO cuenta como uno solo, igual que la vista por programas). */
+  get kpiProgramas(): number {
+    const ids = new Set<string>();
+    this.schoolsWithCourses.forEach(s => (s.courses || []).forEach((c: any) => {
+      if (c?.course?.id) ids.add(String(c.course.id));
+    }));
+    return ids.size;
+  }
+
+  /** Cuentas en estado PENDIENTE dentro del listado. */
+  get kpiPendientes(): number {
+    return this.schoolsWithAccounts.reduce(
+      (sum, s) => sum + (s.accounts || []).filter(a => String(a.estado || '').toUpperCase() === 'PENDIENTE').length, 0);
+  }
+
+  get kpiPorcentajePagado(): number {
+    const total = this.kpiInscripciones;
+    if (!total) return 0;
+    const pagadas = this.schoolsWithAccounts.reduce((sum, s) => sum + this.contarPagadas(s.accounts), 0);
+    return Math.round((pagadas / total) * 100);
+  }
+
+  private contarPagadas(accounts: AccountReceivable[] | undefined): number {
+    return (accounts || []).filter(a => {
+      const estado = String(a.estado || '').toUpperCase();
+      return estado === 'PAGADA' || estado === 'PAGADO';
+    }).length;
+  }
+
+  /** Porcentaje de cuentas pagadas del grupo (colegio o colegio + edición). */
+  porcentajePagado(schoolData: SchoolWithAccounts): number {
+    const total = schoolData.accounts?.length || 0;
+    return total ? Math.round((this.contarPagadas(schoolData.accounts) / total) * 100) : 0;
+  }
+
+  /** Fecha de la inscripción más reciente del grupo. */
+  ultimaInscripcion(schoolData: SchoolWithAccounts): string {
+    let ultima: AccountReceivable | null = null;
+    let ultimaFecha = 0;
+    (schoolData.accounts || []).forEach(a => {
+      const t = a.fecha_inscripcion ? new Date(a.fecha_inscripcion).getTime() : NaN;
+      if (!isNaN(t) && t > ultimaFecha) {
+        ultimaFecha = t;
+        ultima = a;
+      }
+    });
+    return ultima ? this.formatInscriptionDate(ultima) : '—';
+  }
+
+  claseEstado(estado: string | undefined): string {
+    const e = String(estado || '').toUpperCase();
+    if (e === 'PENDIENTE') return 'tm-estado tm-pend';
+    if (e === 'PAGADA' || e === 'PAGADO') return 'tm-estado tm-ok';
+    return 'tm-estado tm-mal';
+  }
+
+  iniciales(texto?: string, otro?: string): string {
+    if (otro !== undefined) {
+      return (((texto || '').trim().charAt(0)) + ((otro || '').trim().charAt(0))).toUpperCase() || '?';
+    }
+    const palabras = (texto || '').trim().split(/\s+/).filter(p => p.length > 0);
+    return palabras.slice(0, 2).map(p => p.charAt(0)).join('').toUpperCase() || '?';
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[Math.abs(indice) % this.coloresAvatar.length];
   }
 
   // Método para formatear fecha de inscripción

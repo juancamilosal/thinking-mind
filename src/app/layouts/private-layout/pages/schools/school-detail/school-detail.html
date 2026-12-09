@@ -1,121 +1,56 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm" (click)="onClose()">
-  <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" (click)="$event.stopPropagation()">
-    <!-- Header -->
-    <div class="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6 rounded-t-xl">
-      <div class="flex justify-between items-center">
-        <div>
-          <h2 class="text-lg font-bold">Información del Colegio</h2>
-          <p class="text-purple-100 mt-1">Detalles completos del colegio</p>
-        </div>
-        <button (click)="onClose()" class="text-white hover:text-gray-200 transition-colors">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
+<div class="tm-modal-fondo" (click)="onClose()">
+  <div class="tm-modal" (click)="$event.stopPropagation()">
+    <div class="tm-modal-cab">
+      <div>
+        <h2>Información del colegio</h2>
+        <p>Detalles completos del colegio.</p>
       </div>
+      <button type="button" class="tm-cerrar" aria-label="Cerrar" (click)="onClose()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
     </div>
 
-    <!-- Content -->
-    <div class="p-6">
+    <div class="tm-modal-cuerpo">
       @if (school) {
-        <div class="space-y-6">
-          <!-- Información General -->
-          <div class="bg-gray-50 rounded-lg p-4">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-              <svg class="w-5 h-5 mr-2 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-              </svg>
-              Información General
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-600">Nombre del Colegio</label>
-                <p class="text-gray-900 font-medium text-lg">{{ school.nombre }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-600">Ciudad</label>
-                <p class="text-gray-900">{{ school.ciudad }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-600">Teléfono</label>
-                <p class="text-gray-900">{{ school.celular }}</p>
-              </div>
-              <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-600">Dirección</label>
-                <p class="text-gray-900">{{ school.direccion }}</p>
-              </div>
-            </div>
+        <div class="tm-bloque">
+          <div class="tm-bloque-tit">
+            <span class="tm-bloque-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M10 10h4"/></svg></span>
+            Información general
           </div>
+          <div class="tm-dato"><span>Nombre del colegio</span><b>{{ school.nombre }}</b></div>
+          <div class="tm-dato"><span>Ciudad</span><b>{{ school.ciudad }}</b></div>
+          <div class="tm-dato"><span>Teléfono</span><b>{{ school.celular }}</b></div>
+          <div class="tm-dato" style="border-bottom: 0"><span>Dirección</span><b>{{ school.direccion }}</b></div>
+        </div>
 
-          <!-- Información de los Rectores -->
-          <div class="bg-gray-50 rounded-lg p-4">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-              <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-              </svg>
-              Información de los Rectores
-            </h3>
-            <div class="grid grid-cols-1 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-600">Rectores Asignados</label>
-                @if (school.rector_id && school.rector_id.length > 0) {
-                  <div class="space-y-2">
-                    @for (rector of school.rector_id; track rector.id) {
-                      <div class="bg-white p-3 rounded-lg border border-gray-200">
-                        <p class="text-gray-900 font-medium">{{ rector.first_name }} {{ rector.last_name }}</p>
-                        <p class="text-sm text-gray-600">{{ rector.email }}</p>
-                        @if (rector.celular) {
-                          <p class="text-sm text-gray-600">{{ rector.celular }}</p>
-                        }
-                      </div>
-                    }
-                  </div>
-                } @else {
-                  <p class="text-gray-500 italic">Sin rectores asignados</p>
+        <div class="tm-bloque">
+          <div class="tm-bloque-tit">
+            <span class="tm-bloque-ico morado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></span>
+            Rectores asignados
+          </div>
+          @if (school.rector_id && school.rector_id.length > 0) {
+            @for (rector of school.rector_id; track rector.id) {
+              <div class="tm-ficha">
+                <b>{{ rector.first_name }} {{ rector.last_name }}</b>
+                <span>{{ rector.email }}</span>
+                @if (rector.celular) {
+                  <span>{{ rector.celular }}</span>
                 }
               </div>
-            </div>
-          </div>
-
-          <!-- Información de Contacto -->
-          <div class="bg-gray-50 rounded-lg p-4">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-              <svg class="w-5 h-5 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-              </svg>
-              Ubicación y Contacto
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-600">Ciudad</label>
-                <p class="text-gray-900">{{ school.ciudad }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-600">Teléfono</label>
-                <p class="text-gray-900">{{ school.celular }}</p>
-              </div>
-              <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-600">Dirección Completa</label>
-                <p class="text-gray-900">{{ school.direccion }}</p>
-              </div>
-            </div>
-          </div>
+            }
+          } @else {
+            <p class="tm-mini" style="font-size: 13px">Sin rectores asignados.</p>
+          }
         </div>
       }
     </div>
 
-    <!-- Footer -->
-    <div class="bg-gray-50 px-6 py-4 rounded-b-xl flex justify-end space-x-3">
-        <app-button variant="secondary" (btnClick)="onClose()">
-          Cerrar
-        </app-button>
-        <app-button variant="primary" (btnClick)="onEdit()">
-        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-        </svg>
-        <span>Editar</span>
-      </app-button>
+    <div class="tm-modal-pie">
+      <button type="button" class="tm-btn" (click)="onClose()">Cerrar</button>
+      <button type="button" class="tm-btn tm-btn-prim" (click)="onEdit()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        Editar
+      </button>
     </div>
   </div>
 </div>

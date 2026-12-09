@@ -1,144 +1,138 @@
 @if (!showForm) {
-  <div class="p-6 bg-gray-50 min-h-full">
-    <!-- Header -->
-    <div class="mb-8">
-      <h1 class="text-xl font-bold text-gray-800 mb-2">Gestión de Estudiantes</h1>
-      <p class="text-gray-600">Administra la información de los estudiantes y sus acudientes</p>
-    </div>
-
-    <!-- Botón Nuevo Estudiante -->
-    <div class="flex justify-center mb-8">
-      <app-button variant="primary" (btnClick)="toggleForm()">
-        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-        </svg>
-        Ingresar Estudiante
-      </app-button>
-    </div>
-
-    <!-- Barra de Búsqueda -->
-    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
-      <div class="flex gap-4 flex-wrap sm:flex-nowrap">
-        <input
-          type="text"
-          placeholder="Buscar por nombre, apellido o documento..."
-          [value]="searchTerm"
-          (input)="onSearchInputChange($event)"
-          (keyup.enter)="onSearch()"
-          class="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-        <app-button variant="primary" (btnClick)="onSearch()">
-          Buscar
-        </app-button>
+  <div class="tm-pagina">
+    <!-- Título -->
+    <div class="tm-titulo">
+      <div>
+        <h1>Estudiantes</h1>
+        <p>Todos los estudiantes inscritos en los programas.</p>
+      </div>
+      <div class="tm-acciones">
+        <button type="button" class="tm-btn tm-btn-prim" (click)="toggleForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
+          Nuevo estudiante
+        </button>
       </div>
     </div>
 
-    <!-- Tabla de Estudiantes -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-base font-semibold text-gray-800">Lista de Estudiantes</h2>
+    <!-- Cifras -->
+    <div class="tm-kpis">
+      <div class="tm-kpi tm-kpi-verde">
+        <div class="tm-kpi-eti">Estudiantes
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-6-9v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoading && !totalRegistrados ? '…' : totalRegistrados.toLocaleString('es-CO') }}</div>
+        <div class="tm-kpi-sub">Registrados en total</div>
       </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+      <div class="tm-kpi tm-kpi-azul">
+        <div class="tm-kpi-eti">{{ searchTerm.trim() ? 'Coinciden con la búsqueda' : 'En el listado' }}
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoading ? '…' : totalItems.toLocaleString('es-CO') }}</div>
+        <div class="tm-kpi-sub">{{ searchTerm.trim() ? 'Para «' + searchTerm.trim() + '»' : 'Sin filtros' }}</div>
+      </div>
+      <div class="tm-kpi tm-kpi-morado">
+        <div class="tm-kpi-eti">AYO en esta página
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 3v2m1.05 9.5A18 18 0 016.4 9m6.1 9h7M11 21l5-10 5 10M12.75 5C11.8 10.8 8.1 15.6 3 18.1"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoading ? '…' : ayoEnPagina }}</div>
+        <div class="tm-kpi-sub">De {{ students.length }} mostrados</div>
+      </div>
+      <div class="tm-kpi tm-kpi-rojo">
+        <div class="tm-kpi-eti">Sin acudiente
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21v-1a6 6 0 0112 0v1m4-11v6m3-3h-6"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoading ? '…' : sinAcudienteEnPagina }}</div>
+        <div class="tm-kpi-sub">@if (sinAcudienteEnPagina > 0) {<span class="tm-baja">Revisar</span> · }en esta página</div>
+      </div>
+    </div>
+
+    <!-- Listado -->
+    <div class="tm-tarjeta">
+      <div class="tm-filtros">
+        <label class="tm-buscador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input
+            type="text"
+            placeholder="Buscar estudiante o documento…"
+            [value]="searchTerm"
+            (input)="onSearchInputChange($event)"
+            (keyup.enter)="onSearch()" />
+        </label>
+        <button type="button" class="tm-btn tm-btn-sm" (click)="onSearch()">Buscar</button>
+      </div>
+
+      <div class="tm-tabla-cont">
+        <table class="tm-tabla tm-tabla-cel">
+          <thead>
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Documento</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Colegio</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acudiente</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+              <th>Estudiante</th>
+              <th>Colegio</th>
+              <th>Grado</th>
+              <th>Acudiente</th>
+              <th></th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
+          <tbody>
             @if (isLoading) {
               @for (item of [1,2,3,4,5]; track $index) {
-                <tr class="animate-pulse">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                    <div class="h-3 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-32"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-36"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                    <div class="h-3 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="flex space-x-2">
-                      <div class="h-8 bg-gray-200 rounded w-16"></div>
-                      <div class="h-8 bg-gray-200 rounded w-16"></div>
-                    </div>
-                  </td>
+                <tr>
+                  <td><div class="tm-esqueleto" style="width: 160px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 140px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 50px"></div></td>
+                  <td><div class="tm-esqueleto" style="width: 120px"></div></td>
+                  <td></td>
                 </tr>
               }
             } @else if (students.length === 0) {
               <tr>
-                <td colspan="6" class="px-6 py-12 text-center">
-                  <div class="flex flex-col items-center justify-center space-y-3">
-                    <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                          <circle cx="19" cy="7" r="2" stroke-width="2"/>
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 21v-2a4 4 0 00-3-3.87"/>
-                        </svg>
-                    <p class="text-lg font-medium text-gray-500">No hay estudiantes registrados</p>
-                    <p class="text-xs text-gray-400">Crea tu primer registro de estudiante</p>
+                <td colspan="5">
+                  <div class="tm-vacio">
+                    @if (searchTerm.trim()) {
+                      No se encontraron estudiantes para «{{ searchTerm.trim() }}».
+                    } @else {
+                      No hay estudiantes registrados. Crea tu primer registro de estudiante.
+                    }
                   </div>
                 </td>
               </tr>
             } @else {
-              @for(student of students; track student.numero_documento) {
-                <tr class="hover:bg-gray-50">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs font-medium text-gray-900">{{ student.nombre }} {{ student.apellido }}</div>
-                <div class="text-xs text-gray-500">{{ student.tipo_documento }}: {{ student.numero_documento }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ student.numero_documento }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ student.email || 'Sin email' }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ student.colegio_id?.nombre || 'Sin colegio' }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">
-                      @if (student.acudiente && typeof student.acudiente === 'object') {
-                        {{ student.acudiente.nombre }} {{ student.acudiente.apellido }}
-                      } @else if (student.acudiente) {
-                        ID: {{ student.acudiente }}
-                      } @else {
-                        Sin acudiente
-                      }
-                    </div>
-                    <div class="text-xs text-gray-500">
-                      @if (student.acudiente && typeof student.acudiente === 'object') {
-                        {{ student.acudiente.tipo_documento }}: {{ student.acudiente.numero_documento }}
-                      }
+              @for (student of students; track student.numero_documento; let i = $index) {
+                <tr>
+                  <td>
+                    <div class="tm-per">
+                      <span class="tm-avatar" [style.background]="colorAvatar(i)">{{ iniciales(student.nombre, student.apellido) }}</span>
+                      <div>
+                        <b>{{ student.nombre }} {{ student.apellido }}</b>
+                        <span>{{ student.tipo_documento }} {{ student.numero_documento }}</span>
+                        @if (student.email) { <span>{{ student.email }}</span> }
+                      </div>
                     </div>
                   </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-xs font-medium">
-                    <div class="flex space-x-2">
-                      <app-button variant="primary" size="sm" (btnClick)="viewStudent(student)">
-                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                        </svg>
-                        Ver
-                      </app-button>
-                      <app-button variant="success" size="sm" (btnClick)="editStudent(student)">
-                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                        Editar
-                      </app-button>
+                  <td>
+                    {{ student.colegio_id?.nombre || '—' }}
+                    @if (student.estudiante_ayo) {
+                      <span class="tm-estado tm-info" style="margin-left: 6px">AYO</span>
+                    }
+                  </td>
+                  <td>{{ student.grado || '—' }}</td>
+                  <td>
+                    @if (student.acudiente && typeof student.acudiente === 'object') {
+                      <div class="tm-per">
+                        <div>
+                          <b style="font-weight: 500">{{ student.acudiente.nombre }} {{ student.acudiente.apellido }}</b>
+                          <span>{{ student.acudiente.tipo_documento }} {{ student.acudiente.numero_documento }}</span>
+                        </div>
+                      </div>
+                    } @else if (student.acudiente) {
+                      ID: {{ student.acudiente }}
+                    } @else {
+                      <span class="tm-estado tm-neu">Sin acudiente</span>
+                    }
+                  </td>
+                  <td class="tm-num">
+                    <div style="display: inline-flex; gap: 6px">
+                      <button type="button" class="tm-btn tm-btn-sm" (click)="viewStudent(student)">Ver</button>
+                      <button type="button" class="tm-btn tm-btn-sm" (click)="editStudent(student)">Editar</button>
                     </div>
                   </td>
                 </tr>
@@ -150,90 +144,27 @@
 
       <!-- Paginación -->
       @if (students.length > 0) {
-        <div class="bg-gradient-to-r from-white to-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200 sm:px-8 shadow-inner">
+        <div class="tm-pag">
+          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+            <span>Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalItems) }} de {{ totalItems.toLocaleString('es-CO') }}</span>
+            <label class="tm-pag-select">
+              Mostrar
+              <select class="tm-campo" [value]="itemsPerPage" (change)="onItemsPerPageChange($event)">
+                @for (option of itemsPerPageOptions; track option) {
+                  <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
+                }
+              </select>
+            </label>
+          </div>
           @if (totalPages > 1) {
-            <div class="flex-1 flex justify-between sm:hidden">
-              <app-button
-                (btnClick)="onPageChange(currentPage - 1)"
-                [disabled]="currentPage === 1"
-                variant="primary"
-                size="sm">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                Anterior
-              </app-button>
-              <app-button
-                (btnClick)="onPageChange(currentPage + 1)"
-                [disabled]="currentPage === totalPages"
-                variant="primary"
-                size="sm">
-                Siguiente
-                <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-              </app-button>
+            <div class="tm-pag-bot">
+              <button type="button" aria-label="Anterior" (click)="onPageChange(currentPage - 1)" [disabled]="currentPage === 1">‹</button>
+              @for (page of getPaginationArray(); track page) {
+                <button type="button" [class.on]="page === currentPage" (click)="onPageChange(page)">{{ page }}</button>
+              }
+              <button type="button" aria-label="Siguiente" (click)="onPageChange(currentPage + 1)" [disabled]="currentPage === totalPages">›</button>
             </div>
           }
-          <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-            <div class="flex items-center space-x-6">
-              <div class="bg-white rounded-lg px-4 py-2 shadow-md border border-gray-100">
-                <p class="text-sm text-gray-600">
-                  Mostrando
-                  <span class="font-bold text-indigo-600 mx-1">{{ (currentPage - 1) * itemsPerPage + 1 }}</span>
-                  a
-                  <span class="font-bold text-indigo-600 mx-1">{{ Math.min(currentPage * itemsPerPage, totalItems) }}</span>
-                  de
-                  <span class="font-bold text-purple-600 mx-1">{{ totalItems }}</span>
-                  resultados
-                </p>
-              </div>
-              <div class="flex items-center space-x-3">
-                <label for="itemsPerPage" class="text-sm font-medium text-gray-700">Mostrar:</label>
-                <select
-                  id="itemsPerPage"
-                  [value]="itemsPerPage"
-                  (change)="onItemsPerPageChange($event)"
-                  class="border-2 border-gray-200 rounded-lg px-4 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm hover:border-indigo-300 transition-all duration-200">
-                  @for (option of itemsPerPageOptions; track option) {
-                    <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-            @if (totalPages > 1) {
-               <div class="flex gap-1">
-                 <app-button
-                   variant="ghost"
-                   size="sm"
-                   (btnClick)="onPageChange(currentPage - 1)"
-                   [disabled]="currentPage === 1">
-                   <span class="sr-only">Anterior</span>
-                   <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                   </svg>
-                 </app-button>
-                 @for (page of getPaginationArray(); track page) {
-                   <app-button
-                     [variant]="page === currentPage ? 'primary' : 'ghost'"
-                     size="sm"
-                     (btnClick)="onPageChange(page)">
-                     {{ page }}
-                   </app-button>
-                 }
-                 <app-button
-                   variant="ghost"
-                   size="sm"
-                   (btnClick)="onPageChange(currentPage + 1)"
-                   [disabled]="currentPage === totalPages">
-                   <span class="sr-only">Siguiente</span>
-                   <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                   </svg>
-                 </app-button>
-               </div>
-             }
-          </div>
         </div>
       }
     </div>
@@ -249,35 +180,25 @@
 }
 
 @if (showForm) {
-  <div class="p-6 bg-gray-50 min-h-screen">
-    <div class="max-w-4xl mx-auto">
-      <div class="bg-white rounded-xl shadow-lg p-8">
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4 sm:gap-0">
-          <div>
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">
-              {{ editMode ? 'Editar Información Estudiante' : 'Registro de Estudiante' }}
-            </h1>
-            <p class="text-gray-600">
-              {{ editMode ? 'Actualiza la información del estudiante y su acudiente' : 'Completa la información del estudiante y su acudiente' }}
-            </p>
-          </div>
-          <app-button
-            (btnClick)="toggleForm()"
-            variant="secondary"
-            customClass="w-full sm:w-auto flex items-center justify-center space-x-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-            </svg>
-            <span>Regresar</span>
-          </app-button>
-        </div>
-        <app-form-student
-          [editMode]="editMode"
-          [studentData]="selectedStudent"
-          (goBack)="toggleForm()"
-          (searchStudent)="loadStudentsPage()"
-          (studentUpdated)="onStudentUpdated()"/>
+  <div class="tm-pagina" style="max-width: 980px">
+    <p class="tm-migas"><a style="cursor: pointer" (click)="toggleForm()">Estudiantes</a> / <b>{{ editMode ? 'Editar estudiante' : 'Nuevo estudiante' }}</b></p>
+    <div class="tm-titulo">
+      <div>
+        <h1>{{ editMode ? 'Editar estudiante' : 'Nuevo estudiante' }}</h1>
+        <p>{{ editMode ? 'Actualiza la información del estudiante y su acudiente.' : 'Completa la información del estudiante y su acudiente.' }}</p>
+      </div>
+      <div class="tm-acciones">
+        <button type="button" class="tm-btn" (click)="toggleForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          Regresar
+        </button>
       </div>
     </div>
+    <app-form-student
+      [editMode]="editMode"
+      [studentData]="selectedStudent"
+      (goBack)="toggleForm()"
+      (searchStudent)="loadStudentsPage()"
+      (studentUpdated)="onStudentUpdated()"/>
   </div>
 }

@@ -1,0 +1,64 @@
+/* Piezas del rediseño compartidas por Estudiantes, Colegios, Inscripciones e Inscritos de un colegio
+   (modales, formularios y detalles). Complementan las clases tm-* globales de src/styles.css. */
+
+/* Modal */
+.tm-modal-fondo { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .45); backdrop-filter: blur(3px); }
+.tm-modal { background: #fff; border-radius: 18px; border: 1px solid var(--tm-borde); box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .35); width: 100%; max-width: 680px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; color: var(--tm-noche); }
+.tm-modal-ancho { max-width: 860px; }
+.tm-modal-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--tm-borde); }
+.tm-modal-cab h2 { font-size: 17px; font-weight: 700; color: var(--tm-noche); }
+.tm-modal-cab p { font-size: 12.5px; color: var(--tm-gris); margin-top: 2px; }
+.tm-modal-cuerpo { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.tm-modal-pie { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--tm-borde); background: #F8FAFC; flex-wrap: wrap; }
+.tm-cerrar { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--tm-borde); background: #fff; color: var(--tm-gris); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+.tm-cerrar:hover { background: #F8FAFC; color: var(--tm-noche); }
+.tm-cerrar svg { width: 16px; height: 16px; }
+
+/* Bloques dentro de modales y formularios */
+.tm-bloque { border: 1px solid var(--tm-borde); border-radius: 14px; padding: 14px 16px; }
+.tm-bloque-tit { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--tm-noche); margin-bottom: 8px; }
+.tm-bloque-ico { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: #EFF6FF; color: var(--tm-azul); flex-shrink: 0; }
+.tm-bloque-ico svg { width: 17px; height: 17px; }
+.tm-bloque-ico.verde { background: #F0FDFA; color: var(--tm-teal); }
+.tm-bloque-ico.morado { background: #F5F3FF; color: #7C3AED; }
+.tm-bloque-ico.naranja { background: #FFF7ED; color: #EA580C; }
+.tm-ficha { border: 1px solid #EEF2F7; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+.tm-ficha b { display: block; font-size: 13.5px; font-weight: 600; }
+.tm-ficha span { display: block; font-size: 12.5px; color: var(--tm-gris); }
+
+/* Formularios */
+.tm-form { display: flex; flex-direction: column; gap: 16px; }
+.tm-form-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.tm-form-rejilla .tm-col-2 { grid-column: span 2; }
+@media (max-width: 760px) { .tm-form-rejilla { grid-template-columns: 1fr; } .tm-form-rejilla .tm-col-2 { grid-column: auto; } }
+.tm-etiqueta { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+.tm-input { width: 100%; }
+.tm-input[readonly] { background: #F8FAFC; color: var(--tm-gris); cursor: not-allowed; }
+.tm-error { display: flex; align-items: center; gap: 6px; color: var(--tm-rojo); font-size: 12px; margin-top: 6px; }
+.tm-error svg { width: 14px; height: 14px; flex-shrink: 0; }
+.tm-form-botones { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
+@media (max-width: 760px) { .tm-form-botones .tm-btn { flex: 1; } }
+.tm-lista-sug { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 6px; background: #fff; border: 1px solid var(--tm-borde); border-radius: 12px; box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .35); max-height: 240px; overflow-y: auto; }
+.tm-lista-sug > div { padding: 10px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid #EEF2F7; }
+.tm-lista-sug > div:last-child { border-bottom: 0; }
+.tm-lista-sug > div:hover { background: #F8FAFC; }
+.tm-lista-sug small { color: var(--tm-gris); margin-left: 6px; }
+
+/* Varios */
+.tm-ver { color: var(--tm-azul); font-weight: 600; font-size: 12.5px; background: none; border: 0; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+.tm-ver:hover { text-decoration: underline; }
+.tm-mini { font-size: 11.5px; color: var(--tm-gris); }
+.tm-nuevo { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; background: #ECFDF5; color: #047857; margin-top: 3px; }
+.tm-fila-nueva td { background: #F0FDF4; }
+.tm-esqueleto { height: 12px; border-radius: 6px; background: #EEF2F7; animation: tm-pulso 1.4s ease-in-out infinite; }
+@keyframes tm-pulso { 50% { opacity: .45; } }
+.tm-pag-select { display: inline-flex; align-items: center; gap: 8px; }
+.tm-pag-select .tm-campo { padding: 6px 10px; font-size: 12.5px; }
+.tm-pag .tm-pag-bot button:disabled { opacity: .45; cursor: not-allowed; }
+.tm-pin { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--tm-gris); }
+.tm-pin input { width: 16px; height: 16px; accent-color: var(--tm-azul); cursor: pointer; }
+.tm-pin input:disabled { opacity: .45; cursor: not-allowed; }
+.tm-aviso { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border: 1px solid #A7F3D0; background: #ECFDF5; color: #065F46; border-radius: 14px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; }
+.tm-aviso b { font-weight: 700; }
+.tm-kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .tm-kpis-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

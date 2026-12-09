@@ -1,0 +1,19 @@
+.tm-programa { border-bottom: 1px solid var(--tm-borde); }
+.tm-programa:last-of-type { border-bottom: 0; }
+.tm-programa-cab { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: #fff; border: 0; text-align: left; cursor: pointer; }
+.tm-programa-cab:hover { background: #FAFBFD; }
+.tm-programa-tit { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.tm-programa-tit b { font-weight: 600; font-size: 14px; color: var(--tm-noche); }
+.tm-programa-tabla { border-top: 1px solid var(--tm-borde); }
+.tm-flecha { width: 18px; height: 18px; color: var(--tm-gris); transition: transform .2s; flex-shrink: 0; }
+.tm-flecha.abierta { transform: rotate(180deg); }
+.tm-curso { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.tm-curso-cab { display: flex; align-items: center; gap: 10px; }
+.tm-curso-cab b { display: block; font-weight: 600; font-size: 14px; color: var(--tm-noche); }
+.tm-curso-cifras { display: flex; gap: 16px; flex-wrap: wrap; }
+.tm-curso-cifras b { display: block; font-size: 17px; font-weight: 700; color: var(--tm-noche); }
+.tm-curso-lista { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+.tm-curso-est { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #EEF2F7; border-radius: 12px; padding: 8px 10px; }
+.tm-curso-est.nuevo { border-color: #A7F3D0; background: #F0FDF4; }
+.tm-curso-est .tm-per b { font-size: 12.5px; }
+.tm-curso-est .tm-per span { display: block; font-size: 11.5px; }

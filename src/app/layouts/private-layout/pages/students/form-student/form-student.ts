@@ -9,16 +9,14 @@ import {School} from '../../../../../core/models/School';
 import {DOCUMENT_TYPE} from '../../../../../core/const/DocumentTypeConst';
 import {NotificationService} from '../../../../../core/services/notification.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-form-student',
   imports: [
-    ReactiveFormsModule,
-    AppButtonComponent
+    ReactiveFormsModule
 ],
   templateUrl: './form-student.html',
-  styleUrl: './form-student.css'
+  styleUrls: ['../tm-comun.css', './form-student.css']
 })
 export class FormStudent implements OnInit, OnChanges {
   @Input() editMode: boolean = false;
