@@ -1,12 +1,12 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 import { PaymentModel } from '../../../../../core/models/AccountReceivable';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-payment-detail',
-  imports: [AppButtonComponent],
+  imports: [],
   templateUrl: './payment-detail.html',
+  styleUrl: './payment-detail.css',
   standalone: true
 })
 export class PaymentDetailComponent {

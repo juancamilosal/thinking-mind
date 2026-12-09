@@ -12,12 +12,12 @@ import { School } from '../../../../core/models/School';
 import {ConfirmationService} from '../../../../core/services/confirmation.service';
 import {NotificationService} from '../../../../core/services/notification.service';
 import { StorageServices } from '../../../../core/services/storage.services';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-accounts-receivable',
-  imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailComponent, AppButtonComponent],
+  imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailComponent],
   templateUrl: './accounts-receivable.html',
+  styleUrl: './accounts-receivable.css',
   standalone: true
 })
 export class AccountsReceivable implements OnInit {
@@ -97,6 +97,7 @@ export class AccountsReceivable implements OnInit {
     this.loadSchoolsForAutocomplete();
 
     this.applyFilters();
+    this.loadTotals();
 
     this.route.queryParams.subscribe(params => {
       const cuentaCobrarId = params['cuentaCobrarId'];
@@ -261,6 +262,123 @@ export class AccountsReceivable implements OnInit {
     this.persistListState();
 
     this.applyFilters();
+  }
+
+  // ===== Rediseño: cifras y ayudas visuales =====
+  readonly estadoChips: { value: string; label: string }[] = [
+    { value: '', label: 'Todas' },
+    { value: 'PENDIENTE', label: 'Pendientes' },
+    { value: 'ABONADO', label: 'Abonadas' },
+    { value: 'PAGADA', label: 'Pagadas' },
+    { value: 'DEVOLUCION', label: 'Devolución' },
+    { value: 'SALDO_0', label: 'Saldo 0' }
+  ];
+  private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  // Totales globales (flujo existente del servidor: total por cobrar y vencido)
+  private loadTotals(): void {
+    this.isLoadingTotals = true;
+    const colegioId = this.isRector && this.userColegioId ? this.userColegioId : undefined;
+    this.accountService.totalAccounts(colegioId).subscribe({
+      next: (response) => {
+        this.total = (response as any)?.data ?? (null as any);
+        this.isLoadingTotals = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.total = null as any;
+        this.isLoadingTotals = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  hasTotal(key: 'total_charge' | 'total_expired'): boolean {
+    const raw: any = (this.total as any)?.[key];
+    return raw !== null && raw !== undefined && raw !== '' && Number.isFinite(Number(raw));
+  }
+
+  getTotalValue(key: 'total_charge' | 'total_expired'): number {
+    return Number((this.total as any)?.[key]) || 0;
+  }
+
+  setEstadoFilter(value: string): void {
+    if (this.filters.estado === value) return;
+    this.filters.estado = value;
+    this.onFilterChange();
+  }
+
+  hasFiltersApplied(): boolean {
+    return this.hasActiveFilters() || (this.isRector && !!this.userColegioId);
+  }
+
+  // Valor a pagar de la cuenta (con descuento si lo tiene), igual que en el detalle
+  getFinalAmount(account: AccountReceivable): number {
+    const monto = Number(account?.monto) || 0;
+    const descuento = Number(account?.descuento) || 0;
+    return descuento > 0 ? monto * (1 - descuento / 100) : monto;
+  }
+
+  // Lo que falta por pagar: valor final menos lo abonado (campo saldo)
+  getPendingBalance(account: AccountReceivable): number {
+    const pendiente = this.getFinalAmount(account) - (Number(account?.saldo) || 0);
+    return pendiente > 0 ? Math.round(pendiente) : 0;
+  }
+
+  getPageBilled(): number {
+    return (this.accounts || []).reduce((t, a) => t + this.getFinalAmount(a), 0);
+  }
+
+  getPagePaid(): number {
+    return (this.accounts || []).reduce((t, a) => t + (Number(a?.saldo) || 0), 0);
+  }
+
+  getPagePaidPercent(): number {
+    const billed = this.getPageBilled();
+    return billed > 0 ? Math.round((this.getPagePaid() / billed) * 100) : 0;
+  }
+
+  getEstadoLabel(account: AccountReceivable): string {
+    const estado = (account?.estado || '').toUpperCase();
+    if (estado === 'PENDIENTE' && (Number(account?.saldo) || 0) > 0) {
+      return 'Abonada';
+    }
+    return this.getEstadoText(account?.estado);
+  }
+
+  getEstadoTmClass(account: AccountReceivable): string {
+    const estado = (account?.estado || '').toUpperCase();
+    switch (estado) {
+      case 'PAGADA':
+        return 'tm-ok';
+      case 'PENDIENTE':
+        return (Number(account?.saldo) || 0) > 0 ? 'tm-info' : 'tm-pend';
+      case 'DEVOLUCION':
+        return 'tm-mal';
+      default:
+        return 'tm-neu';
+    }
+  }
+
+  getInitials(name?: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    const first = parts[0].charAt(0);
+    const second = parts.length > 1 ? parts[1].charAt(0) : '';
+    return (first + second).toUpperCase();
+  }
+
+  getAvatarColor(seed?: string): string {
+    const text = seed || '';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return this.avatarColors[hash % this.avatarColors.length];
+  }
+
+  formatNumber(value: number): string {
+    return new Intl.NumberFormat('es-CO').format(value || 0);
   }
 
   // Método para obtener la clase CSS del estado

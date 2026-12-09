@@ -1,402 +1,278 @@
 @if (!showForm && !showDetail) {
-  <div class="p-6 bg-gray-50 min-h-screen">
-    <!-- Header -->
-    <div class="mb-8">
-      <h1 class="text-xl font-bold text-gray-800 mb-2">Cuentas por Cobrar</h1>
-      <p class="text-gray-600">Gestiona las cuentas pendientes y pagadas de tus clientes</p>
+  <div class="tm-pagina">
+    <!-- Título -->
+    <div class="tm-titulo">
+      <div>
+        <h1>Cuentas por cobrar</h1>
+        <p>Lo que deben los acudientes, programa por programa.</p>
+      </div>
+      <div class="tm-acciones">
+        <button type="button" class="tm-btn"
+                (click)="downloadExcel()"
+                [disabled]="isLoading || isDownloadingExcel || accounts.length === 0">
+          @if (isDownloadingExcel) {
+            <span class="cxc-giro"></span>
+            Generando…
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Exportar a Excel
+          }
+        </button>
+      </div>
     </div>
 
+    <!-- Cifras -->
+    <div class="tm-kpis">
+      <div class="tm-kpi tm-kpi-azul">
+        <div class="tm-kpi-eti">Cuentas
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h6m-6 4h6m-6 4h3M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoading ? '…' : formatNumber(totalItems) }}</div>
+        <div class="tm-kpi-sub">{{ hasFiltersApplied() ? 'Con los filtros aplicados' : 'Registradas en total' }}</div>
+      </div>
+      <div class="tm-kpi tm-kpi-verde">
+        <div class="tm-kpi-eti">Abonado en esta página
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoading ? '…' : formatCurrency(getPagePaid()) }}</div>
+        <div class="tm-kpi-sub">
+          @if (getPageBilled() > 0) {
+            <span class="tm-sube">{{ getPagePaidPercent() }} %</span> de {{ formatCurrency(getPageBilled()) }}
+          } @else {
+            Sin cuentas en la página
+          }
+        </div>
+      </div>
+      <div class="tm-kpi tm-kpi-naranja">
+        <div class="tm-kpi-eti">Saldo por cobrar
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoadingTotals ? '…' : (hasTotal('total_charge') ? formatCurrency(getTotalValue('total_charge')) : '—') }}</div>
+        <div class="tm-kpi-sub">{{ hasTotal('total_charge') || isLoadingTotals ? (isRector ? 'Todas las cuentas del colegio' : 'Todas las cuentas') : 'No disponible' }}</div>
+      </div>
+      <div class="tm-kpi tm-kpi-rojo">
+        <div class="tm-kpi-eti">Vencido
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3m0 3h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ isLoadingTotals ? '…' : (hasTotal('total_expired') ? formatCurrency(getTotalValue('total_expired')) : '—') }}</div>
+        <div class="tm-kpi-sub">
+          @if (hasTotal('total_expired') || isLoadingTotals) {
+            <span class="tm-baja">Fecha límite cumplida</span>
+          } @else {
+            No disponible
+          }
+        </div>
+      </div>
+    </div>
 
+    <!-- Tabla de cuentas -->
+    <div class="tm-tarjeta cxc-tarjeta-lista">
+      <!-- Buscador y estados -->
+      <div class="tm-filtros">
+        <label class="tm-buscador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input
+            type="text"
+            placeholder="Buscar estudiante, acudiente o documento…"
+            [value]="searchTerm"
+            (input)="onSearchChange(($any($event.target)).value)"
+            (keyup.enter)="onSearch()" />
+        </label>
+        @for (opcion of estadoChips; track opcion.value) {
+          <button type="button" class="tm-chip"
+                  [class.on]="filters.estado === opcion.value"
+                  (click)="setEstadoFilter(opcion.value)">
+            {{ opcion.label }}
+          </button>
+        }
+      </div>
 
-    <!-- Filtros de Búsqueda -->
-    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
-      <h3 class="text-lg font-semibold text-gray-800 mb-4">Filtros de Búsqueda</h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Filtro por Colegio -->
-        <div class="relative">
-          <label for="colegio" class="block text-xs font-medium text-gray-700 mb-2">Colegio</label>
+      <!-- Filtros adicionales -->
+      <div class="tm-filtros cxc-filtros-extra">
+        <div class="cxc-autocompletar">
           <input
             id="colegio"
             type="text"
-            placeholder="Buscar por colegio..."
+            class="tm-campo w-full"
+            placeholder="Colegio: todos"
             [value]="filters.colegio"
             (input)="onColegioInputChange($event)"
             (focus)="onColegioFocus()"
             (blur)="onColegioBlur()"
-            [disabled]="isRector"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
+            [disabled]="isRector" />
           @if (showSchoolSuggestions) {
-            <div class="absolute z-20 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-64 overflow-auto">
+            <div class="cxc-sugerencias">
               @for (school of schoolSuggestions; track school.id) {
-                <div
-                  class="px-4 py-3 hover:bg-blue-50 cursor-pointer"
-                  (mousedown)="selectSchoolSuggestion(school)">
-                  <div class="text-sm font-medium text-gray-900">{{ school.nombre }}</div>
-                  <div class="text-xs text-gray-500">{{ school.ciudad || '' }}</div>
+                <div class="cxc-sugerencia" (mousedown)="selectSchoolSuggestion(school)">
+                  <b>{{ school.nombre }}</b>
+                  <span>{{ school.ciudad || '' }}</span>
                 </div>
               }
             </div>
           }
         </div>
 
-        <!-- Filtro por Fecha de Creación -->
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-2">Fecha de Creación</label>
-          <div class="grid grid-cols-2 gap-2">
-            <input
-              id="fechaCreacionDesde"
-              type="date"
-              [(ngModel)]="filters.fechaCreacionDesde"
-              (change)="onFilterChange()"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-            <input
-              id="fechaCreacionHasta"
-              type="date"
-              [(ngModel)]="filters.fechaCreacionHasta"
-              (change)="onFilterChange()"
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-        </div>
+        <select
+          id="programa"
+          class="tm-campo"
+          [(ngModel)]="filters.programa_id"
+          (change)="onFilterChange()">
+          <option value="">Programa: todos</option>
+          @for (course of courses; track course.id) {
+            <option [value]="course.id">{{ course.nombre }}</option>
+          }
+        </select>
 
-        <!-- Filtro por Estado -->
-        <div>
-          <label for="estado" class="block text-xs font-medium text-gray-700 mb-2">Estado</label>
-          <select
-            id="estado"
-            [(ngModel)]="filters.estado"
-            (change)="onFilterChange()"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Todos los estados</option>
-            <option value="PENDIENTE">Pendientes</option>
-            <option value="PAGADA">Pagadas</option>
-            <option value="ABONADO">Abonado</option>
-            <option value="DEVOLUCION">Devolución</option>
-            <option value="SALDO_0">Saldo 0</option>
-          </select>
-        </div>
-
-        <!-- Filtro por Programa -->
-        <div>
-          <label for="programa" class="block text-xs font-medium text-gray-700 mb-2">Programa</label>
-          <select
-            id="programa"
-            [(ngModel)]="filters.programa_id"
-            (change)="onFilterChange()"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Todos los programas</option>
-            @for (course of courses; track course.id) {
-              <option [value]="course.id">{{ course.nombre }}</option>
-            }
-          </select>
-        </div>
-
-        <!-- Botón de Limpiar Filtros -->
-        <div>
-          <label class="block text-xs font-medium text-transparent mb-2">Acciones</label>
-          <app-button
-            (btnClick)="clearFilters()"
-            variant="secondary-filled"
-            customClass="w-full font-medium flex items-center justify-center space-x-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span>Limpiar Filtros</span>
-          </app-button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tabla de Cuentas -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-      <!-- Barra de Búsqueda (estilo schools) -->
-      <div class="px-6 py-4 border-b border-gray-100">
-        <div class="flex gap-4 flex-wrap sm:flex-nowrap">
+        <div class="cxc-fechas">
+          <span>Creada</span>
           <input
-            type="text"
-            placeholder="Buscar por nombre, apellido o documento..."
-            [value]="searchTerm"
-            (input)="onSearchChange(($any($event.target)).value)"
-            (keyup.enter)="onSearch()"
-            class="flex-1 min-w-0 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-          <app-button
-            (btnClick)="onSearch()"
-            variant="primary"
-            customClass="w-full sm:w-auto font-medium">
-            Buscar
-          </app-button>
+            id="fechaCreacionDesde"
+            type="date"
+            class="tm-campo"
+            title="Fecha de creación desde"
+            [(ngModel)]="filters.fechaCreacionDesde"
+            (change)="onFilterChange()" />
+          <span>a</span>
+          <input
+            id="fechaCreacionHasta"
+            type="date"
+            class="tm-campo"
+            title="Fecha de creación hasta"
+            [(ngModel)]="filters.fechaCreacionHasta"
+            (change)="onFilterChange()" />
         </div>
-      </div>
-      <div class="px-6 py-4 border-b border-gray-200">
-        <div class="flex items-center justify-between gap-4">
-          <h2 class="text-xl font-semibold text-gray-800">
-            Cuentas por Cobrar ({{ totalItems }})
-          </h2>
-          <app-button
-            (btnClick)="downloadExcel()"
-            [disabled]="isLoading || isDownloadingExcel || accounts.length === 0"
-            [loading]="isDownloadingExcel"
-            variant="success"
-            customClass="w-full sm:w-auto font-medium">
-            Descargar Excel
-          </app-button>
-        </div>
+
+        <button type="button" class="tm-btn tm-btn-sm" (click)="clearFilters()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Limpiar filtros
+        </button>
       </div>
 
-      <!-- Loading Skeleton -->
-      @if (isLoading) {
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-              <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Colegio</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Programa</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Saldo</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha Finalización</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha Creación</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
-              </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
+      <div class="tm-tabla-cont">
+        <table class="tm-tabla tm-tabla-cel">
+          <thead>
+            <tr>
+              <th>Estudiante</th>
+              <th>Acudiente</th>
+              <th>Programa</th>
+              <th class="tm-num">Monto</th>
+              <th class="tm-num">Abonado</th>
+              <th class="tm-num">Saldo</th>
+              <th>Fecha límite</th>
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isLoading) {
               @for (item of [1,2,3,4,5]; track item) {
                 <tr class="animate-pulse">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-32"></div>
+                  <td>
+                    <div class="tm-per">
+                      <span class="tm-avatar" style="background:#E2E8F0"></span>
+                      <div><div class="cxc-hueso w-32"></div><div class="cxc-hueso w-24 mt-2"></div></div>
+                    </div>
                   </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-28"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-20"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-20"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-20"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-16"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-16"></div>
-                  </td>
+                  <td><div class="cxc-hueso w-28"></div></td>
+                  <td><div class="cxc-hueso w-20"></div></td>
+                  <td><div class="cxc-hueso w-20 ml-auto"></div></td>
+                  <td><div class="cxc-hueso w-20 ml-auto"></div></td>
+                  <td><div class="cxc-hueso w-20 ml-auto"></div></td>
+                  <td><div class="cxc-hueso w-20"></div></td>
+                  <td><div class="cxc-hueso w-16"></div></td>
+                  <td></td>
                 </tr>
               }
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <!-- Contenido real de la tabla -->
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
+            } @else if (accounts.length === 0) {
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Colegio</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Programa</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Abonado</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha Límite</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha Creación</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                <td colspan="9">
+                  <div class="tm-vacio">
+                    <b class="block text-[15px] text-slate-700 mb-1">No hay cuentas disponibles</b>
+                    No se encontraron cuentas que coincidan con los filtros aplicados.
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-              @if (accounts.length === 0) {
+            } @else {
+              @for (account of accounts; track account.id) {
                 <tr>
-                  <td colspan="10" class="px-6 py-16">
-                    <div class="flex flex-col items-center justify-center space-y-4 text-center">
-                      <div class="bg-gray-100 rounded-full p-6">
-                        <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                        </svg>
-                      </div>
-                      <div class="space-y-2">
-                        <h3 class="text-xl font-semibold text-gray-700">
-                          No hay cuentas disponibles
-                        </h3>
-                        <p class="text-gray-500 max-w-md">
-                          No se encontraron cuentas que coincidan con los filtros aplicados
-                        </p>
+                  <td>
+                    <div class="tm-per">
+                      <span class="tm-avatar" [style.background]="getAvatarColor(account.studentName || account.id)">{{ getInitials(account.studentName) }}</span>
+                      <div>
+                        <b>{{ account.studentName || 'N/A' }}</b>
+                        <span>{{ account.schoolName || 'Sin colegio' }}</span>
                       </div>
                     </div>
                   </td>
+                  <td>
+                    <div class="cxc-celda">
+                      <b>{{ account.clientName || 'N/A' }}</b>
+                      <span>{{ getClientDocumentType(account) }} {{ getClientDocument(account) || 'N/A' }}</span>
+                    </div>
+                  </td>
+                  <td>{{ getProgramName(account) }}</td>
+                  <td class="tm-num"><span class="cxc-eti-cel">Monto </span>{{ formatCurrency(account.monto) }}</td>
+                  <td class="tm-num"><span class="cxc-eti-cel">Abonado </span>{{ formatCurrency(account.saldo || 0) }}</td>
+                  <td class="tm-num">
+                    <span class="cxc-eti-cel">Saldo </span>
+                    <b [class.cxc-debe]="getPendingBalance(account) > 0" [class.cxc-al-dia]="getPendingBalance(account) <= 0">
+                      {{ formatCurrency(getPendingBalance(account)) }}
+                    </b>
+                  </td>
+                  <td>
+                    <div class="cxc-celda">
+                      <span class="cxc-fecha">{{ (account.fecha_finalizacion | date:'d MMM y':'':'es-CO') || '—' }}</span>
+                      <span>Creada {{ account.fecha_creacion | date:'dd/MM/yyyy' }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="tm-estado" [ngClass]="getEstadoTmClass(account)">{{ getEstadoLabel(account) }}</span>
+                  </td>
+                  <td>
+                    <div class="flex gap-1.5 justify-end">
+                      <button type="button" class="tm-btn tm-btn-icono" title="Ver detalle" (click)="viewDetail(account)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                      </button>
+                      <button type="button" class="tm-btn tm-btn-icono tm-btn-peligro" title="Eliminar" (click)="deleteAccount(account.id)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      </button>
+                    </div>
+                  </td>
                 </tr>
-              } @else {
-                @for (account of accounts; track account.id) {
-                  <tr class="hover:bg-gray-50">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs font-medium text-gray-900">{{ account.clientName || 'N/A' }}</div>
-                      <div class="text-xs text-gray-500">{{ getClientDocumentType(account) }}: {{ getClientDocument(account) || 'N/A' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs font-medium text-gray-900">{{ account.studentName || 'N/A' }}</div>
-                      <div class="text-xs text-gray-500">{{ getStudentDocumentType(account) }}: {{ getStudentDocument(account) || 'N/A' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs font-medium text-gray-900">{{ account.schoolName || 'N/A' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs font-medium text-gray-900">{{ getProgramName(account) }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <span [class]="getEstadoClass(account.estado)" class="px-2 py-1 text-xs font-semibold rounded-full">
-                        {{ getEstadoText(account.estado) }}
-                      </span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs font-semibold text-gray-900">{{ formatCurrency(account.monto) }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs font-semibold text-gray-900">{{ formatCurrency(account.saldo || 0) }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs text-gray-900">{{ account.fecha_finalizacion | date:'dd/MM/yyyy' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                      <div class="text-xs text-gray-900">{{ account.fecha_creacion | date:'dd/MM/yyyy' }}</div>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right text-xs font-medium">
-                      <div class="flex space-x-2 justify-end">
-                        <app-button (btnClick)="viewDetail(account)"
-                                variant="primary"
-                                size="sm">
-                          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                          </svg>
-                          Ver
-                        </app-button>
-                        <app-button (btnClick)="deleteAccount(account.id)"
-                                variant="danger"
-                                size="sm">
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                          </svg>
-                          <span>Eliminar</span>
-                        </app-button>
-                      </div>
-                    </td>
-                  </tr>
-                }
               }
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Paginación -->
-        @if (accounts.length > 0) {
-          <div class="bg-gradient-to-r from-white to-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200 sm:px-8 shadow-inner">
-            @if (totalPages > 1) {
-              <div class="flex-1 flex justify-between sm:hidden">
-                <app-button
-                  (btnClick)="onPageChange(currentPage - 1)"
-                  [disabled]="currentPage === 1"
-                  variant="primary"
-                  size="sm">
-                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                  </svg>
-                  Anterior
-                </app-button>
-                <app-button
-                  (btnClick)="onPageChange(currentPage + 1)"
-                  [disabled]="currentPage === totalPages"
-                  variant="primary"
-                  size="sm">
-                  Siguiente
-                  <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                  </svg>
-                </app-button>
-              </div>
             }
-            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-              <div class="flex items-center space-x-6">
-                <div class="bg-white rounded-lg px-4 py-2 shadow-md border border-gray-100">
-                  <p class="text-xs text-gray-600">
-                    Mostrando
-                    <span class="font-bold text-indigo-600 mx-1">{{ (currentPage - 1) * itemsPerPage + 1 }}</span>
-                    a
-                    <span class="font-bold text-indigo-600 mx-1">{{ Math.min(currentPage * itemsPerPage, totalItems) }}</span>
-                    de
-                    <span class="font-bold text-purple-600 mx-1">{{ totalItems }}</span>
-                    resultados
-                  </p>
-                </div>
-                <div class="flex items-center space-x-3">
-                  <label for="itemsPerPage" class="text-xs font-medium text-gray-700">Mostrar:</label>
-                  <select
-                    id="itemsPerPage"
-                    [value]="itemsPerPage"
-                    (change)="onItemsPerPageChange($event)"
-                    class="border-2 border-gray-200 rounded-lg px-4 py-2 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm hover:border-indigo-300 transition-all duration-200">
-                    @for (option of itemsPerPageOptions; track option) {
-                      <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-              @if (totalPages > 1) {
-                 <div class="flex gap-1">
-                   <nav class="relative z-0 inline-flex rounded-xl shadow-lg bg-white border border-gray-200 overflow-hidden" aria-label="Pagination">
-                     @if (currentPage > 1) {
-                       <app-button
-                         (btnClick)="onPageChange(currentPage - 1)"
-                         variant="ghost"
-                         size="sm">
-                         <span class="sr-only">Anterior</span>
-                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                         </svg>
-                       </app-button>
-                     }
-                     @for (page of getPaginationArray(); track page) {
-                       <app-button
-                         (btnClick)="onPageChange(page)"
-                         [variant]="page === currentPage ? 'primary' : 'ghost'"
-                         size="sm">
-                         {{ page }}
-                       </app-button>
-                     }
-                     @if (currentPage < totalPages) {
-                       <app-button
-                         (btnClick)="onPageChange(currentPage + 1)"
-                         variant="ghost"
-                         size="sm">
-                         <span class="sr-only">Siguiente</span>
-                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                         </svg>
-                       </app-button>
-                     }
-                   </nav>
-                 </div>
-               }
-            </div>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      @if (!isLoading && accounts.length > 0) {
+        <div class="tm-pag">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span>Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalItems) }} de {{ formatNumber(totalItems) }}</span>
+            <label class="flex items-center gap-2">
+              <span>Mostrar</span>
+              <select
+                id="itemsPerPage"
+                class="tm-campo cxc-por-pagina"
+                [value]="itemsPerPage"
+                (change)="onItemsPerPageChange($event)">
+                @for (option of itemsPerPageOptions; track option) {
+                  <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
+                }
+              </select>
+            </label>
           </div>
-        }
+          @if (totalPages > 1) {
+            <div class="tm-pag-bot">
+              <button type="button" (click)="onPageChange(currentPage - 1)" [disabled]="currentPage === 1" aria-label="Anterior">‹</button>
+              @for (page of getPaginationArray(); track page) {
+                <button type="button" [class.on]="page === currentPage" (click)="onPageChange(page)">{{ page }}</button>
+              }
+              <button type="button" (click)="onPageChange(currentPage + 1)" [disabled]="currentPage === totalPages" aria-label="Siguiente">›</button>
+            </div>
+          }
+        </div>
       }
     </div>
   </div>
@@ -405,7 +281,7 @@
   <app-account-receivable-detail
     [account]="selectedAccount!"
     (backToList)="backToList()"
-(llamarFuncion)="refreshAccountDetail()">
+    (llamarFuncion)="refreshAccountDetail()">
   </app-account-receivable-detail>
 } @else if (showForm) {
   <!-- Formulario - Página completa -->
@@ -414,4 +290,3 @@
     (formClosed)="closeForm()">
   </app-account-receivable-form>
 }
-

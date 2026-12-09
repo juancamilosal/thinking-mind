@@ -1,0 +1,76 @@
+/* Detalle de cuenta por cobrar — complementos de las clases tm-* */
+.cxc-det-rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .cxc-det-rejilla { grid-template-columns: 1fr; } }
+
+.cxc-det-resumen { padding: 20px; }
+.cxc-det-saldo { margin: 18px 0 8px; }
+.cxc-det-saldo-val { font-size: 30px; font-weight: 700; color: #B91C1C; line-height: 1.2; letter-spacing: -.01em; }
+.cxc-mini { font-size: 12px; color: #64748B; }
+
+.cxc-det-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+@media (max-width: 1100px) { .cxc-det-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .cxc-det-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.cxc-valores { padding-top: 4px; padding-bottom: 6px; }
+.cxc-valores .tm-dato { align-items: center; }
+
+.cxc-debe { color: #B91C1C !important; font-weight: 700; }
+.cxc-al-dia { color: #047857 !important; }
+
+.cxc-celda b { display: block; font-weight: 600; font-size: 13.5px; }
+.cxc-celda span { display: block; font-size: 12px; color: #64748B; }
+
+.cxc-sin { opacity: .4; cursor: default; }
+.cxc-sin:hover { background: #fff; }
+
+.cxc-obs { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #E2E8F0; }
+.cxc-obs:first-of-type { border-top: 0; padding-top: 0; }
+.cxc-obs span { font-size: 11.5px; color: #64748B; font-weight: 600; }
+.cxc-obs p { font-size: 13px; color: #334155; line-height: 1.6; margin-top: 2px; white-space: pre-wrap; word-break: break-word; }
+
+/* Formularios */
+.cxc-form-pago { padding: 16px 18px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+.cxc-form-pago h4 { font-size: 14px; font-weight: 600; color: #0F172A; margin-bottom: 12px; }
+.cxc-etiqueta { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+.cxc-campo-prefijo, .cxc-campo-sufijo { position: relative; display: flex; align-items: center; }
+.cxc-campo-prefijo > span { position: absolute; left: 12px; color: #64748B; font-size: 13px; pointer-events: none; }
+.cxc-campo-prefijo > input { padding-left: 26px; }
+.cxc-campo-sufijo > span { position: absolute; right: 12px; color: #64748B; font-size: 13px; pointer-events: none; }
+.cxc-campo-sufijo > input { padding-right: 28px; }
+
+.cxc-subir {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border: 1.5px dashed #CBD5E1; border-radius: 14px; padding: 22px 16px; background: #fff;
+  cursor: pointer; text-align: center; transition: all .15s; max-width: 360px;
+}
+.cxc-subir:hover { border-color: #2563EB; background: #F8FBFF; }
+.cxc-subir svg { width: 26px; height: 26px; color: #2563EB; margin-bottom: 4px; }
+.cxc-subir b { font-size: 13px; font-weight: 600; color: #0F172A; }
+.cxc-subir span { font-size: 12px; color: #64748B; }
+.cxc-modal .cxc-subir { max-width: none; }
+
+.cxc-vista-previa { border: 1px solid #E2E8F0; border-radius: 14px; padding: 10px; background: #fff; max-width: 360px; }
+.cxc-modal .cxc-vista-previa { max-width: none; }
+.cxc-vista-img { height: 260px; border-radius: 10px; background: #F1F5F9; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.cxc-vista-img img { width: 100%; height: 100%; object-fit: contain; }
+
+.cxc-archivo { display: flex; align-items: center; gap: 10px; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: #334155; }
+.cxc-archivo > svg { width: 22px; height: 22px; color: #2563EB; flex-shrink: 0; }
+
+/* Modales */
+.cxc-modal-fondo { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.cxc-modal { width: 100%; background: #fff; border-radius: 18px; padding: 22px; box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .35); max-height: calc(100vh - 32px); overflow-y: auto; }
+.cxc-modal-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.cxc-modal-cab h2 { font-size: 17px; font-weight: 700; color: #0F172A; }
+
+.cxc-giro {
+  width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: cxc-girar .7s linear infinite;
+}
+@keyframes cxc-girar { to { transform: rotate(360deg); } }
+
+@media (max-width: 760px) {
+  .tm-tabla-cel td.tm-num { text-align: left !important; }
+  .cxc-det-saldo-val { font-size: 26px; }
+}
