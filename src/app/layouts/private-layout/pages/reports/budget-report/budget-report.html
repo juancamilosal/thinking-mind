@@ -1,467 +1,292 @@
-<div class="p-6 bg-gray-50 min-h-screen">
-  <!-- Header -->
-  <div class="mb-8">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold text-gray-800 mb-2">Informe de Presupuesto {{ anio }}</h1>
-        <p class="text-gray-600">Reporte detallado del presupuesto anual, mensual y semanal</p>
-      </div>
-      <div class="flex items-center space-x-3">
-        <button
-          type="button"
-          (click)="onRegresar()"
-          class="px-4 py-2 bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-lg hover:from-gray-600 hover:to-gray-700 transition-all transform hover:scale-105 shadow-md font-semibold flex items-center space-x-2">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-          </svg>
-          <span>Regresar</span>
-        </button>
-      </div>
+<div class="tm-pagina">
+  <p class="tm-migas"><a (click)="onRegresar()" class="br-link">Presupuesto</a> / <b>Informe {{ anio }}</b></p>
+
+  <!-- Título -->
+  <div class="tm-titulo">
+    <div>
+      <h1>Informe de presupuesto {{ anio }}</h1>
+      <p>Avance del presupuesto anual, mensual y semanal.</p>
+    </div>
+    <div class="tm-acciones">
+      <button type="button" class="tm-btn" (click)="onRegresar()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Regresar
+      </button>
     </div>
   </div>
 
-  <!-- Loading State -->
+  <!-- Cargando -->
   @if (loading) {
-    <div class="flex justify-center items-center py-20">
-      <div class="text-center">
-        <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-        <p class="text-gray-600 text-lg">Cargando informe...</p>
+    <div class="tm-tarjeta">
+      <div class="tm-vacio">
+        <div class="br-giro"></div>
+        Cargando informe…
       </div>
     </div>
   }
 
-  <!-- Budget Report Content -->
   @if (!loading && budgetData) {
-    <div class="space-y-8">
-      <!-- Progress Overview -->
-      <div class="bg-white rounded-xl shadow-lg p-8">
-        <div class="flex items-center mb-6">
-          <div class="bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full p-3 mr-4">
-            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-          </div>
-          <h2 class="text-2xl font-bold text-gray-800">Resumen General</h2>
+    <!-- Cifras del presupuesto -->
+    <div class="tm-kpis">
+      <div class="tm-kpi tm-kpi-azul">
+        <div class="tm-kpi-eti">Meta total
+          <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
         </div>
+        <div class="tm-kpi-val">{{ formatCurrency(budgetData.monto_meta) }}</div>
+        <div class="tm-kpi-sub">Meta {{ anio }}</div>
+      </div>
+      <div class="tm-kpi tm-kpi-verde">
+        <div class="tm-kpi-eti">Recaudado
+          <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">
+          @if (budgetData.recaudado !== null && budgetData.recaudado !== undefined) {
+            {{ formatCurrency(budgetData.recaudado) }}
+          } @else { — }
+        </div>
+        <div class="tm-kpi-sub">En el año</div>
+      </div>
+      <div class="tm-kpi tm-kpi-rojo">
+        <div class="tm-kpi-eti">Faltante
+          <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M22 17l-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">
+          @if (budgetData.faltante !== null && budgetData.faltante !== undefined) {
+            {{ formatCurrency(budgetData.faltante) }}
+          } @else { — }
+        </div>
+        <div class="tm-kpi-sub">Para cumplir la meta</div>
+      </div>
+      <div class="tm-kpi tm-kpi-naranja">
+        <div class="tm-kpi-eti">Presupuesto cumplido
+          <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ getProgressPercentage().toFixed(1) }} %</div>
+        <div class="tm-barra br-barra-kpi"><i [style.width.%]="getProgressPercentage()"></i></div>
+      </div>
+    </div>
 
-        <!-- Progress Bar -->
-        <div class="mb-8">
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-sm font-medium text-gray-700">Progreso del Presupuesto</span>
-            <span class="text-sm font-medium text-gray-700">{{ getProgressPercentage().toFixed(1) }}%</span>
-          </div>
-          <div class="w-full bg-gray-200 rounded-full h-4">
-            <div class="bg-gradient-to-r from-green-400 to-green-600 h-4 rounded-full transition-all duration-500"
-                 [style.width.%]="getProgressPercentage()"></div>
+    <!-- Métricas mensuales y semanales -->
+    <div class="tm-rejilla br-dos">
+      <div class="tm-tarjeta">
+        <div class="tm-tarjeta-cab">
+          <div>
+            <h3>Métricas mensuales</h3>
+            <span class="tm-sub">Meta y recaudo del mes en curso</span>
           </div>
         </div>
-
-        <!-- Main Stats Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <!-- Meta Total -->
-          <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg p-6 border-l-4 border-blue-500">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Meta Total</p>
-                <p class="text-2xl font-bold text-gray-900 mt-2">{{ formatCurrency(budgetData.monto_meta) }}</p>
-              </div>
-              <div class="bg-blue-100 rounded-full p-3">
-                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                </svg>
-              </div>
-            </div>
+        <div class="tm-tarjeta-cuerpo">
+          <div class="tm-dato">
+            <span>Meta mensual</span>
+            <b>{{ budgetData.meta_mensual !== null && budgetData.meta_mensual !== undefined ? formatCurrency(budgetData.meta_mensual) : '—' }}</b>
           </div>
-
-          <!-- Recaudado -->
-          <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-6 border-l-4 border-green-500">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Recaudado</p>
-                <p class="text-2xl font-bold text-green-600 mt-2">
-                  @if (budgetData.recaudado !== null && budgetData.recaudado !== undefined) {
-                    {{ formatCurrency(budgetData.recaudado) }}
-                  } @else {
-                    <span class="text-gray-400">-</span>
-                  }
-                </p>
-              </div>
-              <div class="bg-green-100 rounded-full p-3">
-                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
-                </svg>
-              </div>
-            </div>
+          <div class="tm-dato">
+            <span>Recaudo del mes</span>
+            <b class="br-verde">{{ budgetData.recaudo_mes !== null && budgetData.recaudo_mes !== undefined ? formatCurrency(budgetData.recaudo_mes) : '—' }}</b>
           </div>
-
-          <!-- Faltante -->
-          <div class="bg-gradient-to-br from-red-50 to-pink-50 rounded-lg p-6 border-l-4 border-red-500">
-            <div class="flex items-center justify-between">
-              <div>
-                <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Faltante</p>
-                <p class="text-2xl font-bold text-red-600 mt-2">
-                  @if (budgetData.faltante !== null && budgetData.faltante !== undefined) {
-                    {{ formatCurrency(budgetData.faltante) }}
-                  } @else {
-                    <span class="text-gray-400">-</span>
-                  }
-                </p>
-              </div>
-              <div class="bg-red-100 rounded-full p-3">
-                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>
-                </svg>
-              </div>
-            </div>
+          <div class="tm-dato">
+            <span>Meta acumulada del mes</span>
+            <b>{{ budgetData.meta_acumulada_mes !== null && budgetData.meta_acumulada_mes !== undefined ? formatCurrency(budgetData.meta_acumulada_mes) : '—' }}</b>
+          </div>
+          <div class="tm-dato br-ultimo">
+            <span>Estado del mes</span>
+            @if (budgetData.estado_mes !== null && budgetData.estado_mes !== undefined) {
+              <span [class]="getStatusColor(budgetData.estado_mes)">{{ budgetData.estado_mes }}</span>
+            } @else {
+              <b>—</b>
+            }
           </div>
         </div>
       </div>
 
-      <!-- Detailed Metrics -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- Monthly Metrics -->
-        <div class="bg-white rounded-xl shadow-lg p-8">
-          <div class="flex items-center mb-6">
-            <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-full p-3 mr-4">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-              </svg>
-            </div>
-            <h3 class="text-xl font-bold text-gray-800">Métricas Mensuales</h3>
-          </div>
-
-          <div class="space-y-6">
-            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
-              <span class="text-gray-700 font-medium">Meta Mensual:</span>
-              <span class="text-lg font-semibold text-gray-900">
-                @if (budgetData.meta_mensual !== null && budgetData.meta_mensual !== undefined) {
-                  {{ formatCurrency(budgetData.meta_mensual) }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
-
-            <div class="flex justify-between items-center p-4 bg-green-50 rounded-lg border-l-4 border-green-400">
-              <span class="text-gray-700 font-medium">Recaudo del Mes:</span>
-              <span class="text-lg font-semibold text-green-600">
-                @if (budgetData.recaudo_mes !== null && budgetData.recaudo_mes !== undefined) {
-                  {{ formatCurrency(budgetData.recaudo_mes) }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
-
-            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
-              <span class="text-gray-700 font-medium">Meta Acumulada del Mes:</span>
-              <span class="text-lg font-semibold text-gray-900">
-                @if (budgetData.meta_acumulada_mes !== null && budgetData.meta_acumulada_mes !== undefined) {
-                  {{ formatCurrency(budgetData.meta_acumulada_mes) }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
-
-            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
-              <span class="text-gray-700 font-medium">Estado del Mes:</span>
-              <span [class]="getStatusColor(budgetData.estado_mes)">
-                @if (budgetData.estado_mes !== null && budgetData.estado_mes !== undefined) {
-                  {{ budgetData.estado_mes }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
+      <div class="tm-tarjeta">
+        <div class="tm-tarjeta-cab">
+          <div>
+            <h3>Métricas semanales</h3>
+            <span class="tm-sub">Meta y recaudo de la semana en curso</span>
           </div>
         </div>
-
-        <!-- Weekly Metrics -->
-        <div class="bg-white rounded-xl shadow-lg p-8">
-          <div class="flex items-center mb-6">
-            <div class="bg-gradient-to-r from-orange-500 to-red-500 rounded-full p-3 mr-4">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-            </div>
-            <h3 class="text-xl font-bold text-gray-800">Métricas Semanales</h3>
+        <div class="tm-tarjeta-cuerpo">
+          <div class="tm-dato">
+            <span>Meta semanal</span>
+            <b>{{ budgetData.meta_semanal !== null && budgetData.meta_semanal !== undefined ? formatCurrency(budgetData.meta_semanal) : '—' }}</b>
           </div>
-
-          <div class="space-y-6">
-            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
-              <span class="text-gray-700 font-medium">Meta Semanal:</span>
-              <span class="text-lg font-semibold text-gray-900">
-                @if (budgetData.meta_semanal !== null && budgetData.meta_semanal !== undefined) {
-                  {{ formatCurrency(budgetData.meta_semanal) }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
-
-            <div class="flex justify-between items-center p-4 bg-green-50 rounded-lg border-l-4 border-green-400">
-              <span class="text-gray-700 font-medium">Recaudo de la Semana:</span>
-              <span class="text-lg font-semibold text-green-600">
-                @if (budgetData.recaudo_semana !== null && budgetData.recaudo_semana !== undefined) {
-                  {{ formatCurrency(budgetData.recaudo_semana) }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
-
-            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
-              <span class="text-gray-700 font-medium">Meta Acumulada Semanal:</span>
-              <span class="text-lg font-semibold text-gray-900">
-                @if (budgetData.meta_acumulada_sem !== null && budgetData.meta_acumulada_sem !== undefined) {
-                  {{ formatCurrency(budgetData.meta_acumulada_sem) }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
-
-            <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
-              <span class="text-gray-700 font-medium">Estado de la Semana:</span>
-              <span [class]="getStatusColor(budgetData.estado_semana)">
-                @if (budgetData.estado_semana !== null && budgetData.estado_semana !== undefined) {
-                  {{ budgetData.estado_semana }}
-                } @else {
-                  <span class="text-gray-400">-</span>
-                }
-              </span>
-            </div>
+          <div class="tm-dato">
+            <span>Recaudo de la semana</span>
+            <b class="br-verde">{{ budgetData.recaudo_semana !== null && budgetData.recaudo_semana !== undefined ? formatCurrency(budgetData.recaudo_semana) : '—' }}</b>
+          </div>
+          <div class="tm-dato">
+            <span>Meta acumulada semanal</span>
+            <b>{{ budgetData.meta_acumulada_sem !== null && budgetData.meta_acumulada_sem !== undefined ? formatCurrency(budgetData.meta_acumulada_sem) : '—' }}</b>
+          </div>
+          <div class="tm-dato br-ultimo">
+            <span>Estado de la semana</span>
+            @if (budgetData.estado_semana !== null && budgetData.estado_semana !== undefined) {
+              <span [class]="getStatusColor(budgetData.estado_semana)">{{ budgetData.estado_semana }}</span>
+            } @else {
+              <b>—</b>
+            }
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Interactive Charts Section -->
-      <div class="mb-8">
-        <div class="flex items-center mb-6">
-          <div class="bg-gradient-to-r from-purple-500 to-pink-500 rounded-full p-3 mr-4">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-          </div>
-          <h2 class="text-2xl font-bold text-gray-800">Gráficos Interactivos del Presupuesto</h2>
+    <!-- Gráficas (componente compartido, dentro de una tarjeta) -->
+    <div class="tm-tarjeta br-bloque">
+      <div class="tm-tarjeta-cab">
+        <div>
+          <h3>Gráficas del presupuesto</h3>
+          <span class="tm-sub">Avance frente a la meta · {{ anio }}</span>
         </div>
-
+      </div>
+      <div class="tm-tarjeta-cuerpo">
         <app-budget-charts
           [budgetData]="budgetData">
         </app-budget-charts>
       </div>
+    </div>
 
-      <!-- Course Enrollment Report Section -->
-      @if (budgetData.listado_pagos && budgetData.listado_pagos.length > 0) {
-        <div class="bg-white rounded-xl shadow-lg p-8 mt-8">
-          <div class="flex items-center mb-6">
-            <div class="bg-gradient-to-r from-green-500 to-emerald-500 rounded-full p-3 mr-4">
-              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
+    <!-- Informe de programas inscritos -->
+    @if (budgetData.listado_pagos && budgetData.listado_pagos.length > 0) {
+      <div class="tm-tarjeta br-bloque">
+        <div class="tm-tarjeta-cab">
+          <div>
+            <h3>Programas inscritos</h3>
+            <span class="tm-sub">Cuentas completamente pagadas, por programa</span>
+          </div>
+        </div>
+
+        @if (courseEnrollmentData) {
+          <div class="tm-tarjeta-cuerpo">
+            <!-- Resumen -->
+            <div class="tm-rejilla tm-g3 br-resumen">
+              <div class="br-mini">
+                <span>Total programas</span>
+                <b>{{ courseEnrollmentData.totalCourses }}</b>
+              </div>
+              <div class="br-mini">
+                <span>Total cuentas</span>
+                <b>{{ courseEnrollmentData.totalAccounts }}</b>
+              </div>
+              <div class="br-mini">
+                <span>Monto total</span>
+                <b>{{ formatCurrency(courseEnrollmentData.totalEnrolledAmount) }}</b>
+              </div>
             </div>
-            <h3 class="text-xl font-bold text-gray-800">Informe de Programa Inscritos</h3>
+
+            <!-- Distribuciones -->
+            <div class="tm-rejilla br-dos br-distrib">
+              <div>
+                <h4 class="br-h4">Distribución por programa</h4>
+                @for (course of courseEnrollmentData.courses; track course.courseId) {
+                  <div class="br-fila-barra">
+                    <div class="br-fila-txt">
+                      <span>{{ course.courseName }}</span>
+                      <b>{{ course.accountsCount }} cuentas</b>
+                    </div>
+                    <div class="tm-barra"><i [style.width.%]="(course.accountsCount / courseEnrollmentData.totalAccounts) * 100"></i></div>
+                  </div>
+                }
+              </div>
+              <div>
+                <h4 class="br-h4">Distribución de ingresos</h4>
+                @for (course of courseEnrollmentData.courses; track course.courseId) {
+                  <div class="br-fila-barra">
+                    <div class="br-fila-txt">
+                      <span>{{ course.courseName }}</span>
+                      <b>{{ formatCurrency(course.totalEnrolledAmount) }}</b>
+                    </div>
+                    <div class="tm-barra"><i [style.width.%]="(course.totalEnrolledAmount / courseEnrollmentData.totalEnrolledAmount) * 100"></i></div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Promedios -->
+            <div class="tm-rejilla tm-g4 br-promedios">
+              <div class="br-mini">
+                <span>Promedio cuentas / programa</span>
+                <b>{{ getAverageAccountsPerCourse() }}</b>
+              </div>
+              <div class="br-mini">
+                <span>Promedio ingreso / programa</span>
+                <b>{{ formatCurrency(getAverageRevenuePerCourse()) }}</b>
+              </div>
+              <div class="br-mini">
+                <span>Promedio ingreso / cuenta</span>
+                <b>{{ formatCurrency(getAverageRevenuePerAccount()) }}</b>
+              </div>
+              <div class="br-mini">
+                <span>Programa con más cuentas</span>
+                <b class="br-texto">{{ getTopCourse()?.courseName || 'N/A' }}</b>
+              </div>
+            </div>
           </div>
 
-          @if (courseEnrollmentData) {
-            <!-- Summary Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <p class="text-blue-100 text-sm font-medium">Total Programas</p>
-                    <p class="text-2xl font-bold">{{ courseEnrollmentData.totalCourses }}</p>
-                  </div>
-                  <svg class="w-8 h-8 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                  </svg>
+          <!-- Detalle por programa -->
+          @for (course of courseEnrollmentData.courses; track course.courseId) {
+            <div class="br-curso">
+              <div class="br-curso-cab">
+                <div>
+                  <b>{{ course.courseName }}</b>
+                  <span>Precio: {{ formatCurrency(course.coursePrice) }}</span>
+                </div>
+                <div class="br-curso-der">
+                  <span>{{ course.accountsCount }} cuentas inscritas</span>
+                  <b>{{ formatCurrency(course.totalEnrolledAmount) }}</b>
                 </div>
               </div>
-
-              <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-6 text-white">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <p class="text-green-100 text-sm font-medium">Total Cuentas</p>
-                    <p class="text-2xl font-bold">{{ courseEnrollmentData.totalAccounts }}</p>
-                  </div>
-                  <svg class="w-8 h-8 text-green-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                  </svg>
-                </div>
+              <div class="tm-tabla-cont">
+                <table class="tm-tabla tm-tabla-cel">
+                  <thead>
+                    <tr>
+                      <th>Cuenta</th>
+                      <th>Estudiante</th>
+                      <th>Cliente</th>
+                      <th class="tm-num">Monto</th>
+                      <th>Fecha de pago</th>
+                      <th>Método</th>
+                      <th>Aprobación</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (account of course.accounts; track account.accountId) {
+                      <tr>
+                        <td>
+                          <button
+                            type="button"
+                            (click)="navigateToAccountDetail(account.accountId)"
+                            class="br-cuenta"
+                            title="Ver detalles de la cuenta por cobrar">
+                            {{ account.accountId }}
+                          </button>
+                        </td>
+                        <td>{{ account.studentName || 'N/A' }}</td>
+                        <td>{{ account.clientName || 'N/A' }}</td>
+                        <td class="tm-num"><b>{{ formatCurrency(account.amount) }}</b></td>
+                        <td class="br-nowrap">{{ formatDate(account.paymentDate) }}</td>
+                        <td>{{ account.paymentMethod }}</td>
+                        <td class="br-gris">{{ account.approvalNumber }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
               </div>
-
-              <div class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg p-6 text-white">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <p class="text-purple-100 text-sm font-medium">Monto Total</p>
-                    <p class="text-2xl font-bold">{{ formatCurrency(courseEnrollmentData.totalEnrolledAmount) }}</p>
-                  </div>
-                  <svg class="w-8 h-8 text-purple-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            <!-- Statistics Charts Section -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-              <!-- Courses Distribution Chart -->
-              <div class="bg-gray-50 p-4 rounded-lg">
-                <h4 class="text-lg font-semibold text-gray-700 mb-4">📈 Distribución por Curso</h4>
-                <div class="space-y-3">
-                  @for (course of courseEnrollmentData.courses; track course.courseId) {
-                    <div class="flex items-center justify-between">
-                      <div class="flex-1">
-                        <div class="flex justify-between items-center mb-1">
-                          <span class="text-sm font-medium text-gray-700 truncate">{{ course.courseName }}</span>
-                          <span class="text-sm text-gray-500">{{ course.accountsCount }} cuentas</span>
-                        </div>
-                        <div class="w-full bg-gray-200 rounded-full h-2">
-                          <div class="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                               [style.width.%]="(course.accountsCount / courseEnrollmentData.totalAccounts) * 100"></div>
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-
-              <!-- Revenue Distribution Chart -->
-              <div class="bg-gray-50 p-4 rounded-lg">
-                <h4 class="text-lg font-semibold text-gray-700 mb-4">💰 Distribución de Ingresos</h4>
-                <div class="space-y-3">
-                  @for (course of courseEnrollmentData.courses; track course.courseId) {
-                    <div class="flex items-center justify-between">
-                      <div class="flex-1">
-                        <div class="flex justify-between items-center mb-1">
-                          <span class="text-sm font-medium text-gray-700 truncate">{{ course.courseName }}</span>
-                          <span class="text-sm text-gray-500">{{ formatCurrency(course.totalEnrolledAmount) }}</span>
-                        </div>
-                        <div class="w-full bg-gray-200 rounded-full h-2">
-                          <div class="bg-green-500 h-2 rounded-full transition-all duration-300"
-                               [style.width.%]="(course.totalEnrolledAmount / courseEnrollmentData.totalEnrolledAmount) * 100"></div>
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            </div>
-
-            <!-- Quick Stats Grid -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div class="bg-indigo-50 p-3 rounded-lg text-center">
-                <div class="text-2xl font-bold text-indigo-600">{{ getAverageAccountsPerCourse() }}</div>
-                <div class="text-xs text-indigo-500">Promedio Cuentas/Curso</div>
-              </div>
-              <div class="bg-orange-50 p-3 rounded-lg text-center">
-                <div class="text-2xl font-bold text-orange-600">{{ formatCurrency(getAverageRevenuePerCourse()) }}</div>
-                <div class="text-xs text-orange-500">Promedio Ingreso/Curso</div>
-              </div>
-              <div class="bg-teal-50 p-3 rounded-lg text-center">
-                <div class="text-2xl font-bold text-teal-600">{{ formatCurrency(getAverageRevenuePerAccount()) }}</div>
-                <div class="text-xs text-teal-500">Promedio Ingreso/Cuenta</div>
-              </div>
-              <div class="bg-pink-50 p-3 rounded-lg text-center">
-                <div class="text-2xl font-bold text-pink-600">{{ getTopCourse()?.courseName || 'N/A' }}</div>
-                <div class="text-xs text-pink-500">Curso con Más Cuentas</div>
-              </div>
-            </div>
-
-            <!-- Courses Details -->
-            <div class="space-y-6">
-              @for (course of courseEnrollmentData.courses; track course.courseId) {
-                <div class="border border-gray-200 rounded-lg overflow-hidden">
-                  <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
-                    <div class="flex items-center justify-between">
-                      <div>
-                        <h4 class="text-lg font-semibold text-gray-800">{{ course.courseName }}</h4>
-                        <p class="text-sm text-gray-600">Precio: {{ formatCurrency(course.coursePrice) }}</p>
-                      </div>
-                      <div class="text-right">
-                        <p class="text-sm text-gray-600">{{ course.accountsCount }} cuentas inscritas</p>
-                        <p class="text-lg font-semibold text-green-600">{{ formatCurrency(course.totalEnrolledAmount) }}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="overflow-x-auto">
-                    <table class="w-full">
-                      <thead class="bg-gray-50">
-                        <tr>
-                          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cuenta ID</th>
-                          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
-                          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
-                          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto</th>
-                          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha Pago</th>
-                          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Método</th>
-                          <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aprobación</th>
-                        </tr>
-                      </thead>
-                      <tbody class="bg-white divide-y divide-gray-200">
-                        @for (account of course.accounts; track account.accountId) {
-                          <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-4 whitespace-nowrap text-xs text-blue-600 font-mono">
-                              <button
-                                (click)="navigateToAccountDetail(account.accountId)"
-                                class="hover:underline hover:text-blue-800 cursor-pointer transition-colors"
-                                title="Ver detalles de la cuenta por cobrar">
-                                {{ account.accountId }}
-                              </button>
-                            </td>
-                            <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-900">
-                              {{ account.studentName || 'N/A' }}
-                            </td>
-                            <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-900">
-                              {{ account.clientName || 'N/A' }}
-                            </td>
-                            <td class="px-4 py-4 whitespace-nowrap text-xs font-medium text-green-600">
-                              {{ formatCurrency(account.amount) }}
-                            </td>
-                            <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-900">
-                              {{ formatDate(account.paymentDate) }}
-                            </td>
-                            <td class="px-4 py-4 whitespace-nowrap text-xs text-gray-900">
-                              {{ account.paymentMethod }}
-                            </td>
-                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
-                              {{ account.approvalNumber }}
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              }
-            </div>
-          } @else {
-            <div class="text-center py-8">
-              <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-              <p class="text-gray-500">No se encontraron programas con cuentas completamente pagadas</p>
             </div>
           }
-        </div>
-      }
-    </div>
+        } @else {
+          <div class="tm-vacio">No se encontraron programas con cuentas completamente pagadas.</div>
+        }
+      </div>
+    }
   }
 
-  <!-- Error State -->
+  <!-- Error -->
   @if (!loading && !budgetData) {
-    <div class="flex justify-center items-center py-20">
-      <div class="text-center">
-        <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-        </svg>
-        <p class="text-gray-500 text-lg">No se pudieron cargar los datos del informe</p>
-        <button
-          (click)="onRegresar()"
-          class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-          Regresar
-        </button>
+    <div class="tm-tarjeta">
+      <div class="tm-vacio">
+        <p>No se pudieron cargar los datos del informe.</p>
+        <button type="button" class="tm-btn tm-btn-prim br-reintento" (click)="onRegresar()">Regresar</button>
       </div>
     </div>
   }

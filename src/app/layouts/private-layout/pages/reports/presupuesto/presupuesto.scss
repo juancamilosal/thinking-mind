@@ -1,0 +1,57 @@
+// Rediseño Thinking Mind: estilos propios de Gestión de presupuesto
+
+.ps-link { cursor: pointer; }
+
+.ps-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+}
+
+.ps-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ps-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #334155;
+
+  .tm-campo { width: 100%; }
+}
+
+.ps-error {
+  color: #DC2626;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ps-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.ps-fila { cursor: pointer; }
+.ps-anio { color: #2563EB; font-weight: 600; }
+
+.ps-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #2563EB;
+  font-weight: 600;
+  font-size: 12.5px;
+
+  svg { width: 15px; height: 15px; }
+}

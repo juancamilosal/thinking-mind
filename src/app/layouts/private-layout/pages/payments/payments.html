@@ -9,402 +9,226 @@
 }
 
 @if (!showPaymentDetail){
-<div class="p-6 bg-gray-50 min-h-full">
-  <!-- Header -->
-  <div class="mb-8">
-    <h1 class="text-xl font-bold text-gray-800 mb-2">Gestión de Pagos</h1>
-    <p class="text-gray-600">Administra y consulta todos los pagos realizados por tus clientes</p>
-  </div>
-
-  <!-- Configuración de Tarifas Wompi - Acordeón -->
-  <div class="bg-green-50 rounded-xl shadow-lg overflow-hidden mb-8 border border-green-200">
-    <!-- Header del acordeón -->
-    <div class="px-6 py-4 border-b border-green-200 cursor-pointer  transition-colors duration-200"
-         (click)="toggleAccordion()">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center">
-          <div class="bg-green-400 rounded-full p-2 mr-3">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
-            </svg>
-          </div>
-          <h2 class="text-lg font-semibold text-gray-800">Configuración de Tarifas Wompi</h2>
-        </div>
-        <svg class="w-5 h-5 text-gray-500 transform transition-transform duration-200"
-             [class.rotate-180]="isAccordionOpen"
-             fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-        </svg>
-      </div>
+<div class="tm-pagina">
+  <!-- Título -->
+  <div class="tm-titulo">
+    <div>
+      <h1>Pagos</h1>
+      <p>Todos los pagos recibidos, en línea y manuales.</p>
     </div>
-
-    <!-- Contenido del acordeón -->
-      <div class="overflow-hidden transition-all duration-300 ease-in-out"
-           [style.max-height]="isAccordionOpen ? '500px' : '0px'">
-        <div class="p-6 bg-white">
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div>
-            <label for="tarifa" class="block text-sm font-medium text-gray-700 mb-2">Tarifa (%)</label>
-            <input
-              type="number"
-              id="tarifa"
-              [(ngModel)]="wompiTariffs.tarifa"
-              class="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              placeholder="Ej: 3.4"
-              step="0.01"
-              min="0"
-              max="100"
-            />
-          </div>
-
-          <div>
-            <label for="comision" class="block text-sm font-medium text-gray-700 mb-2">Comisión ($)</label>
-            <input
-              type="number"
-              id="comision"
-              [(ngModel)]="wompiTariffs.comision"
-              class="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              placeholder="Ej: 900"
-              step="1"
-              min="0"
-            />
-          </div>
-
-          <div>
-            <label for="iva" class="block text-sm font-medium text-gray-700 mb-2">IVA (%)</label>
-            <input
-              type="number"
-              id="iva"
-              [(ngModel)]="wompiTariffs.iva"
-              class="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              placeholder="Ej: 19"
-              step="0.01"
-              min="0"
-              max="100"
-            />
-          </div>
-
-          <div>
-            <label for="retencion" class="block text-sm font-medium text-gray-700 mb-2">Retención en la Fuente (%)</label>
-            <input
-              type="number"
-              id="retencion"
-              [(ngModel)]="wompiTariffs.retencion_fuente"
-              class="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              placeholder="Ej: 2.5"
-              step="0.01"
-              min="0"
-              max="100"
-            />
-          </div>
-        </div>
-
-        <div class="flex justify-end">
-            <app-button
-              (btnClick)="updateWompiTariffs()"
-              [disabled]="isUpdatingTariffs"
-              [loading]="isUpdatingTariffs"
-              variant="success"
-              customClass="inline-flex items-center">
-              {{ isUpdatingTariffs ? 'Actualizando...' : 'Actualizar Tarifas' }}
-            </app-button>
-        </div>
-      </div>
+    <div class="tm-acciones">
+      <button type="button" class="tm-btn"
+              (click)="downloadExcel()"
+              [disabled]="isLoading || isDownloadingExcel || payments.length === 0">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        {{ isDownloadingExcel ? 'Generando…' : 'Exportar' }}
+      </button>
     </div>
   </div>
 
-  <!-- Barra de Búsqueda y Filtros -->
-  <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
-    <!-- Barra de búsqueda -->
-    <div class="flex gap-4 flex-wrap sm:flex-nowrap mb-4">
-      <input
-        type="text"
-        [(ngModel)]="searchTerm"
-        (input)="onSearchInputChange($event)"
-        class="flex-1 px-3 py-1.5 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-        placeholder="Buscar por pagador, método de pago o estado..."
-      />
-      <app-button
-        (btnClick)="onSearch()"
-        variant="primary"
-        customClass="inline-flex items-center rounded-l-none">
-        Buscar
-      </app-button>
-    </div>
-
-    <!-- Filtros por fecha -->
-    <div class="border-t border-gray-200 pt-4">
-      <h3 class="text-sm font-medium text-gray-700 mb-3">Filtrar por fecha</h3>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- Fecha Inicial -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Fecha Inicial
-          </label>
-          <input
-            type="date"
-            [(ngModel)]="startDate"
-            (change)="onDateFilterChange()"
-            class="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-        </div>
-
-        <!-- Fecha Final -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">
-            Fecha Final
-          </label>
-          <input
-            type="date"
-            [(ngModel)]="endDate"
-            (change)="onDateFilterChange()"
-            class="w-full px-3 py-1.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-        </div>
-
-        <!-- Botón limpiar filtros -->
-        <div class="flex items-end">
-          <app-button
-            (btnClick)="clearDateFilters()"
-            variant="secondary"
-            customClass="inline-flex items-center">
-            Limpiar Filtros
-          </app-button>
-        </div>
+  <!-- Cifras -->
+  <div class="tm-kpis">
+    <div class="tm-kpi tm-kpi-azul">
+      <div class="tm-kpi-eti">Pagos registrados
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
       </div>
+      <div class="tm-kpi-val">{{ isLoading ? '…' : formatNumber(totalItems) }}</div>
+      <div class="tm-kpi-sub">{{ hayFiltros ? 'Con los filtros actuales' : 'Total histórico' }}</div>
+    </div>
+    <div class="tm-kpi tm-kpi-verde">
+      <div class="tm-kpi-eti">Pagado en esta página
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>
+      </div>
+      <div class="tm-kpi-val">{{ formatCurrency(totalPagadoPagina) }}</div>
+      <div class="tm-kpi-sub">{{ pagadosPagina }} de {{ payments.length }} pagos aprobados</div>
+    </div>
+    <div class="tm-kpi tm-kpi-naranja">
+      <div class="tm-kpi-eti">Tarifa Wompi
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></span>
+      </div>
+      <div class="tm-kpi-val">{{ wompiTariffs.tarifa }} %</div>
+      <div class="tm-kpi-sub">+ {{ formatCurrency(wompiTariffs.comision) }} por transacción</div>
+    </div>
+    <div class="tm-kpi tm-kpi-rojo">
+      <div class="tm-kpi-eti">IVA y retención
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg></span>
+      </div>
+      <div class="tm-kpi-val">{{ wompiTariffs.iva }} %</div>
+      <div class="tm-kpi-sub">Retención en la fuente {{ wompiTariffs.retencion_fuente }} %</div>
     </div>
   </div>
 
-  <!-- Tabla de Pagos -->
-  <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-    <div class="px-6 py-4 border-b border-gray-200">
-      <div class="flex items-center justify-between gap-4">
-        <h2 class="text-lg font-semibold text-gray-800">Lista de Pagos</h2>
-        <app-button
-          (btnClick)="downloadExcel()"
-          [disabled]="isLoading || isDownloadingExcel || payments.length === 0"
-          [loading]="isDownloadingExcel"
-          variant="success"
-          customClass="inline-flex items-center">
-          Descargar Excel
-        </app-button>
-      </div>
+  <!-- Tabla de pagos -->
+  <div class="tm-tarjeta">
+    <div class="tm-filtros">
+      <label class="tm-buscador">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          (input)="onSearchInputChange($event)"
+          (keyup.enter)="onSearch()"
+          placeholder="Buscar pagador, referencia o estado…"
+        />
+      </label>
+      <label class="pg-fecha">
+        <span>Desde</span>
+        <input type="date" class="tm-campo" [(ngModel)]="startDate" (change)="onDateFilterChange()">
+      </label>
+      <label class="pg-fecha">
+        <span>Hasta</span>
+        <input type="date" class="tm-campo" [(ngModel)]="endDate" (change)="onDateFilterChange()">
+      </label>
+      @if (startDate || endDate) {
+        <button type="button" class="tm-chip" (click)="clearDateFilters()">Limpiar fechas</button>
+      }
     </div>
 
-    <!-- Loading Skeleton -->
     @if (isLoading) {
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
-            <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pagador</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Responsable</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha de Pago</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acción</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
+      <div class="tm-tabla-cont">
+        <table class="tm-tabla">
+          <tbody>
             @for (item of [1,2,3,4,5]; track item) {
               <tr class="animate-pulse">
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-32"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-20"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-24"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-20"></div>
-                </td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                  <div class="h-4 bg-gray-200 rounded w-16"></div>
-                </td>
+                <td><div class="h-3 bg-slate-200 rounded w-24"></div></td>
+                <td><div class="h-3 bg-slate-200 rounded w-36"></div></td>
+                <td><div class="h-3 bg-slate-200 rounded w-20"></div></td>
+                <td><div class="h-3 bg-slate-200 rounded w-20"></div></td>
+                <td><div class="h-3 bg-slate-200 rounded w-24"></div></td>
+                <td><div class="h-3 bg-slate-200 rounded w-16"></div></td>
               </tr>
             }
           </tbody>
         </table>
       </div>
+    } @else if (payments.length === 0) {
+      <div class="tm-vacio">
+        @if (searchTerm) {
+          <b>No se encontraron pagos que coincidan con "{{ searchTerm }}"</b>
+          <p>Intenta con otros términos de búsqueda.</p>
+        } @else {
+          <b>No hay pagos registrados</b>
+          <p>Los pagos realizados por tus clientes aparecerán aquí una vez que se procesen.</p>
+        }
+      </div>
     } @else {
-      <!-- Contenido real de la tabla -->
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+      <div class="tm-tabla-cont">
+        <table class="tm-tabla tm-tabla-cel">
+          <thead>
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pagador</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Responsable</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha de Pago</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Método de Pago</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acción</th>
+              <th>Fecha</th>
+              <th>Pagador</th>
+              <th>Medio de pago</th>
+              <th class="tm-num">Valor</th>
+              <th>Responsable</th>
+              <th>Estado</th>
+              <th></th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            @if (payments.length === 0) {
+          <tbody>
+            @for (payment of payments; track payment.id; let i = $index) {
               <tr>
-                <td colspan="6" class="px-6 py-16">
-                  <div class="flex flex-col items-center justify-center space-y-4 text-center">
-                    <div class="bg-gray-100 rounded-full p-6">
-                      <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                      </svg>
-                    </div>
-                    <div class="space-y-2">
-                      <h3 class="text-lg font-semibold text-gray-700">
-                        @if (searchTerm) {
-                          No se encontraron pagos que coincidan con "{{ searchTerm }}"
-                        } @else {
-                          No hay pagos registrados
-                        }
-                      </h3>
-                      <p class="text-gray-500 max-w-md">
-                        @if (searchTerm) {
-                          Intenta con otros términos de búsqueda
-                        } @else {
-                          Los pagos realizados por tus clientes aparecerán aquí una vez que se procesen
-                        }
-                      </p>
+                <td class="pg-fecha-celda">{{ fechaHora(payment.fecha_pago) }}</td>
+                <td>
+                  <div class="tm-per">
+                    <span class="tm-avatar" [style.background]="colorAvatar(i)">{{ iniciales(payment.pagador) }}</span>
+                    <div>
+                      <b>{{ payment.pagador }}</b>
+                      @if (payment.numero_transaccion) {
+                        <span>Ref. {{ payment.numero_transaccion }}</span>
+                      }
                     </div>
                   </div>
                 </td>
+                <td>{{ formatPaymentMethod(payment.metodo_pago) }}</td>
+                <td class="tm-num"><b>{{ formatCurrency(payment.valor) }}</b></td>
+                <td>
+                  @if (payment.responsable) {
+                    {{ payment.responsable?.first_name }} {{ payment.responsable?.last_name }}
+                  } @else {
+                    <span class="pg-gris">—</span>
+                  }
+                </td>
+                <td><span [class]="'tm-estado ' + getStatusColor(payment.estado)">{{ payment.estado }}</span></td>
+                <td class="tm-num">
+                  <button type="button" class="tm-btn tm-btn-sm" (click)="viewPaymentDetail(payment)">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Ver
+                  </button>
+                </td>
               </tr>
-            } @else {
-              @for (payment of payments; track payment.id) {
-                <tr class="hover:bg-gray-50">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs font-medium text-gray-900">{{ payment.pagador }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">
-                      {{ payment.responsable?.first_name }} {{ payment.responsable?.last_name }}
-                    </div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs font-semibold text-gray-900">{{ formatCurrency(payment.valor) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ formatDate(payment.fecha_pago) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="px-3 py-1 rounded-full text-xs font-medium">
-                      {{ formatPaymentMethod(payment.metodo_pago) }}
-                    </span>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <span [class]="getStatusColor(payment.estado)" class="px-3 py-1 rounded-full text-xs font-medium">
-                      {{ payment.estado }}
-                    </span>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-xs font-medium">
-                    <app-button (btnClick)="viewPaymentDetail(payment)" variant="primary" customClass="inline-flex items-center">
-                      <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                      </svg>
-                      Ver
-                    </app-button>
-                  </td>
-                </tr>
-              }
             }
           </tbody>
         </table>
       </div>
 
       <!-- Paginación -->
-      @if (payments.length > 0) {
-        <div class="bg-gradient-to-r from-white to-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200 sm:px-8 shadow-inner">
-          @if (totalPages > 1) {
-            <div class="flex-1 flex justify-between sm:hidden">
-              <app-button
-                variant="primary"
-                size="sm"
-                (btnClick)="onPageChange(currentPage - 1)"
-                [disabled]="currentPage === 1">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                Anterior
-              </app-button>
-              <app-button
-                variant="primary"
-                size="sm"
-                (btnClick)="onPageChange(currentPage + 1)"
-                [disabled]="currentPage === totalPages">
-                Siguiente
-                <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-              </app-button>
-            </div>
-          }
-          <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-            <div class="flex items-center space-x-6">
-              <div class="bg-white rounded-lg px-4 py-2 shadow-md border border-gray-100">
-                <p class="text-sm text-gray-600">
-                  Mostrando
-                  <span class="font-bold text-indigo-600 mx-1">{{ (currentPage - 1) * itemsPerPage + 1 }}</span>
-                  a
-                  <span class="font-bold text-indigo-600 mx-1">{{ Math.min(currentPage * itemsPerPage, totalItems) }}</span>
-                  de
-                  <span class="font-bold text-purple-600 mx-1">{{ totalItems }}</span>
-                  resultados
-                </p>
-              </div>
-              <div class="flex items-center space-x-3">
-                <label for="itemsPerPage" class="text-sm font-medium text-gray-700">Mostrar:</label>
-                <select
-                  id="itemsPerPage"
-                  [value]="itemsPerPage"
-                  (change)="onItemsPerPageChange($event)"
-                  class="border-2 border-gray-200 rounded-lg px-4 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm hover:border-indigo-300 transition-all duration-200">
-                  @for (option of itemsPerPageOptions; track option) {
-                    <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-            @if (totalPages > 1) {
-               <div class="flex gap-1">
-                 <app-button
-                   variant="ghost"
-                   size="sm"
-                   (btnClick)="onPageChange(currentPage - 1)"
-                   [disabled]="currentPage === 1">
-                   <span class="sr-only">Anterior</span>
-                   <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                   </svg>
-                 </app-button>
-                 @for (page of getPaginationArray(); track page) {
-                   <app-button
-                     [variant]="page === currentPage ? 'primary' : 'ghost'"
-                     size="sm"
-                     (btnClick)="onPageChange(page)">
-                     {{ page }}
-                   </app-button>
-                 }
-                 <app-button
-                   variant="ghost"
-                   size="sm"
-                   (btnClick)="onPageChange(currentPage + 1)"
-                   [disabled]="currentPage === totalPages">
-                   <span class="sr-only">Siguiente</span>
-                   <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                   </svg>
-                 </app-button>
-               </div>
-             }
-          </div>
+      <div class="tm-pag">
+        <div class="pg-pag-izq">
+          <span>Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalItems) }} de {{ formatNumber(totalItems) }}</span>
+          <label class="pg-por-pagina">
+            Mostrar
+            <select class="tm-campo" [value]="itemsPerPage" (change)="onItemsPerPageChange($event)">
+              @for (option of itemsPerPageOptions; track option) {
+                <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
+              }
+            </select>
+          </label>
         </div>
-      }
+        @if (totalPages > 1) {
+          <div class="tm-pag-bot">
+            <button type="button" (click)="onPageChange(currentPage - 1)" [disabled]="currentPage === 1" aria-label="Anterior">‹</button>
+            @for (page of getPaginationArray(); track page) {
+              <button type="button" [class.on]="page === currentPage" (click)="onPageChange(page)">{{ page }}</button>
+            }
+            <button type="button" (click)="onPageChange(currentPage + 1)" [disabled]="currentPage === totalPages" aria-label="Siguiente">›</button>
+          </div>
+        }
+      </div>
     }
+  </div>
+
+  <!-- Configuración de tarifas Wompi (acordeón) -->
+  <div class="tm-tarjeta pg-tarifas">
+    <button type="button" class="tm-tarjeta-cab pg-acordeon" (click)="toggleAccordion()">
+      <div class="pg-acordeon-txt">
+        <h3>Configuración de tarifas Wompi</h3>
+        <span class="tm-sub">Tarifa, comisión, IVA y retención que se aplican a los pagos en línea.</span>
+      </div>
+      <svg class="pg-flecha" [class.pg-abierto]="isAccordionOpen" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+
+    <div class="pg-acordeon-cuerpo" [style.max-height]="isAccordionOpen ? '500px' : '0px'">
+      <div class="tm-tarjeta-cuerpo">
+        <div class="pg-campos">
+          <label class="pg-campo">
+            <span>Tarifa (%)</span>
+            <input type="number" id="tarifa" class="tm-campo" [(ngModel)]="wompiTariffs.tarifa"
+                   placeholder="Ej: 3.4" step="0.01" min="0" max="100" />
+          </label>
+          <label class="pg-campo">
+            <span>Comisión ($)</span>
+            <input type="number" id="comision" class="tm-campo" [(ngModel)]="wompiTariffs.comision"
+                   placeholder="Ej: 900" step="1" min="0" />
+          </label>
+          <label class="pg-campo">
+            <span>IVA (%)</span>
+            <input type="number" id="iva" class="tm-campo" [(ngModel)]="wompiTariffs.iva"
+                   placeholder="Ej: 19" step="0.01" min="0" max="100" />
+          </label>
+          <label class="pg-campo">
+            <span>Retención en la fuente (%)</span>
+            <input type="number" id="retencion" class="tm-campo" [(ngModel)]="wompiTariffs.retencion_fuente"
+                   placeholder="Ej: 2.5" step="0.01" min="0" max="100" />
+          </label>
+        </div>
+        <div class="pg-pie">
+          <button type="button" class="tm-btn tm-btn-prim" (click)="updateWompiTariffs()" [disabled]="isUpdatingTariffs">
+            {{ isUpdatingTariffs ? 'Actualizando…' : 'Actualizar tarifas' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 }

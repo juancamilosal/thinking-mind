@@ -7,12 +7,11 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { ResponseAPI } from '../../../../core/models/ResponseAPI';
 import {PaymentModel} from '../../../../core/models/AccountReceivable';
 import { PaymentDetailComponent } from '../accounts-receivable/payment-detail/payment-detail';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-payments',
   standalone: true,
-  imports: [FormsModule, PaymentDetailComponent, AppButtonComponent],
+  imports: [FormsModule, PaymentDetailComponent],
   templateUrl: './payments.html',
   styleUrl: './payments.scss'
 })
@@ -327,21 +326,66 @@ export class Payments implements OnInit, OnDestroy {
     }); // Esto devuelve DD/MM/YYYY
   }
 
+  // Clase de estado del rediseño (tm-ok / tm-pend / tm-mal / tm-neu)
   getStatusColor(estado: string): string {
     switch (estado) {
       case 'PAGADO':
       case 'Completado':
-        return 'bg-green-100 text-green-800';
+        return 'tm-ok';
       case 'PENDIENTE':
       case 'Pendiente':
-        return 'bg-orange-100 text-orange-800';
+        return 'tm-pend';
       case 'RECHAZADA':
       case 'RECHAZADO':
       case 'Cancelado':
-        return 'bg-red-100 text-red-800';
+        return 'tm-mal';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'tm-neu';
     }
+  }
+
+  // ---- Apoyos visuales del rediseño (solo presentación) ----
+  private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  get hayFiltros(): boolean {
+    return !!(this.searchTerm.trim() || this.startDate || this.endDate);
+  }
+
+  /** Suma de los pagos aprobados (PAGADO) de la página cargada. */
+  get totalPagadoPagina(): number {
+    return this.payments
+      .filter(p => p.estado === 'PAGADO' || p.estado === 'Completado')
+      .reduce((total, p) => total + (Number(p.valor) || 0), 0);
+  }
+
+  get pagadosPagina(): number {
+    return this.payments.filter(p => p.estado === 'PAGADO' || p.estado === 'Completado').length;
+  }
+
+  formatNumber(valor: number): string {
+    return new Intl.NumberFormat('es-CO').format(valor || 0);
+  }
+
+  iniciales(nombre: string | undefined | null): string {
+    const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
+    if (partes.length === 0) return '—';
+    const primera = partes[0][0] || '';
+    const segunda = partes.length > 1 ? partes[1][0] : (partes[0][1] || '');
+    return (primera + segunda).toUpperCase();
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
+  }
+
+  /** Fecha y hora del pago, p. ej. «28 nov 2026 · 17:13». */
+  fechaHora(dateString: string): string {
+    if (!dateString) return '—';
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    const dia = date.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' }).replace(/\./g, '').replace(/ de /g, ' ');
+    const hora = date.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' });
+    return `${dia} · ${hora}`;
   }
 
   // Métodos para filtros de fecha

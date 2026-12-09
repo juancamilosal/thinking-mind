@@ -1,0 +1,126 @@
+// Rediseño Thinking Mind: estilos propios de Gestión de nómina (lo común está en las clases tm-* globales)
+
+.nm-docente { min-width: 200px; }
+
+.nm-fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748B;
+
+  .tm-campo { padding: 7px 10px; }
+}
+
+.nm-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.nm-check { width: 36px; }
+.nm-check input { width: 15px; height: 15px; accent-color: #2563EB; cursor: pointer; }
+.nm-nowrap { white-space: nowrap; }
+.nm-gris { color: #94A3B8; }
+.nm-pagado { color: #047857; font-weight: 600; font-size: 12.5px; white-space: nowrap; }
+
+.nm-pago {
+  b { display: block; font-weight: 600; font-size: 12.5px; }
+  span { font-size: 12px; color: #64748B; }
+}
+
+// Clase calificada fuera de tiempo: fila resaltada en ámbar suave
+.tm-tabla tr.nm-tarde td { background: #FFFBEB; }
+.tm-tabla tbody tr.nm-tarde:hover td { background: #FEF3C7; }
+
+.tm-vacio b { display: block; color: #0F172A; font-weight: 600; margin-bottom: 4px; }
+
+.nm-pag-izq { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.nm-por-pagina {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  .tm-campo { padding: 5px 8px; font-size: 12.5px; }
+}
+.tm-pag-bot button:disabled { opacity: .45; cursor: not-allowed; }
+
+// Modal
+.nm-fondo-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 16px;
+}
+
+.nm-modal {
+  background: #fff;
+  border-radius: 18px;
+  border: 1px solid #E2E8F0;
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, .35);
+  overflow: hidden;
+}
+
+.nm-modal-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid #E2E8F0;
+
+  h3 { font-size: 17px; font-weight: 700; color: #0F172A; }
+  span { font-size: 12.5px; color: #64748B; }
+}
+
+.nm-modal-cuerpo {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nm-resumen {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 4px 14px;
+
+  .tm-dato:last-child { border-bottom: 0; }
+}
+
+.nm-total { color: #047857; font-size: 16px; }
+
+.nm-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #334155;
+
+  .tm-campo { width: 100%; }
+}
+
+.nm-modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid #E2E8F0;
+  background: #FAFBFD;
+}
+
+@media (max-width: 760px) {
+  .nm-chips { margin-left: 0; }
+  .nm-docente { flex: 1 1 100%; }
+}
+
+// El avatar va dentro de .tm-per, cuya regla de <span> lo pintaría gris: se fuerza el texto blanco
+.tm-per .tm-avatar { color: #fff; font-size: 12px; }
