@@ -20,9 +20,29 @@ import { Roles } from '../../../../core/const/Roles';
   imports: [CommonModule, FormsModule, FormUser, UserList],
   templateUrl: './users.html',
   styles: [`
-    .tm-roles { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 18px; border-bottom: 1px solid #E2E8F0; }
-    .tm-roles .tm-eti-roles { font-size: 12px; color: #64748B; font-weight: 600; margin-right: 2px; }
-    .tm-filtro-rol { width: 190px; }
+    .ur-barra { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+    .ur-filtro { max-width: 360px; background: #fff; }
+    .ur-total { font-size: 13px; color: #64748B; font-weight: 500; }
+    .ur-grupo { display: flex; align-items: center; gap: 8px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: #64748B; font-weight: 700; margin: 6px 2px 10px; }
+    .ur-grupo span:last-child { background: #E2E8F0; color: #475569; border-radius: 999px; padding: 1px 8px; letter-spacing: 0; font-size: 11px; }
+    .ur-grupo-punto { width: 8px; height: 8px; border-radius: 50%; }
+    .ur-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .ur-card { --rc: #2563EB; position: relative; display: flex; align-items: center; gap: 14px; text-align: left; background: #fff; border: 1px solid #E2E8F0; border-radius: 18px; padding: 16px; cursor: pointer; overflow: hidden; transition: transform .15s, box-shadow .15s, border-color .15s; }
+    .ur-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--rc); opacity: .9; }
+    .ur-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(15,23,42,.45); border-color: color-mix(in srgb, var(--rc) 35%, #E2E8F0); }
+    .ur-card.on { border-color: var(--rc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rc) 22%, transparent), 0 14px 30px -18px rgba(15,23,42,.45); background: color-mix(in srgb, var(--rc) 5%, #fff); }
+    .ur-ico { width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--rc); background: color-mix(in srgb, var(--rc) 12%, #fff); }
+    .ur-ico svg { width: 22px; height: 22px; }
+    .ur-cuerpo { flex: 1; min-width: 0; }
+    .ur-cuerpo b { display: block; font-size: 14px; font-weight: 700; color: #0F172A; line-height: 1.3; }
+    .ur-cuerpo small { display: block; font-size: 12px; color: #64748B; margin-top: 2px; line-height: 1.35; }
+    .ur-cifra { text-align: right; flex-shrink: 0; }
+    .ur-cifra b { display: block; font-size: 22px; font-weight: 800; color: #0F172A; line-height: 1.1; }
+    .ur-cifra small { font-size: 11px; color: #94A3B8; }
+    .ur-check { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--rc); color: #fff; display: flex; align-items: center; justify-content: center; }
+    .ur-check svg { width: 12px; height: 12px; }
+    .ur-esq { height: 80px; animation: tm-pulso 1.2s ease-in-out infinite; background: #EEF2F7; }
+    .ur-lista { scroll-margin-top: 80px; }
     .tm-buscador.tm-apagado { opacity: .55; }
     .tm-esqueleto { display: inline-block; height: 30px; width: 96px; border-radius: 999px; background: #EEF2F7; animation: tm-pulso 1.2s ease-in-out infinite; }
     @keyframes tm-pulso { 50% { opacity: .5; } }
@@ -65,18 +85,74 @@ export class Users implements OnInit {
     // Solo cargar roles al inicio
     this.loadRoles();
     this.loadSchools(); // Cargar escuelas para mostrar nombres en la tabla
-    this.cargarConteos();
   }
 
-  /** Cifras de la parte superior: cuántos usuarios tiene cada uno de estos roles. */
+  /** Cuántos usuarios tiene cada rol (una consulta pequeña por rol: solo el conteo). */
   private cargarConteos(): void {
-    const roles = [Roles.ADMIN, Roles.TEACHER, Roles.RECTOR];
+    const roles = this.roles.map(r => r.id).filter(id => this.conteoPorRol[id] === undefined);
+    if (!roles.length) return;
     forkJoin(roles.map(id => this.userService.getUsersCountByRole(id).pipe(
       map(r => r?.meta?.filter_count ?? r?.meta?.total_count ?? null),
       catchError(() => of(null))
     ))).subscribe(valores => {
       roles.forEach((id, i) => this.conteoPorRol[id] = valores[i]);
     });
+  }
+
+  get totalUsuarios(): string {
+    const t = this.roles.reduce((s, r) => s + (this.conteoPorRol[r.id] ?? 0), 0);
+    return t.toLocaleString('es-CO');
+  }
+
+  /** Roles agrupados: Thinking Mind, AYO y Will-Go. */
+  get gruposRoles(): { id: string; nombre: string; color: string; roles: Role[] }[] {
+    const willGo = (n: string) => /will\s*go/i.test(n);
+    const ayo = (r: Role) => r.id === Roles.STUDENT || r.id === Roles.TEACHER || /ayo/i.test(r.name);
+    const orden = (l: Role[]) => [...l].sort((a, b) => (this.conteoPorRol[b.id] ?? 0) - (this.conteoPorRol[a.id] ?? 0) || a.name.localeCompare(b.name));
+    return [
+      { id: 'tm', nombre: 'Thinking Mind', color: '#2563EB', roles: orden(this.roles.filter(r => !willGo(r.name) && !ayo(r))) },
+      { id: 'ayo', nombre: 'AYO', color: '#0D9488', roles: orden(this.roles.filter(r => !willGo(r.name) && ayo(r))) },
+      { id: 'wg', nombre: 'Will-Go', color: '#EA580C', roles: orden(this.roles.filter(r => willGo(r.name))) },
+    ];
+  }
+
+  /** Ícono, color y descripción de cada rol según su nombre. */
+  vistaRol(role: Role): { icono: string; color: string; descripcion: string } {
+    const n = (role.name || '').toLowerCase();
+    const I = {
+      escudo: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z',
+      llave: 'M15 7a3 3 0 11-3 3m3-3a3 3 0 00-3 3m3-3l5-5m-8 8l-7 7v3h3l7-7',
+      edificio: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M10 10h4',
+      gorro: 'M22 9L12 4 2 9l10 5 10-5zm-16 2.5V16c0 1.66 2.69 3 6 3s6-1.34 6-3v-4.5',
+      pizarra: 'M3 4h18v12H3zM8 20h8M12 16v4',
+      grafica: 'M4 20V10m6 10V4m6 16v-7m6 7H2',
+      dinero: 'M12 21a9 9 0 100-18 9 9 0 000 18zm3-12.5c-.5-1-1.6-1.5-3-1.5-1.9 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.4-1.2 2.2-3 2.2-1.5 0-2.6-.6-3.1-1.6',
+      venta: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
+      estrella: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3z',
+      banco: 'M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 21h18',
+      caja: 'M4 7h16v13H4zM4 7l2-4h12l2 4M9 12h6',
+      familia: 'M16 19v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M9 10a3.5 3.5 0 100-7 3.5 3.5 0 000 7zm13 9v-1a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75',
+      tv: 'M3 5h18v12H3zM8 21h8M12 17v4',
+      persona: 'M12 12a4 4 0 100-8 4 4 0 000 8zm-7 9a7 7 0 0114 0',
+    };
+    const r = (icono: string, color: string, descripcion: string) => ({ icono, color, descripcion });
+    if (role.id === Roles.ADMIN || n === 'administrador') return r(I.llave, '#0F172A', 'Acceso completo a la plataforma');
+    if (n.includes('banco')) return r(I.banco, '#0D9488', 'Maneja el banco de su país');
+    if (n.includes('cajero')) return r(I.caja, '#DB2777', 'Vende en la tienda GO•STORE');
+    if (n.includes('tv')) return r(I.tv, '#4F46E5', 'Proyecta la economía en pantalla');
+    if (n.includes('acudiente')) return r(I.familia, '#7C3AED', 'Sigue a sus hijos en Will-Go');
+    if (n.includes('administrativo')) return r(I.escudo, '#EA580C', 'Administra las ediciones Will-Go');
+    if (n.includes('docente') && n.includes('will')) return r(I.pizarra, '#2563EB', 'Califica y paga en Will-Go');
+    if (role.id === Roles.TEACHER || n === 'docente') return r(I.pizarra, '#0D9488', 'Dicta las clases de AYO');
+    if (role.id === Roles.STUDENT || n.includes('estudiante')) return r(I.gorro, '#2563EB', 'Toma clases en AYO');
+    if (n.includes('ejecutivo')) return r(I.grafica, '#0F172A', 'Dirección general y resultados');
+    if (n.includes('académico') || n.includes('academico')) return r(I.gorro, '#0891B2', 'Programas y calidad académica');
+    if (n.includes('aprendizaje')) return r(I.estrella, '#059669', 'Acompaña el aprendizaje');
+    if (role.id === Roles.RECTOR || n === 'rector') return r(I.edificio, '#7C3AED', 'Ve solo la información de su colegio');
+    if (n.includes('finanza')) return r(I.dinero, '#059669', 'Pagos, cartera y reportes');
+    if (n.includes('venta')) return r(I.venta, '#DC2626', 'Inscripciones y clientes');
+    if (n.includes('embajador')) return r(I.estrella, '#D97706', 'Promueve los programas');
+    return r(I.persona, '#64748B', 'Usuarios con este rol');
   }
 
   conteo(roleId: string): string {
@@ -101,6 +177,7 @@ export class Users implements OnInit {
   }
 
   selectRole(roleId: string): void {
+    setTimeout(() => document.getElementById('usuarios-del-rol')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     this.selectedRole = roleId;
     this.onRoleChange();
   }
@@ -270,6 +347,7 @@ export class Users implements OnInit {
       next: (response) => {
         this.roles = response.data;
         this.isLoadingRoles = false;
+        this.cargarConteos();
       },
       error: (error) => {
         console.error('Error loading roles data:', error);

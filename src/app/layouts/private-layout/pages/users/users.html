@@ -16,46 +16,59 @@
       }
     </div>
 
-    <!-- Cifras -->
-    <div class="tm-kpis">
-      <div class="tm-kpi tm-kpi-azul">
-        <div class="tm-kpi-eti">Roles del sistema
-          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg></span>
-        </div>
-        <div class="tm-kpi-val">{{ roles.length }}</div>
-        <div class="tm-kpi-sub">
-          @if (selectedRole) {
-            {{ filteredUsers.length }} con rol {{ getRoleName(selectedRole) }}
-          } @else {
-            Elige uno para ver sus usuarios
-          }
-        </div>
-      </div>
-      <div class="tm-kpi" style="--c:#0F172A;--cf:#F1F5F9;--ci:#0F172A">
-        <div class="tm-kpi-eti">Administradores
-          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></span>
-        </div>
-        <div class="tm-kpi-val">{{ conteo(rolesConst.ADMIN) }}</div>
-        <div class="tm-kpi-sub">Acceso completo</div>
-      </div>
-      <div class="tm-kpi tm-kpi-verde">
-        <div class="tm-kpi-eti">Docentes AYO
-          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg></span>
-        </div>
-        <div class="tm-kpi-val">{{ conteo(rolesConst.TEACHER) }}</div>
-        <div class="tm-kpi-sub">Dictan las clases AYO</div>
-      </div>
-      <div class="tm-kpi tm-kpi-morado">
-        <div class="tm-kpi-eti">Rectores
-          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M10 10h4"/></svg></span>
-        </div>
-        <div class="tm-kpi-val">{{ conteo(rolesConst.RECTOR) }}</div>
-        <div class="tm-kpi-sub">Ven solo su colegio</div>
-      </div>
+    <!-- Roles en tarjetas: se toca uno para ver, crear o editar sus usuarios -->
+    <div class="ur-barra">
+      <label class="tm-buscador ur-filtro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" [value]="roleSearchTerm" (input)="onRoleSearchInput($event)" placeholder="Buscar rol…" aria-label="Buscar rol por nombre">
+      </label>
+      <span class="ur-total">{{ roles.length }} roles · {{ totalUsuarios }} usuarios</span>
     </div>
 
-    <!-- Listado -->
-    <div class="tm-tarjeta">
+    @if (isLoadingRoles) {
+      <div class="ur-rejilla">
+        @for (item of [1,2,3,4,5,6,7,8]; track item) { <div class="ur-card ur-esq"></div> }
+      </div>
+    } @else if (!roles.length) {
+      <div class="tm-tarjeta tm-vacio">No se encontraron roles.</div>
+    } @else {
+      @for (g of gruposRoles; track g.id) {
+        @if (g.roles.length) {
+          <p class="ur-grupo"><span class="ur-grupo-punto" [style.background]="g.color"></span>{{ g.nombre }} <span>{{ g.roles.length }}</span></p>
+          <div class="ur-rejilla">
+            @for (role of g.roles; track role.id) {
+              @let v = vistaRol(role);
+              <button type="button" class="ur-card" [class.on]="selectedRole === role.id" (click)="selectRole(role.id)"
+                      [style.--rc]="v.color" [attr.aria-pressed]="selectedRole === role.id">
+                <span class="ur-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="v.icono"/></svg></span>
+                <span class="ur-cuerpo">
+                  <b>{{ role.name }}</b>
+                  <small>{{ v.descripcion }}</small>
+                </span>
+                <span class="ur-cifra">
+                  <b>{{ conteo(role.id) }}</b>
+                  <small>{{ conteoPorRol[role.id] === 1 ? 'usuario' : 'usuarios' }}</small>
+                </span>
+                @if (selectedRole === role.id) { <span class="ur-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span> }
+              </button>
+            }
+          </div>
+        }
+      }
+    }
+
+    <!-- Usuarios del rol elegido -->
+    <div class="tm-tarjeta ur-lista" id="usuarios-del-rol">
+      @if (selectedRole) {
+        <div class="tm-tarjeta-cab">
+          <h3>{{ getRoleName(selectedRole) }}</h3>
+          <span class="tm-sub">{{ filteredUsers.length }} {{ filteredUsers.length === 1 ? 'usuario' : 'usuarios' }}</span>
+          <button type="button" class="tm-btn tm-btn-prim tm-btn-sm" style="margin-left:auto" (click)="toggleForm()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo usuario
+          </button>
+        </div>
+      }
       <div class="tm-filtros">
         <label class="tm-buscador" [class.tm-apagado]="!selectedRole">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
@@ -66,28 +79,6 @@
             [disabled]="!selectedRole"
             [placeholder]="selectedRole ? 'Buscar usuario o correo…' : 'Elige un rol para buscar usuarios'" />
         </label>
-        <input
-          type="text"
-          class="tm-campo tm-filtro-rol"
-          [value]="roleSearchTerm"
-          (input)="onRoleSearchInput($event)"
-          placeholder="Filtrar roles por nombre…"
-          aria-label="Filtrar roles por nombre" />
-      </div>
-
-      <div class="tm-roles">
-        <span class="tm-eti-roles">Rol:</span>
-        @if (isLoadingRoles) {
-          @for (item of [1,2,3,4,5]; track item) {
-            <span class="tm-esqueleto"></span>
-          }
-        } @else {
-          @for (role of roles; track role.id) {
-            <button type="button" class="tm-chip" [class.on]="selectedRole === role.id" (click)="selectRole(role.id)">{{ role.name }}</button>
-          } @empty {
-            <span class="text-[12.5px] text-slate-500">No se encontraron roles.</span>
-          }
-        }
       </div>
 
       @if (selectedRole) {
