@@ -5,15 +5,24 @@ import {Client} from '../../../../../core/models/Clients';
 import {DOCUMENT_TYPE} from '../../../../../core/const/DocumentTypeConst';
 import {NotificationService} from '../../../../../core/services/notification.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-form-client',
   imports: [
-    ReactiveFormsModule,
-    AppButtonComponent
+    ReactiveFormsModule
   ],
   templateUrl: './form-client.html',
+  styles: [`
+    .tm-form .tm-campo { width: 100%; padding: 10px 12px; font-size: 13.5px; }
+    .tm-form .tm-campo.tm-campo-error { border-color: #FCA5A5; }
+    .tm-etq { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .tm-etq i { color: #DC2626; font-style: normal; }
+    .tm-err { font-size: 12px; color: #B91C1C; margin-top: 5px; }
+    .tm-pie { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding: 14px 18px; border-top: 1px solid #E2E8F0; background: #F8FAFC; }
+    .tm-giro { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: tm-giro .8s linear infinite; }
+    @keyframes tm-giro { to { transform: rotate(360deg); } }
+    @media (max-width: 640px) { .tm-pie .tm-btn { flex: 1; } }
+  `]
 })
 export class FormClient implements OnInit, OnChanges {
   @Input() editMode: boolean = false;

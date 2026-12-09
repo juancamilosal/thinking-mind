@@ -1,117 +1,125 @@
 @if (!showForm) {
-  <div class="p-6 bg-gray-50 min-h-full">
-    <!-- Header -->
-    <div class="mb-8">
-      <h1 class="text-xl font-bold text-gray-800 mb-2">Gestión de Clientes</h1>
-      <p class="text-gray-600">Administra la información de tus clientes y acudientes</p>
-    </div>
-
-    <!-- Botón Ingresar Cliente -->
-    <div class="flex justify-center mb-8">
-      <app-button variant="primary" (btnClick)="toggleForm()">
-        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-        </svg>
-        Ingresar Cliente
-      </app-button>
-    </div>
-
-
-
-    <!-- Barra de Búsqueda -->
-    <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
-      <div class="flex gap-4 flex-wrap sm:flex-nowrap">
-        <input
-          type="text"
-          placeholder="Buscar por nombre, apellido o documento..."
-          [value]="searchTerm"
-          (input)="onSearchInputChange($event)"
-          (keyup.enter)="onSearch()"
-          class="flex-1 min-w-0 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-        <app-button variant="primary" (btnClick)="onSearch()">
-          Buscar
-        </app-button>
+  <div class="tm-pagina">
+    <!-- Encabezado -->
+    <div class="tm-titulo">
+      <div>
+        <h1>Clientes</h1>
+        <p>Acudientes y responsables de pago.</p>
+      </div>
+      <div class="tm-acciones">
+        <button type="button" class="tm-btn tm-btn-prim" (click)="toggleForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          Nuevo cliente
+        </button>
       </div>
     </div>
 
-    <!-- Tabla de Clientes -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-base font-semibold text-gray-800">Lista de Clientes</h2>
+    <!-- Cifras -->
+    <div class="tm-kpis">
+      <div class="tm-kpi tm-kpi-azul">
+        <div class="tm-kpi-eti">Clientes registrados
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ totalRegistrados.toLocaleString('es-CO') }}</div>
+        <div class="tm-kpi-sub">
+          @if (searchTerm.trim()) {
+            {{ totalItems.toLocaleString('es-CO') }} coinciden con la búsqueda
+          } @else {
+            En la base de datos
+          }
+        </div>
       </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+      <div class="tm-kpi tm-kpi-verde">
+        <div class="tm-kpi-eti">Estudiantes vinculados
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-6-9v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ estudiantesEnPagina }}</div>
+        <div class="tm-kpi-sub">De los {{ clients.length }} clientes de esta página</div>
+      </div>
+      <div class="tm-kpi tm-kpi-morado">
+        <div class="tm-kpi-eti">Con estudiantes
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ clientesConEstudiantes }}</div>
+        <div class="tm-kpi-sub"><span class="tm-sube">{{ porcentajePagina(clientesConEstudiantes) }} %</span> de esta página</div>
+      </div>
+      <div class="tm-kpi tm-kpi-rojo">
+        <div class="tm-kpi-eti">Sin estudiantes
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM21 12h-6"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ clientesSinEstudiantes }}</div>
+        <div class="tm-kpi-sub"><span class="tm-baja">{{ porcentajePagina(clientesSinEstudiantes) }} %</span> de esta página</div>
+      </div>
+    </div>
+
+    <!-- Listado -->
+    <div class="tm-tarjeta">
+      <div class="tm-filtros">
+        <label class="tm-buscador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input
+            type="text"
+            placeholder="Buscar por nombre, apellido o documento…"
+            [value]="searchTerm"
+            (input)="onSearchInputChange($event)"
+            (keyup.enter)="onSearch()" />
+        </label>
+        <button type="button" class="tm-btn tm-btn-sm" (click)="onSearch()">Buscar</button>
+      </div>
+
+      <div class="tm-tabla-cont">
+        <table class="tm-tabla tm-tabla-cel">
+          <thead>
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contacto</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+              <th>Cliente</th>
+              <th>Correo</th>
+              <th>Celular</th>
+              <th>Estudiantes</th>
+              <th class="tm-num">Acciones</th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
+          <tbody>
             @if (isLoading) {
               @for (item of [1,2,3,4,5]; track $index) {
-                <tr class="animate-pulse">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-32 mb-2"></div>
-                    <div class="h-3 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-24"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="h-4 bg-gray-200 rounded w-40"></div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="flex space-x-2">
-                      <div class="h-8 bg-gray-200 rounded w-16"></div>
-                      <div class="h-8 bg-gray-200 rounded w-16"></div>
-                    </div>
-                  </td>
+                <tr>
+                  <td><div class="tm-per"><span class="tm-avatar" style="background:#EEF2F7"></span><div class="flex-1"><div class="tm-esqueleto" style="width:140px;margin-bottom:6px"></div><div class="tm-esqueleto" style="width:90px"></div></div></div></td>
+                  <td><div class="tm-esqueleto" style="width:160px"></div></td>
+                  <td><div class="tm-esqueleto" style="width:90px"></div></td>
+                  <td><div class="tm-esqueleto" style="width:80px"></div></td>
+                  <td><div class="tm-esqueleto" style="width:70px;margin-left:auto"></div></td>
                 </tr>
               }
             } @else if (clients.length === 0) {
               <tr>
-                <td colspan="4" class="px-6 py-12 text-center">
-                  <div class="flex flex-col items-center justify-center space-y-3">
-                    <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                    </svg>
-                    <p class="text-lg font-medium text-gray-500">No hay clientes registrados</p>
-                    <p class="text-sm text-gray-400">Crea tu primer registro de cliente</p>
+                <td colspan="5">
+                  <div class="tm-vacio">
+                    <b class="block text-[14px] text-slate-700 mb-1">No hay clientes registrados</b>
+                    @if (searchTerm.trim()) { Prueba con otro nombre o documento. } @else { Crea tu primer registro de cliente. }
                   </div>
                 </td>
               </tr>
             } @else {
-              @for(client of clients; track client.numero_documento) {
-                <tr class="hover:bg-gray-50">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs font-medium text-gray-900">{{ client.nombre }} {{ client.apellido }}</div>
-                    <div class="text-xs text-gray-500">{{ client.tipo_documento }}: {{ client.numero_documento }}</div>
+              @for (client of clients; track client.numero_documento; let i = $index) {
+                <tr>
+                  <td>
+                    <div class="tm-per">
+                      <span class="tm-avatar" [style.background]="coloresAvatar[i % coloresAvatar.length]">{{ iniciales(client) }}</span>
+                      <div><b>{{ client.nombre }} {{ client.apellido }}</b><span>{{ client.tipo_documento }} {{ client.numero_documento }}</span></div>
+                    </div>
                   </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ client.celular }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ client.email }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap text-xs font-medium">
-                    <div class="flex space-x-2">
-                      <app-button variant="primary" size="sm" (btnClick)="viewClient(client)">
-                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                        </svg>
+                  <td>{{ client.email || '—' }}</td>
+                  <td>{{ client.celular || '—' }}</td>
+                  <td>{{ client.estudiantes?.length || 0 }} estudiante(s)</td>
+                  <td>
+                    <div class="tm-acc">
+                      <button type="button" class="tm-btn tm-btn-sm" (click)="viewClient(client)" title="Ver cliente">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         Ver
-                      </app-button>
-                      <app-button variant="success" size="sm" (btnClick)="editClient(client)">
-                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
+                      </button>
+                      <button type="button" class="tm-btn tm-btn-sm" (click)="editClient(client)" title="Editar cliente">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                         Editar
-                      </app-button>
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -123,95 +131,32 @@
 
       <!-- Paginación -->
       @if (clients.length > 0) {
-        <div class="bg-gradient-to-r from-white to-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200 sm:px-8 shadow-inner">
+        <div class="tm-pag">
+          <div class="tm-pag-izq">
+            <span>Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalItems) }} de {{ totalItems.toLocaleString('es-CO') }}</span>
+            <label class="flex items-center gap-2">
+              Mostrar
+              <select class="tm-campo" style="padding: 5px 10px;" [value]="itemsPerPage" (change)="onItemsPerPageChange($event)">
+                @for (option of itemsPerPageOptions; track option) {
+                  <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
+                }
+              </select>
+            </label>
+          </div>
           @if (totalPages > 1) {
-            <div class="flex-1 flex justify-between sm:hidden">
-              <app-button
-                variant="primary"
-                size="sm"
-                (btnClick)="onPageChange(currentPage - 1)"
-                [disabled]="currentPage === 1">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-                Anterior
-              </app-button>
-              <app-button
-                variant="primary"
-                size="sm"
-                (btnClick)="onPageChange(currentPage + 1)"
-                [disabled]="currentPage === totalPages">
-                Siguiente
-                <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-              </app-button>
+            <div class="tm-pag-bot">
+              <button type="button" (click)="onPageChange(currentPage - 1)" [disabled]="currentPage === 1" aria-label="Anterior">‹</button>
+              @for (page of getPaginationArray(); track page) {
+                <button type="button" [class.on]="page === currentPage" (click)="onPageChange(page)">{{ page }}</button>
+              }
+              <button type="button" (click)="onPageChange(currentPage + 1)" [disabled]="currentPage === totalPages" aria-label="Siguiente">›</button>
             </div>
           }
-          <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-            <div class="flex items-center space-x-6">
-              <div class="bg-white rounded-lg px-4 py-2 shadow-md border border-gray-100">
-                <p class="text-sm text-gray-600">
-                  Mostrando
-                  <span class="font-bold text-indigo-600 mx-1">{{ (currentPage - 1) * itemsPerPage + 1 }}</span>
-                  a
-                  <span class="font-bold text-indigo-600 mx-1">{{ Math.min(currentPage * itemsPerPage, totalItems) }}</span>
-                  de
-                  <span class="font-bold text-purple-600 mx-1">{{ totalItems }}</span>
-                  resultados
-                </p>
-              </div>
-              <div class="flex items-center space-x-3">
-                <label for="itemsPerPage" class="text-sm font-medium text-gray-700">Mostrar:</label>
-                <select
-                  id="itemsPerPage"
-                  [value]="itemsPerPage"
-                  (change)="onItemsPerPageChange($event)"
-                  class="border-2 border-gray-200 rounded-lg px-4 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm hover:border-indigo-300 transition-all duration-200">
-                  @for (option of itemsPerPageOptions; track option) {
-                    <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-            @if (totalPages > 1) {
-               <div class="flex gap-1">
-                 <app-button
-                   variant="ghost"
-                   size="sm"
-                   (btnClick)="onPageChange(currentPage - 1)"
-                   [disabled]="currentPage === 1">
-                   <span class="sr-only">Anterior</span>
-                   <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                   </svg>
-                 </app-button>
-                 @for (page of getPaginationArray(); track page) {
-                   <app-button
-                     [variant]="page === currentPage ? 'primary' : 'ghost'"
-                     size="sm"
-                     (btnClick)="onPageChange(page)">
-                     {{ page }}
-                   </app-button>
-                 }
-                 <app-button
-                   variant="ghost"
-                   size="sm"
-                   (btnClick)="onPageChange(currentPage + 1)"
-                   [disabled]="currentPage === totalPages">
-                   <span class="sr-only">Siguiente</span>
-                   <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                   </svg>
-                 </app-button>
-               </div>
-             }
-          </div>
         </div>
       }
     </div>
   </div>
- }
+}
 
 @if (showDetail) {
   <app-client-detail
@@ -222,35 +167,28 @@
 }
 
 @if (showForm) {
-  <div class="p-6 bg-gray-50 min-h-full">
-    <div class="max-w-4xl mx-auto">
-      <div class="bg-white rounded-xl shadow-lg p-8">
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4 sm:gap-0">
-          <div>
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">
-              {{ editMode ? 'Editar Información Cliente' : 'Registro de Cliente' }}
-            </h1>
-            <p class="text-gray-600">
-              {{ editMode ? 'Actualiza la información del cliente' : 'Completa la información del cliente' }}
-            </p>
-          </div>
-          <app-button
-            variant="secondary"
-            (btnClick)="toggleForm()">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-            </svg>
-            Regresar
-          </app-button>
-        </div>
-        <app-form-client
-          [editMode]="editMode"
-          [clientData]="selectedClient"
-          (goBack)="toggleForm()"
-          (searchClient)="loadClientsPage()"
-          (clientUpdated)="onClientUpdated()">
-        </app-form-client>
+  <div class="tm-pagina">
+    <p class="tm-migas"><a role="button" tabindex="0" class="cursor-pointer" (click)="toggleForm()" (keyup.enter)="toggleForm()">Clientes</a> / <b>{{ editMode ? 'Editar cliente' : 'Nuevo cliente' }}</b></p>
+    <div class="tm-titulo">
+      <div>
+        <h1>{{ editMode ? 'Editar información del cliente' : 'Registro de cliente' }}</h1>
+        <p>{{ editMode ? 'Actualiza la información del cliente.' : 'Completa la información del cliente.' }}</p>
       </div>
+      <div class="tm-acciones">
+        <button type="button" class="tm-btn" (click)="toggleForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          Regresar
+        </button>
+      </div>
+    </div>
+    <div class="max-w-4xl">
+      <app-form-client
+        [editMode]="editMode"
+        [clientData]="selectedClient"
+        (goBack)="toggleForm()"
+        (searchClient)="loadClientsPage()"
+        (clientUpdated)="onClientUpdated()">
+      </app-form-client>
     </div>
   </div>
 }

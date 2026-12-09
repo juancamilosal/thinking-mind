@@ -7,13 +7,37 @@ import { User } from '../../../../../core/models/User';
 import { School } from '../../../../../core/models/School';
 import { Role } from '../../../../../core/services/role.service';
 import {Roles} from '../../../../../core/const/Roles';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-form-user',
   standalone: true,
-  imports: [ReactiveFormsModule, AppButtonComponent],
-  templateUrl: './form-user.html'
+  imports: [ReactiveFormsModule],
+  templateUrl: './form-user.html',
+  styles: [`
+    .tm-form { display: flex; flex-direction: column; gap: 16px; }
+    .tm-form .tm-campo { width: 100%; padding: 10px 12px; font-size: 13.5px; }
+    .tm-form .tm-campo.tm-campo-error { border-color: #FCA5A5; }
+    .tm-etq { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .tm-etq i { color: #DC2626; font-style: normal; }
+    .tm-err { font-size: 12px; color: #B91C1C; margin-top: 5px; }
+    .tm-ayuda { font-size: 12px; color: #64748B; margin-top: 5px; }
+    .tm-ojo { position: absolute; top: 0; bottom: 0; right: 0; padding: 0 12px; display: flex; align-items: center; color: #94A3B8; }
+    .tm-ojo svg { width: 18px; height: 18px; }
+    .tm-lista-col { position: absolute; z-index: 10; left: 0; right: 0; margin-top: 4px; background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 16px 32px -16px rgba(15,23,42,.25); max-height: 240px; overflow-y: auto; }
+    .tm-lista-col button { display: block; width: 100%; text-align: left; padding: 10px 14px; border-bottom: 1px solid #EEF2F7; }
+    .tm-lista-col button:last-child { border-bottom: 0; }
+    .tm-lista-col button:hover, .tm-lista-col button:focus { background: #EFF6FF; outline: none; }
+    .tm-lista-col .tm-aviso { padding: 12px 14px; font-size: 13px; color: #64748B; display: flex; align-items: center; gap: 8px; justify-content: center; }
+    .tm-elegido { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #A7F3D0; background: #ECFDF5; color: #047857; border-radius: 11px; padding: 10px 12px; font-size: 13.5px; font-weight: 600; }
+    .tm-alerta { border: 1px solid #FECACA; background: #FEF2F2; color: #B91C1C; border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+    .tm-pie { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+    .tm-giro { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: tm-giro .8s linear infinite; }
+    .tm-giro-azul { border-color: #DBEAFE; border-top-color: #2563EB; }
+    @keyframes tm-giro { to { transform: rotate(360deg); } }
+    .tm-fondo-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .45); backdrop-filter: blur(2px); }
+    .tm-modal { background: #fff; border-radius: 18px; width: 100%; max-width: 440px; padding: 22px; box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .35); }
+    @media (max-width: 640px) { .tm-pie .tm-btn { flex: 1; } }
+  `]
 })
 export class FormUser implements OnInit {
   @Input() editMode: boolean = false;

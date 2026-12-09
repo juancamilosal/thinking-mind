@@ -1,136 +1,140 @@
-<div class="p-6 bg-gray-50">
-  <div class="mb-8 flex flex-col items-center justify-center gap-6">
-    <div class="text-center">
-      <h1 class="text-3xl font-bold text-gray-800 mb-2">Usuarios</h1>
-      <p class="text-gray-600 text-lg">Administra los usuarios del sistema.</p>
-    </div>
-    <div class="relative w-full max-w-2xl">
-      <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-        <svg class="h-6 w-6 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
-        </svg>
+@if (!showForm) {
+  <div class="tm-pagina">
+    <!-- Encabezado -->
+    <div class="tm-titulo">
+      <div>
+        <h1>Usuarios</h1>
+        <p>Quién entra a la plataforma y con qué rol.</p>
       </div>
-      <input
-        type="text"
-        [value]="roleSearchTerm"
-        (input)="onRoleSearchInput($event)"
-        placeholder="Buscar rol por nombre..."
-        class="block w-full pl-12 pr-4 py-4 border border-gray-300 rounded-xl leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-lg transition duration-150 ease-in-out shadow-lg"
-      >
-    </div>
-  </div>
-  <div class="mb-8">
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-      @if (isLoadingRoles) {
-        @for (item of [1,2,3,4,5]; track item) {
-          <div class="relative bg-white rounded-2xl border shadow-md overflow-hidden animate-pulse">
-            <div class="h-28 bg-gray-200"></div>
-            <div class="relative px-4 pb-6 pt-0 flex flex-col items-center text-center">
-              <div class="-mt-12 mb-3 h-20 w-20 rounded-full border-4 border-white bg-gray-200"></div>
-              <div class="w-full space-y-2 flex flex-col items-center">
-                <div class="h-5 bg-gray-200 rounded w-3/4"></div>
-                <div class="h-4 bg-gray-200 rounded w-1/2"></div>
-              </div>
-            </div>
-          </div>
-        }
-      } @else {
-        @for (role of roles; track role.id) {
-          <div
-            class="group relative cursor-pointer"
-            (click)="selectRole(role.id)">
-            <div
-              class="relative bg-white rounded-2xl border transition-all shadow-md overflow-hidden"
-              [class.border-purple-500]="selectedRole === role.id"
-              [class.shadow-xl]="selectedRole === role.id"
-              [class.ring-2]="selectedRole === role.id"
-              [class.ring-purple-400]="selectedRole === role.id">
-              <div class="relative h-28 bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-500 overflow-hidden">
-                <div class="absolute inset-0 bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-500"
-                     style="clip-path: polygon(0 0, 100% 0, 100% 65%, 0 100%);"></div>
-              </div>
-              <div class="relative px-4 pb-6 pt-0 flex flex-col items-center text-center">
-                <div class="-mt-12 mb-3 h-20 w-20 rounded-full border-4 border-white bg-gray-50 flex items-center justify-center overflow-hidden shadow-lg">
-                  <img [src]="getRoleImage(role.id)" [alt]="role.name" class="h-full w-full object-cover" onerror="this.src='assets/icons/users.png'">
-                </div>
-                <div class="space-y-1 w-full">
-                  <div class="text-base font-bold text-gray-900 truncate">{{ role.name }}</div>
-                  <div class="text-sm font-semibold text-purple-600 uppercase tracking-wide">Rol del sistema</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        }
+      @if (selectedRole) {
+        <div class="tm-acciones">
+          <button type="button" class="tm-btn tm-btn-prim" (click)="toggleForm()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo {{ getRoleName(selectedRole).toLowerCase() }}
+          </button>
+        </div>
       }
     </div>
-    @if (selectedRole && !showForm) {
-      <div class="flex justify-center mt-12">
-        <app-button
-          (btnClick)="toggleForm()"
-          variant="primary"
-          size="lg"
-          class="transform hover:scale-105 transition-all">
-          <div class="flex items-center space-x-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-            </svg>
-            <span>Ingresar {{ getRoleName(selectedRole) }}</span>
-          </div>
-        </app-button>
-      </div>
-    }
-  </div>
 
-  <!-- Contenido basado en el rol seleccionado -->
-  @if (selectedRole && !showForm) {
-    <!-- Tabla de usuarios filtrados por rol -->
-    <app-user-list
-        [filteredUsers]="filteredUsers"
-        [isLoading]="isLoading"
-        [selectedRole]="selectedRole"
-        [rolesList]="roles"
-        [schools]="schools"
-        (editUser)="editUser($event)">
-    </app-user-list>
-  }
-
-@if (showForm) {
-  <div class="p-6 bg-gray-50">
-    <div class="max-w-4xl mx-auto">
-      <div class="bg-white rounded-xl shadow-lg p-8">
-        <div class="flex justify-between items-center mb-8">
-          <div>
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">
-                {{ editMode ? 'Editar Información ' + getRoleName(selectedRole) : 'Registro de ' + getRoleName(selectedRole) }}
-            </h1>
-            <p class="text-gray-600">
-                {{ editMode ? 'Actualiza la información del ' + getRoleName(selectedRole).toLowerCase() : 'Completa la información del ' + getRoleName(selectedRole).toLowerCase() }}
-            </p>
-          </div>
-          <app-button
-            (btnClick)="toggleForm()"
-            variant="secondary"
-            class="transform hover:scale-105 transition-all">
-            <div class="flex items-center space-x-2">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-              </svg>
-              <span>Regresar</span>
-            </div>
-          </app-button>
+    <!-- Cifras -->
+    <div class="tm-kpis">
+      <div class="tm-kpi tm-kpi-azul">
+        <div class="tm-kpi-eti">Roles del sistema
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg></span>
         </div>
-
-          <app-form-user
-            [editMode]="editMode"
-            [userData]="selectedUser"
-            [selectedRole]="getSelectedRole()"
-            (userCreated)="onUserCreated($event)"
-            (userUpdated)="onUserUpdated($event)"
-            (userDeleted)="onUserDeleted($event)"
-            (cancel)="closeForm()">
-          </app-form-user>
+        <div class="tm-kpi-val">{{ roles.length }}</div>
+        <div class="tm-kpi-sub">
+          @if (selectedRole) {
+            {{ filteredUsers.length }} con rol {{ getRoleName(selectedRole) }}
+          } @else {
+            Elige uno para ver sus usuarios
+          }
+        </div>
       </div>
+      <div class="tm-kpi" style="--c:#0F172A;--cf:#F1F5F9;--ci:#0F172A">
+        <div class="tm-kpi-eti">Administradores
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ conteo(rolesConst.ADMIN) }}</div>
+        <div class="tm-kpi-sub">Acceso completo</div>
+      </div>
+      <div class="tm-kpi tm-kpi-verde">
+        <div class="tm-kpi-eti">Docentes AYO
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ conteo(rolesConst.TEACHER) }}</div>
+        <div class="tm-kpi-sub">Dictan las clases AYO</div>
+      </div>
+      <div class="tm-kpi tm-kpi-morado">
+        <div class="tm-kpi-eti">Rectores
+          <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M10 10h4"/></svg></span>
+        </div>
+        <div class="tm-kpi-val">{{ conteo(rolesConst.RECTOR) }}</div>
+        <div class="tm-kpi-sub">Ven solo su colegio</div>
+      </div>
+    </div>
+
+    <!-- Listado -->
+    <div class="tm-tarjeta">
+      <div class="tm-filtros">
+        <label class="tm-buscador" [class.tm-apagado]="!selectedRole">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input
+            type="text"
+            [value]="busquedaUsuario"
+            (input)="onBusquedaUsuario($event)"
+            [disabled]="!selectedRole"
+            [placeholder]="selectedRole ? 'Buscar usuario o correo…' : 'Elige un rol para buscar usuarios'" />
+        </label>
+        <input
+          type="text"
+          class="tm-campo tm-filtro-rol"
+          [value]="roleSearchTerm"
+          (input)="onRoleSearchInput($event)"
+          placeholder="Filtrar roles por nombre…"
+          aria-label="Filtrar roles por nombre" />
+      </div>
+
+      <div class="tm-roles">
+        <span class="tm-eti-roles">Rol:</span>
+        @if (isLoadingRoles) {
+          @for (item of [1,2,3,4,5]; track item) {
+            <span class="tm-esqueleto"></span>
+          }
+        } @else {
+          @for (role of roles; track role.id) {
+            <button type="button" class="tm-chip" [class.on]="selectedRole === role.id" (click)="selectRole(role.id)">{{ role.name }}</button>
+          } @empty {
+            <span class="text-[12.5px] text-slate-500">No se encontraron roles.</span>
+          }
+        }
+      </div>
+
+      @if (selectedRole) {
+        <app-user-list
+          [filteredUsers]="usuariosVisibles"
+          [totalUsers]="filteredUsers.length"
+          [isLoading]="isLoading"
+          [selectedRole]="selectedRole"
+          [rolesList]="roles"
+          [schools]="schools"
+          (editUser)="editUser($event)">
+        </app-user-list>
+      } @else {
+        <div class="tm-vacio">
+          <b class="block text-[14px] text-slate-700 mb-1">Elige un rol</b>
+          Selecciona un rol arriba para ver, crear o editar sus usuarios.
+        </div>
+      }
     </div>
   </div>
 }
-</div>
+
+@if (showForm) {
+  <div class="tm-pagina">
+    <p class="tm-migas"><a role="button" tabindex="0" class="cursor-pointer" (click)="toggleForm()" (keyup.enter)="toggleForm()">Usuarios</a> / <b>{{ editMode ? 'Editar ' + getRoleName(selectedRole).toLowerCase() : 'Nuevo ' + getRoleName(selectedRole).toLowerCase() }}</b></p>
+    <div class="tm-titulo">
+      <div>
+        <h1>{{ editMode ? 'Editar información ' + getRoleName(selectedRole) : 'Registro de ' + getRoleName(selectedRole) }}</h1>
+        <p>{{ editMode ? 'Actualiza la información del ' + getRoleName(selectedRole).toLowerCase() + '.' : 'Completa la información del ' + getRoleName(selectedRole).toLowerCase() + '.' }}</p>
+      </div>
+      <div class="tm-acciones">
+        <button type="button" class="tm-btn" (click)="toggleForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          Regresar
+        </button>
+      </div>
+    </div>
+    <div class="max-w-4xl">
+      <app-form-user
+        [editMode]="editMode"
+        [userData]="selectedUser"
+        [selectedRole]="getSelectedRole()"
+        (userCreated)="onUserCreated($event)"
+        (userUpdated)="onUserUpdated($event)"
+        (userDeleted)="onUserDeleted($event)"
+        (cancel)="closeForm()">
+      </app-form-user>
+    </div>
+  </div>
+}
