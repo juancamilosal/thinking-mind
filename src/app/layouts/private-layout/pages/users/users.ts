@@ -11,14 +11,23 @@ import { SchoolService } from '../../../../core/services/school.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { RoleService, Role } from '../../../../core/services/role.service';
 import { User } from '../../../../core/models/User';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
+import { Roles } from '../../../../core/const/Roles';
 
 
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [CommonModule, FormsModule, FormUser, UserList, AppButtonComponent],
-  templateUrl: './users.html'
+  imports: [CommonModule, FormsModule, FormUser, UserList],
+  templateUrl: './users.html',
+  styles: [`
+    .tm-roles { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 18px; border-bottom: 1px solid #E2E8F0; }
+    .tm-roles .tm-eti-roles { font-size: 12px; color: #64748B; font-weight: 600; margin-right: 2px; }
+    .tm-filtro-rol { width: 190px; }
+    .tm-buscador.tm-apagado { opacity: .55; }
+    .tm-esqueleto { display: inline-block; height: 30px; width: 96px; border-radius: 999px; background: #EEF2F7; animation: tm-pulso 1.2s ease-in-out infinite; }
+    @keyframes tm-pulso { 50% { opacity: .5; } }
+    @media (max-width: 760px) { .tm-filtro-rol { width: 100%; } }
+  `]
 })
 export class Users implements OnInit {
   selectedRole = '';
@@ -37,6 +46,12 @@ export class Users implements OnInit {
   private searchTimeout: any;
   private roleSearchTimeout: any;
 
+  readonly rolesConst = Roles;
+  /** Cantidad de usuarios por rol (getUsersCountByRole: limit 1, solo meta.filter_count). */
+  conteoPorRol: { [roleId: string]: number | null } = {};
+  /** Texto para filtrar en pantalla los usuarios del rol elegido (nombre, apellido o correo). */
+  busquedaUsuario = '';
+
   constructor(
     private userService: UserService,
     private schoolService: SchoolService,
@@ -50,6 +65,39 @@ export class Users implements OnInit {
     // Solo cargar roles al inicio
     this.loadRoles();
     this.loadSchools(); // Cargar escuelas para mostrar nombres en la tabla
+    this.cargarConteos();
+  }
+
+  /** Cifras de la parte superior: cuántos usuarios tiene cada uno de estos roles. */
+  private cargarConteos(): void {
+    const roles = [Roles.ADMIN, Roles.TEACHER, Roles.RECTOR];
+    forkJoin(roles.map(id => this.userService.getUsersCountByRole(id).pipe(
+      map(r => r?.meta?.filter_count ?? r?.meta?.total_count ?? null),
+      catchError(() => of(null))
+    ))).subscribe(valores => {
+      roles.forEach((id, i) => this.conteoPorRol[id] = valores[i]);
+    });
+  }
+
+  conteo(roleId: string): string {
+    const v = this.conteoPorRol[roleId];
+    return v === undefined || v === null ? '—' : v.toLocaleString('es-CO');
+  }
+
+  /** Usuarios del rol elegido que coinciden con la búsqueda (sin volver a pedirlos al servidor). */
+  get usuariosVisibles(): User[] {
+    const term = this.busquedaUsuario.trim().toLowerCase();
+    if (!term) return this.filteredUsers;
+    return this.filteredUsers.filter(user =>
+      (user.first_name || '').toLowerCase().includes(term) ||
+      (user.last_name || '').toLowerCase().includes(term) ||
+      `${user.first_name || ''} ${user.last_name || ''}`.toLowerCase().includes(term) ||
+      (user.email || '').toLowerCase().includes(term)
+    );
+  }
+
+  onBusquedaUsuario(event: Event): void {
+    this.busquedaUsuario = (event.target as HTMLInputElement).value;
   }
 
   selectRole(roleId: string): void {
@@ -124,6 +172,7 @@ export class Users implements OnInit {
 
     // Limpiar datos anteriores
     this.filteredUsers = [];
+    this.busquedaUsuario = '';
 
     // Solo cargar usuarios cuando se selecciona un rol
     if (this.selectedRole) {
@@ -254,6 +303,7 @@ export class Users implements OnInit {
     this.notificationService.showSuccess('Usuario creado', 'El usuario ha sido creado exitosamente');
     // Recargar usuarios del rol actual
     this.loadUsersByRole();
+    this.cargarConteos();
   }
 
   onUserUpdated(user: User): void {
@@ -273,6 +323,7 @@ export class Users implements OnInit {
     this.notificationService.showSuccess('Usuario eliminado', 'El usuario ha sido eliminado exitosamente');
     // Recargar usuarios del rol actual
     this.loadUsersByRole();
+    this.cargarConteos();
   }
 
   // Métodos para editar usuarios de la tabla filtrada
