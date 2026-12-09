@@ -1,133 +1,65 @@
-<div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8 px-4">
-  <div class="max-w-4xl mx-auto">
+<div class="ps-pub">
+  <!-- Barra superior -->
+  <header class="ps-top">
+    <img src="assets/images/tm-logo.png" alt="Thinking Mind">
+  </header>
 
-    <!-- Loading State -->
+  <main class="ps-cuerpo">
     @if (loading) {
-      <div class="bg-white rounded-2xl shadow-xl p-8 text-center">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p class="text-gray-600">Cargando información del pago...</p>
+      <div class="tm-tarjeta ps-tarjeta">
+        <div class="ps-cargando"></div>
+        <p class="ps-mini" style="font-size:14px">Cargando información del pago...</p>
       </div>
     } @else if (error) {
-      <div class="bg-white rounded-2xl shadow-xl p-8 text-center">
-        <div class="text-red-500 mb-4">
-          <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-          </svg>
+      <div class="tm-tarjeta ps-tarjeta">
+        <div class="ps-circulo ps-mal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path></svg>
         </div>
-        <h2 class="text-2xl font-bold text-gray-800 mb-2">Error</h2>
-        <p class="text-gray-600 mb-6">{{ error }}</p>
-        <app-button 
-          variant="primary" 
-          (btnClick)="goBackToPayments()">
-          Volver a Pagos
-        </app-button>
+        <h1 class="ps-titulo">Error</h1>
+        <p class="ps-mini" style="font-size:14px;margin-top:6px">{{ error }}</p>
+        <div class="ps-acciones">
+          <button type="button" class="tm-btn tm-btn-prim" (click)="goBackToPayments()">Volver a pagos</button>
+        </div>
       </div>
     } @else {
-      <!-- Header dinámico según estado -->
-      <div [class]="getHeaderClass() + ' rounded-t-2xl p-6 shadow-lg'">
-        <div class="flex items-center justify-center space-x-3">
-          <svg class="w-12 h-12 stroke-white" fill="none" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="getHeaderIcon()"></path>
+      <div class="tm-tarjeta ps-tarjeta">
+        <div class="ps-circulo" [class.ps-ok]="isPaymentSuccessful()" [class.ps-mal]="!isPaymentSuccessful()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            @if (isPaymentSuccessful()) {
+              <path d="M5 13l4 4L19 7"></path>
+            } @else {
+              <path d="M6 18L18 6M6 6l12 12"></path>
+            }
           </svg>
-          <div class="text-white">
-            <h1 class="text-3xl font-bold">{{ getHeaderTitle() }}</h1>
-            <p class="text-base">{{ getHeaderSubtitle() }}</p>
-          </div>
         </div>
-      </div>
+        <h1 class="ps-titulo">{{ isPaymentSuccessful() ? '¡Pago aprobado!' : getHeaderTitle() }}</h1>
+        <p class="ps-mini" style="font-size:14px;margin-top:6px">{{ getHeaderSubtitle() }}</p>
 
-      <!-- Información de la transacción -->
-      <div class="bg-white rounded-b-2xl shadow-xl p-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <!-- Columna izquierda -->
-          <div class="space-y-6">
-            <div class="pb-4">
-              <h3 class="text-lg font-semibold text-gray-800 mb-4">Detalles de la Transacción</h3>
+        <div class="ps-mini" style="margin-top:18px">{{ getAmountLabel() }}</div>
+        <div class="ps-valor" [class.ps-valor-mal]="!isPaymentSuccessful()">{{ formatCurrency(transactionData.amount) }}</div>
+        <span class="tm-estado" [class.tm-ok]="isPaymentSuccessful()" [class.tm-mal]="!isPaymentSuccessful()">{{ transactionData.status }}</span>
 
-              <div class="space-y-4">
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">Número de Transacción</label>
-                  <p class="text-lg font-mono bg-gray-50 p-3 rounded-lg border">{{ transactionData.transactionNumber }}</p>
-                </div>
-
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">Referencia</label>
-                  <p class="text-lg font-mono bg-gray-50 p-3 rounded-lg border">{{ transactionData.reference }}</p>
-                </div>
-
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">Método de Pago</label>
-                  <p class="text-lg bg-gray-50 p-3 rounded-lg border">{{ formatPaymentMethod(transactionData.paymentMethod) }}</p>
-                </div>
-
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">Pagador</label>
-                  <p class="text-lg bg-gray-50 p-3 rounded-lg border">{{ transactionData.payerName || 'N/A' }}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Columna derecha -->
-          <div class="space-y-6">
-            <div class="pb-4">
-              <h3 class="text-lg font-semibold text-gray-800 mb-4">Información del Pago</h3>
-
-              <div class="space-y-4">
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">Estado</label>
-                  <div class="text-lg p-3 flex items-center">
-                    <span class="inline-flex px-3 py-1 rounded-full text-sm font-semibold"
-                          [class]="getStatusClass()">
-                      {{ transactionData.status }}
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">Programa</label>
-                  <p class="text-lg bg-gray-50 p-3 rounded-lg border">{{ transactionData.course }}</p>
-                </div>
-
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">Fecha y Hora</label>
-                  <p class="text-lg bg-gray-50 p-3 rounded-lg border">{{ transactionData.transactionDate }}</p>
-                </div>
-
-                <div>
-                  <label class="block text-sm font-medium text-gray-600 mb-1">{{ getAmountLabel() }}</label>
-                  <p [class]="getAmountClass()">
-                    {{ formatCurrency(transactionData.amount) }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="ps-datos">
+          <div class="tm-dato"><span>Número de transacción</span><b class="ps-romper">{{ transactionData.transactionNumber }}</b></div>
+          <div class="tm-dato"><span>Referencia</span><b class="ps-romper">{{ transactionData.reference }}</b></div>
+          <div class="tm-dato"><span>Método de pago</span><b>{{ formatPaymentMethod(transactionData.paymentMethod) }}</b></div>
+          <div class="tm-dato"><span>Pagador</span><b>{{ transactionData.payerName || 'N/A' }}</b></div>
+          <div class="tm-dato"><span>Programa</span><b>{{ transactionData.course }}</b></div>
+          <div class="tm-dato"><span>Fecha y hora</span><b>{{ transactionData.transactionDate }}</b></div>
         </div>
 
-        <!-- Botones de acción -->
-        <div class="flex flex-col sm:flex-row gap-4 pt-6 border-gray-200">
-          <app-button
-            variant="primary"
-            (btnClick)="printReceipt()"
-            customClass="flex-1 flex items-center justify-center space-x-2">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
-            </svg>
-            Imprimir Comprobante
-          </app-button>
-
-          <app-button
-            variant="secondary"
-            (btnClick)="goBackToPayments()"
-            customClass="flex-1 flex items-center justify-center space-x-2">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-            </svg>
-            Volver a Pagos
-          </app-button>
+        <div class="ps-acciones">
+          <button type="button" class="tm-btn" (click)="printReceipt()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            Imprimir comprobante
+          </button>
+          <button type="button" class="tm-btn tm-btn-prim" (click)="goBackToPayments()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Volver a pagos
+          </button>
         </div>
+        <p class="ps-mini" style="margin-top:16px">Este documento fue generado automáticamente por Thinking Mind.</p>
       </div>
     }
-  </div>
+  </main>
 </div>

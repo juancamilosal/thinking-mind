@@ -1,108 +1,42 @@
-/* Estilos específicos para el componente de estado de pago */
+/* Estado del pago (rediseño): confirmación con el valor y los datos del pago */
+:host { display: block; }
+.ps-pub { min-height: 100vh; background: var(--tm-fondo, #F4F6FB); color: var(--tm-noche, #0F172A); }
+.ps-top { background: #fff; border-bottom: 1px solid var(--tm-borde); height: 72px; display: flex; align-items: center; padding: 0 48px; }
+.ps-top img { height: 34px; width: auto; }
+.ps-cuerpo { padding: 28px 48px 48px; display: flex; justify-content: center; }
+.ps-tarjeta { width: 560px; max-width: 100%; padding: 32px 34px; text-align: center; }
+.ps-circulo { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; animation: ps-aparece .5s ease-in-out .2s both; }
+.ps-circulo svg { width: 38px; height: 38px; }
+.ps-ok { background: #ECFDF5; color: #059669; box-shadow: 0 0 0 10px #F0FDF4; }
+.ps-mal { background: #FEF2F2; color: #DC2626; box-shadow: 0 0 0 10px #FFF5F5; }
+.ps-titulo { font-size: 26px; font-weight: 700; margin-top: 18px; letter-spacing: -.01em; }
+.ps-mini { font-size: 12px; color: var(--tm-gris); }
+.ps-valor { font-size: 34px; font-weight: 700; margin: 2px 0 6px; letter-spacing: -.01em; }
+.ps-valor-mal { color: #B91C1C; }
+.ps-datos { text-align: left; margin-top: 22px; }
+.ps-romper { overflow-wrap: anywhere; }
+.ps-acciones { display: flex; gap: 10px; margin-top: 22px; }
+.ps-acciones .tm-btn { flex: 1; }
+.ps-cargando { width: 48px; height: 48px; border-radius: 50%; border: 3px solid #DBEAFE; border-top-color: var(--tm-azul); margin: 0 auto 16px; animation: ps-giro 1s linear infinite; }
+@keyframes ps-giro { to { transform: rotate(360deg); } }
+@keyframes ps-aparece { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
 
-.payment-status-container {
-  animation: fadeIn 0.5s ease-in-out;
+@media (max-width: 760px) {
+  .ps-top { padding: 0 16px; height: 60px; }
+  .ps-top img { height: 26px; }
+  .ps-cuerpo { padding: 16px 14px 30px; }
+  .ps-tarjeta { padding: 24px 18px; }
+  .ps-acciones { flex-direction: column; }
+  .ps-titulo { font-size: 23px; }
+  .ps-valor { font-size: 30px; }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Estilos para impresión */
+/* Impresión del comprobante */
 @media print {
-  .no-print {
-    display: none !important;
-  }
-  
-  .print-only {
-    display: block !important;
-  }
-  
-  body {
-    background: white !important;
-  }
-  
-  .bg-gray-50 {
-    background: white !important;
-  }
-  
-  .shadow-lg {
-    box-shadow: none !important;
-    border: 1px solid #e5e7eb !important;
-  }
-  
-  .bg-green-500 {
-    background: #10b981 !important;
-    -webkit-print-color-adjust: exact;
-    color-adjust: exact;
-  }
-  
-  .bg-red-500 {
-    background: #ef4444 !important;
-    -webkit-print-color-adjust: exact;
-    color-adjust: exact;
-  }
-}
-
-/* Forzar estilos para pagos rechazados */
-.payment-rejected-header {
-  background: linear-gradient(to right, #ef4444, #dc2626) !important;
-  color: white !important;
-}
-
-/* Animación para el ícono de éxito */
-.success-icon {
-  animation: checkmark 0.6s ease-in-out 0.3s both;
-}
-
-@keyframes checkmark {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.2);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-/* Hover effects para botones */
-.btn-hover {
-  transition: all 0.3s ease;
-}
-
-.btn-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-/* Estilos para campos de información */
-.info-field {
-  transition: background-color 0.2s ease;
-}
-
-.info-field:hover {
-  background-color: #f9fafb;
-}
-
-/* Responsive adjustments */
-@media (max-width: 640px) {
-  .payment-status-container {
-    padding: 1rem;
-  }
-  
-  .grid-cols-1 {
-    grid-template-columns: 1fr;
-  }
+  .ps-pub { background: #fff !important; min-height: 0; }
+  .ps-top { border-bottom: 0; }
+  .ps-acciones { display: none !important; }
+  .ps-cuerpo { padding: 0; }
+  .ps-tarjeta { border: 0; box-shadow: none; }
+  .ps-circulo, .tm-estado { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

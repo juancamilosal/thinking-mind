@@ -1,2 +1,30 @@
-/* Estilos específicos para el componente de confirmación */
-/* Los estilos principales están definidos en Tailwind CSS */
+/* Confirmación de la inscripción (rediseño) */
+:host { display: block; color: var(--tm-noche, #0F172A); }
+.pc-cab { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.pc-ico { width: 52px; height: 52px; border-radius: 50%; background: #ECFDF5; color: #059669; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 0 0 8px #F0FDF4; }
+.pc-ico svg { width: 26px; height: 26px; }
+.pc-cab h1 { font-size: 25px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.pc-cab p { color: var(--tm-gris); font-size: 14px; margin-top: 3px; }
+.pc-rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pc-n { width: 30px; height: 30px; border-radius: 9px; background: #EFF6FF; color: var(--tm-azul); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+.pc-romper { overflow-wrap: anywhere; }
+.pc-edicion { display: block; font-size: 12px; font-weight: 600; color: var(--tm-azul); margin-top: 2px; }
+.pc-programa { display: flex; gap: 20px; align-items: flex-start; }
+.pc-programa-datos { flex: 1; min-width: 0; }
+.pc-total { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 14px; }
+.pc-total span { font-weight: 600; }
+.pc-total b { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.pc-imagen { width: 260px; max-width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid var(--tm-borde); flex-shrink: 0; }
+.pc-imagen img { display: block; width: 100%; height: auto; }
+.pc-acciones { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 18px; border-top: 1px solid var(--tm-borde); flex-wrap: wrap; }
+.pc-giro { animation: pc-giro 1s linear infinite; }
+@keyframes pc-giro { to { transform: rotate(360deg); } }
+@media (max-width: 900px) {
+  .pc-rejilla { grid-template-columns: minmax(0, 1fr); }
+  .pc-programa { flex-direction: column; }
+  .pc-imagen { width: 100%; }
+}
+@media (max-width: 760px) {
+  .pc-cab h1 { font-size: 22px; }
+  .pc-acciones .tm-btn { flex: 1; }
+}

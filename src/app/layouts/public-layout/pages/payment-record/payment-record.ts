@@ -23,7 +23,6 @@ import { ExchangeRateService } from '../../../../core/services/exchange-rate.ser
 import { AccountReceivable, PaymentModel } from '../../../../core/models/AccountReceivable';
 import { Grupo } from '../../../../core/models/School';
 import { environment } from '../../../../../environments/environment';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 import * as CryptoJS from 'crypto-js';
 
 declare var WidgetCheckout: any;
@@ -31,7 +30,7 @@ declare var WidgetCheckout: any;
 @Component({
   selector: 'app-payment-record',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, PaymentConfirmationComponent, NotificationModalComponent, AppButtonComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, PaymentConfirmationComponent, NotificationModalComponent],
   templateUrl: './payment-record.html',
   styleUrl: './payment-record.css'
 })
@@ -708,6 +707,47 @@ export class PaymentRecord implements OnInit {
 
   backToTableView(): void {
     this.showAddCourseForm = false;
+  }
+
+  // ---- Ayudas solo de presentación (rediseño); no cambian datos ni cálculos de pago ----
+  private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
+  }
+
+  iniciales(nombre: string | null | undefined): string {
+    const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
+    return ((partes[0]?.charAt(0) || '') + (partes[1]?.charAt(0) || '')).toUpperCase();
+  }
+
+  /** Porcentaje pagado de un programa, para la barra de avance. */
+  porcentajePagado(curso: any): number {
+    const valor = Number(curso?.coursePriceNumber) || 0;
+    const pagado = Number(curso?.balanceNumber) || 0;
+    if (valor <= 0) return pagado > 0 ? 100 : 0;
+    return Math.max(0, Math.min(100, Math.round((pagado / valor) * 100)));
+  }
+
+  get nombreProgramaSeleccionado(): string {
+    const id = this.paymentForm?.get('selectedCourse')?.value;
+    if (!id) return '';
+    return this.availableCourses.find(c => c.id === id)?.nombre || '';
+  }
+
+  /** «Consultar mis pagos»: lleva al campo del documento del acudiente. */
+  irADocumento(): void {
+    if (typeof document === 'undefined') return;
+    const campo = document.getElementById('guardianDocumentNumber') as HTMLInputElement | null;
+    document.getElementById('pr-documento')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    campo?.focus({ preventScroll: true });
+  }
+
+  /** «Continuar»: al salir del campo se hace la búsqueda de siempre; aquí solo se desplaza al siguiente bloque. */
+  irASiguientePaso(): void {
+    if (typeof document === 'undefined') return;
+    const destino = document.getElementById(this.showRegisteredCourses ? 'pr-estado' : 'pr-datos');
+    destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   private capitalizeText(text: string): string {
