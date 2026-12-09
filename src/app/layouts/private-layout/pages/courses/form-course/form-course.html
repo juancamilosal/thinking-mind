@@ -1,288 +1,137 @@
-<div class="p-8 max-w-4xl mt-10 mx-auto bg-white rounded-xl shadow-md">
- <form [formGroup]="courseForm" (ngSubmit)="onSubmit()" class="space-y-8">
-    <!-- Información del Curso -->
-    <div class="bg-gradient-to-r from-orange-50 to-red-50 p-6 rounded-xl border-l-4 border-orange-500 space-y-6">
-      <div class="flex items-center mb-6">
-        <div class="bg-gradient-to-r from-orange-600 to-red-600 rounded-full p-2 mr-3">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-          </svg>
-        </div>
-        <h3 class="text-2xl font-bold text-orange-800">Información del Programa</h3>
+<form [formGroup]="courseForm" (ngSubmit)="onSubmit()" class="tm-tarjeta">
+  <div class="tm-tarjeta-cab">
+    <span class="pg-seccion-tit" style="margin:0">
+      <span class="pg-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.3C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6.3v13C4.2 18.5 5.8 18 7.5 18s3.3.5 4.5 1.3m0-13C13.2 5.5 14.8 5 16.5 5s3.3.5 4.5 1.3v13c-1.2-.8-2.8-1.3-4.5-1.3s-3.3.5-4.5 1.3"/></svg></span>
+      <span><h3>Información del programa</h3><span class="tm-sub">Los campos con * son obligatorios.</span></span>
+    </span>
+  </div>
+
+  <div class="tm-tarjeta-cuerpo">
+    <div class="pg-campos">
+      <!-- Nombre -->
+      <div>
+        <label for="nombre" class="pg-eti">Nombre del programa <span class="pg-req">*</span></label>
+        <input
+          type="text"
+          id="nombre"
+          formControlName="nombre"
+          (input)="onNombreInput($event)"
+          placeholder="Ingrese el nombre del programa"
+          class="tm-campo pg-ctrl"
+          [class.pg-mal]="courseForm.get('nombre')?.invalid && courseForm.get('nombre')?.touched"
+          [class.pg-bien]="courseForm.get('nombre')?.valid && courseForm.get('nombre')?.touched">
+        @if(courseForm.get('nombre')?.touched && courseForm.get('nombre')?.errors?.['required']) {
+          <p class="pg-error">El nombre del programa es requerido</p>
+        }
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <!-- Nombre del Curso -->
-        <div class="space-y-3">
-          <label class="block text-sm font-semibold text-orange-700">
-            Nombre del Programa *
-          </label>
-          <div class="relative">
-            <input
-              type="text"
-              id="nombre"
-              formControlName="nombre"
-              (input)="onNombreInput($event)"
-              placeholder="Ingrese el nombre del curso"
-              class="w-full px-6 py-4 rounded-lg border border-orange-300 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all duration-200 bg-white"
-              [class.border-red-500]="courseForm.get('nombre')?.invalid && courseForm.get('nombre')?.touched"
-              [class.border-orange-500]="courseForm.get('nombre')?.valid && courseForm.get('nombre')?.touched">
-
-            <!-- Icono de éxito -->
-            @if (courseForm.get('nombre')?.valid && courseForm.get('nombre')?.touched) {
-              <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                </svg>
-              </div>
-            }
-          </div>
-
-          @if(courseForm.get('nombre')?.touched && courseForm.get('nombre')?.errors?.['required']) {
-            <p class="text-red-500 text-sm mt-2 flex items-center">
-              <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-              </svg>
-              El nombre del programa es requerido
-            </p>
-          }
-        </div>
-
-        <!-- Código del Curso -->
-        <div class="space-y-3">
-          <label class="block text-sm font-semibold text-orange-700">
-            Código del Programa *
-          </label>
-          <div class="relative">
-            <input
-              type="text"
-              id="codigo"
-              formControlName="codigo"
-              (input)="onCodigoInput($event)"
-              placeholder="Ingrese el código del programa"
-              class="w-full px-6 py-4 rounded-lg border border-orange-300 shadow-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all duration-200 bg-white"
-              [class.border-red-500]="courseForm.get('codigo')?.invalid && courseForm.get('codigo')?.touched"
-              [class.border-orange-500]="courseForm.get('codigo')?.valid && courseForm.get('codigo')?.touched">
-
-            <!-- Icono de éxito -->
-            @if (courseForm.get('codigo')?.valid && courseForm.get('codigo')?.touched) {
-              <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                </svg>
-              </div>
-            }
-          </div>
-
-          @if(courseForm.get('codigo')?.touched && courseForm.get('codigo')?.errors?.['required']) {
-            <p class="text-red-500 text-sm mt-2 flex items-center">
-              <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-              </svg>
-              El código del programa es requerido
-            </p>
-          }
-        </div>
-
-
+      <!-- Código -->
+      <div>
+        <label for="codigo" class="pg-eti">Código del programa <span class="pg-req">*</span></label>
+        <input
+          type="text"
+          id="codigo"
+          formControlName="codigo"
+          (input)="onCodigoInput($event)"
+          placeholder="Ingrese el código del programa"
+          class="tm-campo pg-ctrl"
+          [class.pg-mal]="courseForm.get('codigo')?.invalid && courseForm.get('codigo')?.touched"
+          [class.pg-bien]="courseForm.get('codigo')?.valid && courseForm.get('codigo')?.touched">
+        @if(courseForm.get('codigo')?.touched && courseForm.get('codigo')?.errors?.['required']) {
+          <p class="pg-error">El código del programa es requerido</p>
+        }
       </div>
 
-      <!-- Sección de carga de imagen -->
+      <!-- Imagen -->
       @if (showImageSection) {
-      <div class="col-12">
-        <!-- Imagen del Curso -->
-        <div class="space-y-3">
-          <label class="block text-sm font-semibold text-orange-700">
-            Imagen del Programa
-          </label>
+        <div class="pg-campo-todo">
+          <span class="pg-eti">Imagen del programa</span>
+          <div
+            class="pg-subir"
+            [class.pg-encima]="isDragOver"
+            (click)="triggerFileInput()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)">
 
-          <div class="relative">
-            <!-- Área de carga de imagen -->
-            <div
-              class="w-full min-h-[200px] border-2 border-dashed border-orange-300 rounded-xl bg-orange-50 hover:bg-orange-100 hover:border-orange-400 hover:shadow-lg transition-all duration-300 cursor-pointer flex flex-col items-center justify-center p-8"
-              [class.border-orange-500]="isDragOver"
-              [class.bg-orange-100]="isDragOver"
-              [class.scale-105]="isDragOver"
-              (click)="triggerFileInput()"
-              (dragover)="onDragOver($event)"
-              (dragleave)="onDragLeave($event)"
-              (drop)="onDrop($event)">
+            <input
+              #fileInput
+              type="file"
+              class="hidden"
+              accept="image/*"
+              (change)="onFileSelected($event)">
 
-              <!-- Input file oculto -->
-              <input
-                #fileInput
-                type="file"
-                class="hidden"
-                accept="image/*"
-                (change)="onFileSelected($event)">
+            @if (!selectedFile && !courseData?.img_url) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a4 4 0 01-.88-7.9A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+              <h6>Arrastra una imagen aquí o haz clic para seleccionar</h6>
+              <p>Formatos: JPG, PNG, GIF · Tamaño máximo: 5MB</p>
+            }
 
-              <!-- Contenido del área de carga -->
-              @if (!selectedFile && !courseData?.img_url) {
-                <div class="text-center w-full">
-                  <div class="mb-4">
-                    <svg class="w-16 h-16 text-orange-400 mx-auto opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                    </svg>
-                  </div>
-                  <h6 class="text-xl font-bold text-orange-800 mb-3">Arrastra una imagen aquí o haz clic para seleccionar</h6>
-                  <p class="text-orange-600 text-sm">Formatos: JPG, PNG, GIF • Tamaño máximo: 5MB</p>
-                </div>
-              }
+            @if (selectedFile) {
+              <div class="pg-subir-img">
+                <img [src]="imagePreview" alt="Vista previa">
+                <button type="button" class="pg-subir-quitar" (click)="removeSelectedFile($event)" title="Quitar imagen">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+              <h6>{{ selectedFile.name }}</h6>
+              <p>{{ formatFileSize(selectedFile.size) }}</p>
+            }
 
-              <!-- Preview de imagen seleccionada -->
-              @if (selectedFile) {
-                <div class="text-center w-full">
-                  <div class="relative inline-block mb-4">
-                    <img
-                      [src]="imagePreview"
-                      alt="Vista previa"
-                      class="max-w-[300px] max-h-[200px] rounded-xl shadow-lg object-cover border-2 border-orange-200">
-                    <button
-                      type="button"
-                      class="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center transition-colors duration-200 shadow-lg"
-                      (click)="removeSelectedFile($event)"
-                      title="Quitar imagen">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                      </svg>
-                    </button>
-                  </div>
-                  <div class="bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg p-4 shadow-sm border border-orange-200">
-                    <p class="font-semibold text-orange-800 mb-1 flex items-center justify-center">
-                      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                      </svg>
-                      {{selectedFile.name}}
-                    </p>
-                    <p class="text-orange-600 text-sm flex items-center justify-center">
-                      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
-                      </svg>
-                      {{formatFileSize(selectedFile.size)}}
-                    </p>
-                  </div>
-                </div>
-              }
+            @if (!selectedFile && courseData?.img_url) {
+              <div class="pg-subir-img">
+                <img [src]="courseData.img_url" alt="Imagen del programa">
+                @if (editMode) {
+                  <button type="button" class="pg-subir-quitar pg-azul" (click)="changeCurrentImage($event)" title="Cambiar imagen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.4a2 2 0 112.8 2.8L11.8 15H9v-2.8l8.6-8.6z"/></svg>
+                  </button>
+                }
+              </div>
+              <h6>
+                @if (editMode) { Imagen actual del programa } @else { ¡Imagen subida exitosamente! }
+              </h6>
+              <p>
+                @if (editMode) { Haz clic en el botón para cambiar la imagen } @else { La imagen se ha asociado correctamente al programa }
+              </p>
+            }
 
-              <!-- Imagen actual (modo edición o después de subir) -->
-              @if (!selectedFile && courseData?.img_url) {
-                <div class="text-center w-full">
-                  <div class="relative inline-block mb-4">
-                    <img
-                      [src]="courseData.img_url"
-                      alt="Imagen del curso"
-                      class="max-w-[300px] max-h-[200px] rounded-xl shadow-lg object-cover border-2 border-orange-200">
-                    @if (editMode) {
-                      <button
-                        type="button"
-                        class="absolute -top-2 -right-2 bg-orange-500 hover:bg-orange-600 text-white rounded-full w-8 h-8 flex items-center justify-center transition-colors duration-200 shadow-lg"
-                        (click)="changeCurrentImage($event)"
-                        title="Cambiar imagen">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                        </svg>
-                      </button>
-                    }
-                  </div>
-                  <div class="bg-gradient-to-r from-green-50 to-green-100 rounded-lg p-4 shadow-sm border border-green-200">
-                    <p class="font-semibold text-green-800 mb-1 flex items-center justify-center">
-                      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                      </svg>
-                      @if (editMode) {
-                        Imagen actual del curso
-                      } @else {
-                        ¡Imagen subida exitosamente!
-                      }
-                    </p>
-                    <p class="text-green-600 text-sm flex items-center justify-center">
-                      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                      </svg>
-                      @if (editMode) {
-                        Haz clic en el botón para cambiar la imagen
-                      } @else {
-                        La imagen se ha asociado correctamente al curso
-                      }
-                    </p>
-                  </div>
-                </div>
-              }
-            </div>
-
-            <!-- Indicador de carga -->
             @if (isUploadingImage) {
-              <div class="absolute inset-0 bg-orange-50 bg-opacity-95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center">
-                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500 mb-4"></div>
-                <p class="text-orange-700 font-semibold flex items-center">
-                  <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-                  </svg>
-                  Subiendo imagen...
-                </p>
+              <div class="pg-subir-cargando">
+                <span class="pg-girando pg-girando-oscuro" style="width:28px;height:28px"></span>
+                Subiendo imagen...
               </div>
             }
           </div>
         </div>
-      </div>
       }
     </div>
 
-    <!-- Botones de Acción -->
-    <div class="flex flex-col md:flex-row items-center justify-center gap-4 pt-8">
-      <!-- Botón de actualizar/registrar -->
-      <div class="w-full md:flex-1">
-        <app-button
-          type="submit"
-          [disabled]="courseForm.invalid || isSubmitting"
-          [loading]="isSubmitting"
-          variant="primary"
-          size="lg"
-          [fullWidth]="true">
-          @if (isSubmitting) {
-            <span>{{ editMode ? 'Actualizando...' : 'Registrando...' }}</span>
-          } @else {
-            <div class="flex items-center justify-center space-x-2">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-              </svg>
-              <span>
-                @if (editMode) {
-                  Actualizar Curso
-                } @else if (!courseCreated) {
-                  Registrar Curso
-                } @else {
-                  Finalizar Curso
-                }
-              </span>
-            </div>
-          }
-        </app-button>
-      </div>
-
+    <div class="pg-botones">
       @if (editMode) {
-        <div class="w-full md:flex-1">
-          <app-button
-            type="button"
-            (btnClick)="deleteCourse()"
-            [disabled]="isDeleting"
-            [loading]="isDeleting"
-            variant="danger"
-            size="lg"
-            [fullWidth]="true">
-            @if (isDeleting) {
-              <span>Eliminando...</span>
-            } @else {
-              <div class="flex items-center justify-center space-x-2">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                </svg>
-                <span>Eliminar Curso</span>
-              </div>
-            }
-          </app-button>
-        </div>
+        <button type="button" class="tm-btn tm-btn-peligro" (click)="deleteCourse()" [disabled]="isDeleting">
+          @if (isDeleting) {
+            <span class="pg-girando pg-girando-oscuro"></span> Eliminando...
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7l-.87 12.14A2 2 0 0116.14 21H7.86a2 2 0 01-2-1.86L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Eliminar programa
+          }
+        </button>
       }
+      <button type="submit" class="tm-btn tm-btn-prim" [disabled]="courseForm.invalid || isSubmitting">
+        @if (isSubmitting) {
+          <span class="pg-girando"></span>
+          {{ editMode ? 'Actualizando...' : 'Registrando...' }}
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+          @if (editMode) {
+            Actualizar programa
+          } @else if (!courseCreated) {
+            Registrar programa
+          } @else {
+            Finalizar programa
+          }
+        }
+      </button>
     </div>
-  </form>
-</div>
+  </div>
+</form>
