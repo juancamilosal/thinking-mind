@@ -10,12 +10,12 @@ import {AccountReceivableService} from '../../../../../core/services/account-rec
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { StorageServices } from '../../../../../core/services/storage.services';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-account-receivable-detail',
-  imports: [CommonModule, FormsModule, PaymentDetailComponent, AppButtonComponent],
+  imports: [CommonModule, FormsModule, PaymentDetailComponent],
   templateUrl: './account-receivable-detail.html',
+  styleUrl: './account-receivable-detail.css',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default
 })
@@ -1102,6 +1102,112 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
         this.llamarFuncion.emit();
       }
     });
+  }
+
+  // ===== Rediseño: ayudas visuales (solo lectura de datos ya cargados) =====
+  private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  get student(): any {
+    const s: any = this.account?.estudiante_id as any;
+    return s && typeof s === 'object' ? s : null;
+  }
+
+  getInitials(name?: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '')).toUpperCase();
+  }
+
+  getAvatarColor(seed?: string): string {
+    const text = seed || '';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return this.avatarColors[hash % this.avatarColors.length];
+  }
+
+  getStudentSubtitle(): string {
+    const partes: string[] = [];
+    if (this.account?.schoolName) partes.push(this.account.schoolName);
+    const grado = this.student?.grado;
+    if (grado !== null && grado !== undefined && String(grado).trim() !== '') partes.push(`Grado ${grado}`);
+    return partes.join(' · ') || 'Sin colegio';
+  }
+
+  getClientFullName(): string {
+    const c = this.client;
+    if (!c) return this.account?.clientName || 'N/A';
+    return `${c.nombre || ''} ${c.apellido || ''}`.trim() || 'N/A';
+  }
+
+  getRemainingBalanceDisplay(): number {
+    const pendiente = this.getRemainingBalance();
+    return pendiente > 0 ? pendiente : 0;
+  }
+
+  getPaymentProgressRounded(): number {
+    const p = this.getPaymentProgress();
+    return Number.isFinite(p) ? Math.round(p) : 0;
+  }
+
+  getApprovedPaymentsCount(): number {
+    return this.payments.filter(p => p.estado === 'PAGADO').length;
+  }
+
+  getDeadlineText(): string {
+    const raw = this.account?.fecha_finalizacion;
+    if (!raw) return 'Sin fecha límite';
+    if (this.getRemainingBalance() <= 0) return 'Cuenta al día';
+    const [y, m, d] = raw.toString().substring(0, 10).split('-').map(Number);
+    if (!y || !m || !d) return 'Sin fecha límite';
+    const limite = new Date(y, m - 1, d);
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const dias = Math.round((limite.getTime() - hoy.getTime()) / 86400000);
+    if (dias > 1) return `Vence en ${dias} días`;
+    if (dias === 1) return 'Vence mañana';
+    if (dias === 0) return 'Vence hoy';
+    return dias === -1 ? 'Venció hace 1 día' : `Venció hace ${Math.abs(dias)} días`;
+  }
+
+  getAccountEstadoLabel(): string {
+    const estado = (this.account?.estado || '').toUpperCase();
+    switch (estado) {
+      case 'PAGADA': return 'Pagada';
+      case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'Abonada' : 'Pendiente';
+      case 'DEVOLUCION': return 'Devolución';
+      case 'SALDO_0': return 'Saldo 0';
+      default: return this.account?.estado || 'N/A';
+    }
+  }
+
+  getAccountEstadoClass(): string {
+    const estado = (this.account?.estado || '').toUpperCase();
+    switch (estado) {
+      case 'PAGADA': return 'tm-ok';
+      case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'tm-info' : 'tm-pend';
+      case 'DEVOLUCION': return 'tm-mal';
+      default: return 'tm-neu';
+    }
+  }
+
+  getPaymentEstadoClass(payment: PaymentModel): string {
+    const estado = (payment?.estado || '').toUpperCase();
+    if (estado === 'PAGADO') return 'tm-ok';
+    if (estado === 'RECHAZADA' || estado === 'RECHAZADO' || estado === 'DEVOLUCION') return 'tm-mal';
+    return 'tm-pend';
+  }
+
+  getPaymentsWithObservations(): PaymentModel[] {
+    return this.payments.filter(p => {
+      const raw = (p as any)?.observaciones;
+      return raw !== null && raw !== undefined && String(raw).trim() !== '';
+    });
+  }
+
+  getPaymentLabel(payment: PaymentModel, index: number): string {
+    return payment.estado === 'DEVOLUCION' ? 'Devolución' : `Pago ${index + 1}`;
   }
 
   getDiscountAmount(): number {
