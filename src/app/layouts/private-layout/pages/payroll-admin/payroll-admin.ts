@@ -9,13 +9,13 @@ import { User } from '../../../../core/models/User';
 import { TeacherPayroll } from '../../../../core/models/Payroll';
 import { Roles } from '../../../../core/const/Roles';
 import { PAYMENT_METHOD } from '../../../../core/const/PaymentMethod';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'payroll-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppButtonComponent],
-  templateUrl: './payroll-admin.html'
+  imports: [CommonModule, FormsModule],
+  templateUrl: './payroll-admin.html',
+  styleUrl: './payroll-admin.scss'
 })
 export class PayrollAdmin implements OnInit, OnDestroy {
   // Data
@@ -359,9 +359,59 @@ export class PayrollAdmin implements OnInit, OnDestroy {
     });
   }
 
+  // Clase de estado del rediseño (tm-ok verde / tm-pend amarillo)
   getEstadoBadgeClass(estado: string): string {
-    return estado === 'Pagado'
-      ? 'bg-green-100 text-green-800 border-green-200'
-      : 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    return estado === 'Pagado' ? 'tm-ok' : 'tm-pend';
+  }
+
+  // ---- Apoyos visuales del rediseño: cifras calculadas de la página cargada ----
+  private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  private aNumero(valor: number | string | undefined | null): number {
+    const n = typeof valor === 'string' ? parseFloat(valor) : valor;
+    return n || 0;
+  }
+
+  get horasPagina(): number {
+    return this.payrollRecords.reduce((suma, r) => suma + this.aNumero(r.duracion_horas), 0);
+  }
+
+  get totalPagadoPagina(): number {
+    return this.payrollRecords
+      .filter(r => r.estado_pago === 'Pagado')
+      .reduce((suma, r) => suma + this.aNumero(r.valor_total), 0);
+  }
+
+  get totalPendientePagina(): number {
+    return this.payrollRecords
+      .filter(r => r.estado_pago !== 'Pagado')
+      .reduce((suma, r) => suma + this.aNumero(r.valor_total), 0);
+  }
+
+  get pagadosPagina(): number {
+    return this.payrollRecords.filter(r => r.estado_pago === 'Pagado').length;
+  }
+
+  get pendientesPagina(): number {
+    return this.payrollRecords.filter(r => r.estado_pago !== 'Pagado').length;
+  }
+
+  get docentesPagina(): number {
+    return new Set(this.payrollRecords.map(r => this.getTeacherName(r))).size;
+  }
+
+  formatHoras(horas: number): string {
+    return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }).format(horas || 0);
+  }
+
+  iniciales(nombre: string): string {
+    const partes = (nombre || '').trim().split(/\s+/).filter(p => p && p !== 'N/A');
+    if (partes.length === 0) return '—';
+    const segunda = partes.length > 1 ? partes[1][0] : (partes[0][1] || '');
+    return (partes[0][0] + segunda).toUpperCase();
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
   }
 }

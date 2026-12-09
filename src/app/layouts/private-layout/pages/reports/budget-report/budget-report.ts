@@ -11,7 +11,8 @@ import { CourseEnrollmentData, EnrollmentSummary } from '../../../../../core/mod
   selector: 'app-budget-report',
   standalone: true,
   imports: [BudgetChartsComponent],
-  templateUrl: './budget-report.html'
+  templateUrl: './budget-report.html',
+  styleUrl: './budget-report.scss'
 })
 export class BudgetReport implements OnInit {
   budgetData: Budget | null = null;
@@ -289,13 +290,13 @@ export class BudgetReport implements OnInit {
   getStatusColor(status: string): string {
     switch (status?.toLowerCase()) {
       case 'atrasado':
-        return 'text-red-600 bg-red-100 px-3 py-1 rounded-full text-sm font-semibold';
+        return 'tm-estado tm-mal';
       case 'en tiempo':
-        return 'text-green-600 bg-green-100 px-3 py-1 rounded-full text-sm font-semibold';
+        return 'tm-estado tm-ok';
       case 'adelantado':
-        return 'text-blue-600 bg-blue-100 px-3 py-1 rounded-full text-sm font-semibold';
+        return 'tm-estado tm-info';
       default:
-        return 'text-gray-600 bg-gray-100 px-3 py-1 rounded-full text-sm font-semibold';
+        return 'tm-estado tm-neu';
     }
   }
 

@@ -1,30 +1,102 @@
-// Estilos para el componente de pagos
-.payment-card {
-  transition: all 0.2s ease-in-out;
-  
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-  }
+// Rediseño Thinking Mind: estilos propios de la pantalla de Pagos (lo común está en las clases tm-* globales)
+
+.pg-fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748B;
+
+  .tm-campo { padding: 7px 10px; }
 }
 
-.tariff-input {
-  &:focus {
-    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
-  }
+.pg-fecha-celda { white-space: nowrap; color: #334155; }
+.pg-gris { color: #94A3B8; }
+
+.tm-vacio b { display: block; color: #0F172A; font-weight: 600; margin-bottom: 4px; }
+
+.pg-pag-izq {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
-.loading-skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: loading 1.5s infinite;
+.pg-por-pagina {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  .tm-campo { padding: 5px 8px; font-size: 12.5px; }
 }
 
-@keyframes loading {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
+.tm-pag-bot button:disabled { opacity: .45; cursor: not-allowed; }
+
+// Acordeón de tarifas Wompi
+.pg-tarifas { margin-top: 16px; }
+
+.pg-acordeon {
+  width: 100%;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  border: 0;
+  border-bottom: 0;
+  justify-content: space-between;
 }
+
+.pg-acordeon-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pg-flecha {
+  width: 18px;
+  height: 18px;
+  color: #64748B;
+  transition: transform .2s;
+  flex-shrink: 0;
+
+  &.pg-abierto { transform: rotate(180deg); }
+}
+
+.pg-acordeon-cuerpo {
+  overflow: hidden;
+  transition: max-height .3s ease-in-out;
+
+  .tm-tarjeta-cuerpo { border-top: 1px solid #E2E8F0; }
+}
+
+.pg-campos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+
+  @media (max-width: 1100px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 560px) { grid-template-columns: 1fr; }
+}
+
+.pg-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #334155;
+
+  .tm-campo { width: 100%; }
+}
+
+.pg-pie {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .pg-fecha { flex: 1 1 140px; .tm-campo { flex: 1; min-width: 0; } }
+}
+
+// El avatar va dentro de .tm-per, cuya regla de <span> lo pintaría gris: se fuerza el texto blanco
+.tm-per .tm-avatar { color: #fff; font-size: 12px; }

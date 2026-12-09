@@ -10,12 +10,12 @@ import { PaymentService } from '../../../../core/services/payment.service';
 import { AccountReceivableService } from '../../../../core/services/account-receivable.service';
 import {SchoolService} from '../../../../core/services/school.service';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, ReactiveFormsModule, CommonModule, AppButtonComponent],
+  imports: [FormsModule, ReactiveFormsModule, CommonModule],
   templateUrl: './reports.html',
+  styleUrl: './reports.scss',
   standalone: true
 })
 
@@ -61,6 +61,27 @@ export class Reports {
 
   ngOnInit() {
     this.initializeForm();
+    // Totales generales (servicio existente totalPayment) para las tarjetas de cifras del rediseño
+    this.loadTotalFromService();
+  }
+
+  // ---- Apoyos visuales del rediseño ----
+  private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  /** Texto que explica de dónde salen las cifras de las tarjetas. */
+  get origenCifras(): string {
+    return this.isFiltered ? 'Pagos aprobados del rango (página actual)' : 'Total acumulado de pagos';
+  }
+
+  /** Porcentaje de un valor frente al recaudo bruto, p. ej. «2,9 %». */
+  porcentajeDelRecaudo(valor: number): string {
+    const bruto = this.calculateColumnTotal('valor_bruto');
+    if (!bruto) return '0 %';
+    return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }).format((valor / bruto) * 100) + ' %';
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
   }
 
   initializeForm(): void {
