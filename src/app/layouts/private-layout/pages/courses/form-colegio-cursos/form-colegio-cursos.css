@@ -1,0 +1,10 @@
+.fcc-herm { border: 1px solid var(--tm-borde); border-radius: 14px; padding: 12px 14px; display: grid; grid-template-columns: 1fr 200px; gap: 12px; align-items: end; }
+.fcc-herm-off { background: #F8FAFC; }
+.fcc-herm-off .fcc-herm-check b { color: var(--tm-gris); }
+.fcc-herm-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; align-self: center; }
+.fcc-herm-check input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--tm-azul); flex-shrink: 0; }
+.fcc-herm .pg-error { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 560px) {
+  .fcc-herm { grid-template-columns: 1fr; }
+  .pg-modal-pie .tm-btn { flex: 1; }
+}

@@ -290,3 +290,41 @@
     </form>
   </div>
 </div>
+
+@if (mostrarHermanos) {
+  <div class="pg-modal-fondo">
+    <div class="pg-modal" style="max-width:560px" role="dialog" aria-modal="true" aria-labelledby="fcc-herm-tit">
+      <div class="pg-modal-cab">
+        <div>
+          <h3 id="fcc-herm-tit">¿Quiere también crear el Will Go de segundo y tercer hermano?</h3>
+          <p>Ya se creó {{ resumenCreado }}. Los programas de hermanos se crean con la misma fecha, edición, colegio e inscripción; solo indique el precio de cada uno.</p>
+        </div>
+      </div>
+      <div class="pg-modal-cuerpo">
+        @for (h of hermanos; track h.curso.id; let i = $index) {
+          <div class="fcc-herm" [class.fcc-herm-off]="!h.crear">
+            <label class="fcc-herm-check">
+              <input type="checkbox" [checked]="h.crear" (change)="onElegirHermano(i, $event)">
+              <b>{{ h.curso.nombre }}</b>
+            </label>
+            <div>
+              <label class="pg-eti" [attr.for]="'fcc-herm-' + i">Precio del programa <span class="pg-req">*</span></label>
+              <input [id]="'fcc-herm-' + i" type="text" inputmode="numeric" class="tm-campo pg-ctrl" placeholder="Ej: 1.000"
+                     [value]="h.precio" [disabled]="!h.crear || creandoHermanos" (input)="onPrecioHermano(i, $event)">
+            </div>
+            @if (h.error) { <p class="pg-error">{{ h.error }}</p> }
+          </div>
+        }
+        @if (precioEspecialCreado) {
+          <div class="pg-nota">El precio especial de lanzamiento no se copia: si lo necesitan, agréguelo luego en cada programa.</div>
+        }
+      </div>
+      <div class="pg-modal-pie" style="justify-content:flex-end">
+        <button type="button" class="tm-btn" (click)="terminarHermanos()" [disabled]="creandoHermanos">No, terminar</button>
+        <button type="button" class="tm-btn tm-btn-prim" (click)="crearHermanos()" [disabled]="!puedeCrearHermanos">
+          {{ creandoHermanos ? 'Creando…' : 'Crear programas' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

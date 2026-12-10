@@ -1,5 +1,6 @@
 import { Component, OnInit, Input, Output, EventEmitter, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 
 import { CourseService } from '../../../../../core/services/course.service';
 import { Course } from '../../../../../core/models/Course';
@@ -31,6 +32,14 @@ export class ColegioCursosComponent implements OnInit {
   isLoadingCourses: boolean = false;
   isSchoolSelected: boolean = false;
   isCourseSelected: boolean = false;
+
+  /** Programas de hermanos (segundo y tercero) que se ofrecen crear con la misma información. */
+  hermanos: { curso: Course; etiqueta: string; crear: boolean; precio: string; error: string }[] = [];
+  mostrarHermanos = false;
+  creandoHermanos = false;
+  private datosCreados: any = null;
+  private nombreCreado = '';
+  private colegioCreado = '';
 
   constructor(
     private fb: FormBuilder,
@@ -281,6 +290,19 @@ export class ColegioCursosComponent implements OnInit {
             ? 'Programa Independiente'
             : this.fechaFinalizacionForm.get('schoolSearchTerm')?.value;
 
+          // Programa con versiones de hermanos (ej. WILL-GO): se ofrece crearlas con la misma información
+          const hermanos = this.buscarHermanos(formData.curso_id);
+          if (hermanos.length) {
+            this.datosCreados = formData;
+            this.nombreCreado = cursoNombre;
+            this.colegioCreado = colegioNombre;
+            this.hermanos = hermanos;
+            this.mostrarHermanos = true;
+            this.colegioAdded.emit();
+            this.cdr.detectChanges();
+            return;
+          }
+
           this.notificationService.showSuccess(
             'Colegio y fecha de finalización guardados',
             `Se ha establecido la fecha de finalización para el curso ${cursoNombre} en ${colegioNombre}`
@@ -312,6 +334,107 @@ export class ColegioCursosComponent implements OnInit {
     } else {
       this.markFormGroupTouched();
     }
+  }
+
+  /** Busca "<programa> (Segundo hermano)" y "<programa> (Tercer hermano)" entre los programas. */
+  private buscarHermanos(cursoId: string): { curso: Course; etiqueta: string; crear: boolean; precio: string; error: string }[] {
+    const base = this.courses.find(c => String(c.id) === String(cursoId));
+    if (!base?.nombre) return [];
+    const norm = (t: string) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const nombreBase = norm(base.nombre);
+    const salida: { curso: Course; etiqueta: string; crear: boolean; precio: string; error: string }[] = [];
+    for (const [orden, etiqueta] of [['segundo', 'Segundo hermano'], ['tercer', 'Tercer hermano']]) {
+      const curso = this.courses.find(c => norm(c.nombre) === `${nombreBase} (${orden} hermano)`);
+      if (curso) salida.push({ curso, etiqueta, crear: true, precio: '', error: '' });
+    }
+    return salida;
+  }
+
+  get resumenCreado(): string {
+    return `${this.nombreCreado} en ${this.colegioCreado}`;
+  }
+
+  get precioEspecialCreado(): boolean {
+    return this.datosCreados?.tiene_precio_especial === 'TRUE';
+  }
+
+  onPrecioHermano(i: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formatted = this.formatPrice((input.value || '').replace(/\D/g, ''));
+    input.value = formatted;
+    this.hermanos[i].precio = formatted;
+    this.hermanos[i].error = '';
+    this.cdr.detectChanges();
+  }
+
+  onElegirHermano(i: number, event: Event): void {
+    this.hermanos[i].crear = (event.target as HTMLInputElement).checked;
+    this.hermanos[i].error = '';
+    this.cdr.detectChanges();
+  }
+
+  get puedeCrearHermanos(): boolean {
+    const elegidos = this.hermanos.filter(h => h.crear);
+    return !this.creandoHermanos && elegidos.length > 0 && elegidos.every(h => this.unformatPrice(h.precio) > 0);
+  }
+
+  /** Crea los programas de hermanos elegidos con la misma información; solo cambia programa y precio. */
+  async crearHermanos(): Promise<void> {
+    if (!this.puedeCrearHermanos || !this.datosCreados) return;
+    this.creandoHermanos = true;
+    this.cdr.detectChanges();
+    const creados: string[] = [];
+    for (const h of this.hermanos.filter(x => x.crear)) {
+      h.error = '';
+      const errorEdicion = await this.colegioCursosService.validarEdicion({
+        colegioId: this.datosCreados.programa_independiente ? null : (this.datosCreados.colegio_id || null),
+        cursoId: String(h.curso.id),
+        edicion: this.datosCreados.edicion,
+      }).catch(() => null);
+      if (errorEdicion) { h.error = errorEdicion; continue; }
+      const datos = {
+        ...this.datosCreados,
+        curso_id: h.curso.id,
+        precio_curso: this.unformatPrice(h.precio),
+        // El precio especial es propio de cada programa: no se copia
+        tiene_precio_especial: 'FALSE',
+        precio_especial: null,
+        fecha_finalizacion_precio_especial: null,
+      };
+      try {
+        await firstValueFrom(this.colegioCursosService.createColegioCurso(datos));
+        creados.push(h.curso.nombre);
+        h.crear = false;
+      } catch {
+        h.error = 'No se pudo crear. Inténtalo nuevamente.';
+      }
+    }
+    this.creandoHermanos = false;
+    if (this.hermanos.some(h => h.error)) {
+      if (creados.length) this.colegioAdded.emit();
+      this.cdr.detectChanges();
+      return;
+    }
+    this.terminarHermanos(creados);
+  }
+
+  terminarHermanos(creados: string[] = []): void {
+    const extra = creados.length ? ` También se crearon: ${creados.join(' y ')}.` : '';
+    this.notificationService.showSuccess(
+      'Colegio y fecha de finalización guardados',
+      `Se ha establecido la fecha de finalización para el curso ${this.resumenCreado}.${extra}`
+    );
+    if (creados.length) this.colegioAdded.emit();
+    this.mostrarHermanos = false;
+    this.hermanos = [];
+    this.datosCreados = null;
+    this.fechaFinalizacionForm.reset();
+    this.isSchoolSelected = false;
+    this.isCourseSelected = false;
+    this.filteredSchools = [];
+    this.filteredCourses = [];
+    this.goBack.emit();
+    this.cdr.detectChanges();
   }
 
   onInscriptionPriceInput(event: any): void {
