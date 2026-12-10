@@ -86,84 +86,6 @@
           </figure>
         </div>
 
-        <!-- Estado de cuenta: programas registrados -->
-        @if (showRegisteredCourses) {
-          <section id="pr-estado">
-            <div class="tm-titulo" style="margin-bottom:16px">
-              <div>
-                <h1>Programas registrados</h1>
-                <p>Consulta el estado de cuenta y realiza tus pagos.</p>
-              </div>
-              @if (!showAddCourseForm) {
-                <div class="tm-acciones">
-                  @if (cuentasPendientes >= 2 && clientData?.id) {
-                    <button type="button" class="tm-btn tm-btn-prim" [disabled]="isGuardianDataIncomplete" (click)="showPagoVarias = true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h4M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
-                      Pagar varias cuentas
-                    </button>
-                  }
-                  <button type="button" class="tm-btn" [disabled]="isGuardianDataIncomplete" (click)="showAddCourseFormView()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
-                    Registrar otro programa
-                  </button>
-                </div>
-              }
-            </div>
-
-            <div class="pr-cursos">
-              @for (courseData of registeredCourses; track courseData.id) {
-                <div class="tm-tarjeta pr-curso">
-                  <div class="pr-curso-cab">
-                    <div class="tm-per">
-                      <span class="tm-avatar" [style.background]="colorAvatar($index)">{{ iniciales(courseData.studentName) }}</span>
-                      <div>
-                        @if (courseData.isInscription) {
-                          <span class="pr-insc">Inscripción</span>
-                        }
-                        <b>{{ courseData.studentName }}</b>
-                        <span>{{ courseData.courseName }} · {{ courseData.studentDocumentType }} {{ courseData.studentDocumentNumber }}</span>
-                      </div>
-                    </div>
-                    <span class="tm-estado"
-                          [ngClass]="{
-                            'tm-ok': courseData.status === 'PAGADA',
-                            'tm-mal': courseData.status === 'RECHAZADA' || courseData.status === 'RECHAZADO',
-                            'tm-pend': courseData.status !== 'PAGADA' && courseData.status !== 'RECHAZADA' && courseData.status !== 'RECHAZADO'
-                          }">{{ courseData.status }}</span>
-                  </div>
-
-                  <div class="pr-cifras">
-                    <div><div class="pr-mini">Pagado</div><b>{{ courseData.balance }}</b></div>
-                    <div><div class="pr-mini">Saldo</div><b [style.color]="courseData.pendingBalanceNumber > 0 ? '#B91C1C' : '#047857'">{{ courseData.pendingBalance }}</b></div>
-                    <div>
-                      <div class="pr-mini">Valor</div>
-                      <b>{{ courseData.coursePrice }}</b>
-                      @if (courseData.hasDiscount) {
-                        <div>
-                          <button type="button" class="pr-desc" (click)="openDiscountModal(courseData)">Precio especial · Ver desglose</button>
-                        </div>
-                      }
-                    </div>
-                  </div>
-
-                  <div class="tm-barra"><i [style.width.%]="porcentajePagado(courseData)"></i></div>
-
-                  <div class="pr-curso-acc">
-                    <button type="button" class="tm-btn tm-btn-sm" (click)="onViewPayments(courseData)">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                      Ver pagos
-                    </button>
-                    <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" [disabled]="isGuardianDataIncomplete" (click)="onPayCourse(courseData)">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h4M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
-                      Realizar pago
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
-          </section>
-        }
-
         <!-- Pasos (inscripción) -->
         @if ((!showRegisteredCourses && mostrarDatos) || showAddCourseForm) {
           <div class="pr-pasos">
@@ -660,6 +582,89 @@
           </div>
 
         </div>
+
+        <!-- Estado de cuenta: programas registrados -->
+        @if (showRegisteredCourses) {
+          <section id="pr-estado">
+            <div class="tm-titulo" style="margin-bottom:16px">
+              <div>
+                <h1>Programas registrados</h1>
+                <p>Consulta el estado de cuenta y realiza tus pagos.</p>
+              </div>
+              @if (!showAddCourseForm) {
+                <div class="tm-acciones">
+                  @if (cuentasPendientes >= 2 && clientData?.id) {
+                    <button type="button" class="tm-btn tm-btn-prim" [disabled]="isGuardianDataIncomplete" (click)="showPagoVarias = true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h4M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
+                      Pagar varias cuentas
+                    </button>
+                  }
+                  <button type="button" class="tm-btn" [disabled]="isGuardianDataIncomplete" (click)="showAddCourseFormView()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
+                    Registrar otro programa
+                  </button>
+                </div>
+              }
+            </div>
+
+            <div class="pr-cursos">
+              @for (courseData of registeredCourses; track courseData.id) {
+                <article class="pr-curso" [style.--pr-color]="colorAvatar($index)"
+                         [class.pr-curso-pagado]="courseData.status === 'PAGADA'">
+                  <div class="pr-curso-cab">
+                    <span class="pr-curso-ini">{{ iniciales(courseData.studentName) }}</span>
+                    <div class="pr-curso-nom">
+                      <div class="pr-curso-etis">
+                        @if (courseData.isInscription) { <span class="pr-insc">Inscripción</span> }
+                        <span class="tm-estado"
+                              [ngClass]="{
+                                'tm-ok': courseData.status === 'PAGADA',
+                                'tm-mal': courseData.status === 'RECHAZADA' || courseData.status === 'RECHAZADO',
+                                'tm-pend': courseData.status !== 'PAGADA' && courseData.status !== 'RECHAZADA' && courseData.status !== 'RECHAZADO'
+                              }">{{ courseData.status === 'PAGADA' ? 'Pagado' : (courseData.status | titlecase) }}</span>
+                      </div>
+                      <h3>{{ courseData.courseName }}</h3>
+                      <span>{{ courseData.studentName }} · {{ courseData.studentDocumentType }} {{ courseData.studentDocumentNumber }}</span>
+                    </div>
+                  </div>
+
+                  <div class="pr-curso-saldo">
+                    <div>
+                      <span class="pr-mini">{{ courseData.pendingBalanceNumber > 0 ? 'Saldo pendiente' : 'Programa pagado' }}</span>
+                      <b [class.pr-ok]="courseData.pendingBalanceNumber <= 0">{{ courseData.pendingBalanceNumber > 0 ? courseData.pendingBalance : courseData.coursePrice }}</b>
+                    </div>
+                    <span class="pr-curso-pct">{{ porcentajePagado(courseData) }}% pagado</span>
+                  </div>
+                  <div class="pr-curso-barra"><i [style.width.%]="porcentajePagado(courseData)"></i></div>
+
+                  <div class="pr-curso-cifras">
+                    <div><span class="pr-mini">Valor del programa</span><b>{{ courseData.coursePrice }}</b></div>
+                    <div><span class="pr-mini">Pagado</span><b>{{ courseData.balance }}</b></div>
+                    @if (courseData.endDate) {
+                      <div><span class="pr-mini">Finaliza</span><b>{{ courseData.endDate }}</b></div>
+                    }
+                  </div>
+                  @if (courseData.hasDiscount) {
+                    <button type="button" class="pr-desc" (click)="openDiscountModal(courseData)">Precio especial · Ver desglose</button>
+                  }
+
+                  <div class="pr-curso-acc">
+                    <button type="button" class="tm-btn tm-btn-sm" (click)="onViewPayments(courseData)">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                      Ver pagos
+                    </button>
+                    @if (courseData.pendingBalanceNumber > 0) {
+                      <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" [disabled]="isGuardianDataIncomplete" (click)="onPayCourse(courseData)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h4M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
+                        Realizar pago
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
       </form>
     </main>
 </div>

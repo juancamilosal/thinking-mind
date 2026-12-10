@@ -408,7 +408,7 @@ export class PaymentRecord implements OnInit {
     this.cdRef.detectChanges();
     if (typeof document === 'undefined') return;
     setTimeout(() => {
-      const destino = document.getElementById(this.showRegisteredCourses ? 'pr-estado' : 'pr-datos');
+      const destino = document.getElementById('pr-datos');
       destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
   }
@@ -664,6 +664,7 @@ export class PaymentRecord implements OnInit {
           status: cuenta.estado,
           courseId: cuenta.curso_id?.id,
           date: cuenta.created_at,
+          endDate: this.fechaCorta(cuenta.fecha_finalizacion),
         };
         this.registeredCourses.push(courseData);
       });
@@ -799,6 +800,12 @@ export class PaymentRecord implements OnInit {
   iniciales(nombre: string | null | undefined): string {
     const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
     return ((partes[0]?.charAt(0) || '') + (partes[1]?.charAt(0) || '')).toUpperCase();
+  }
+
+  /** 'YYYY-MM-DD' → 'DD/MM/YYYY' sin desfase de zona horaria. */
+  fechaCorta(fecha: string | null | undefined): string {
+    const [y, m, d] = String(fecha || '').slice(0, 10).split('-');
+    return y && m && d ? `${d}/${m}/${y}` : '';
   }
 
   /** Porcentaje pagado de un programa, para la barra de avance. */
