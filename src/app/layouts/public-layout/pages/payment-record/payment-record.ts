@@ -1401,6 +1401,19 @@ export class PaymentRecord implements OnInit {
   }
 
   // Verifica si la sección de Información del Estudiante está diligenciada completamente
+  /** Indica si los campos obligatorios de una sección del formulario ya están diligenciados. */
+  seccionCompleta(seccion: 'acudiente' | 'estudiante' | 'programa'): boolean {
+    const campos: Record<string, string[]> = {
+      acudiente: ['guardianDocumentType', 'guardianDocumentNumber', 'guardianFirstName', 'guardianLastName', 'guardianPhoneNumber', 'guardianEmail', 'guardianAddress'],
+      estudiante: ['studentDocumentType', 'studentDocumentNumber', 'studentFirstName', 'studentLastName', 'studentSchool', 'studentGrado', 'studentGrupo', 'independentInstitution'],
+      programa: ['selectedCourse', 'selectedEdicion']
+    };
+    return campos[seccion].every(key => {
+      const control = this.paymentForm.get(key);
+      return !control || control.disabled || control.valid;
+    });
+  }
+
   isStudentInfoComplete(): boolean {
     const keys = [
       'studentDocumentType',

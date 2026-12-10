@@ -197,6 +197,11 @@
                     <span class="tm-sub">Persona responsable del pago del programa</span>
                   </div>
                 </div>
+                @if (seccionCompleta('acudiente')) {
+                  <span class="tm-estado tm-ok pr-sec-estado">Completo</span>
+                } @else {
+                  <span class="tm-estado tm-pend pr-sec-estado">Pendiente</span>
+                }
               </div>
               <div class="pr-form">
                 <!-- Nombre del Acudiente -->
@@ -301,6 +306,11 @@
                       <span class="tm-sub">Estudiante que tomará el programa de idiomas</span>
                     </div>
                   </div>
+                  @if (seccionCompleta('estudiante')) {
+                    <span class="tm-estado tm-ok pr-sec-estado">Completo</span>
+                  } @else {
+                    <span class="tm-estado tm-pend pr-sec-estado">Pendiente</span>
+                  }
                 </div>
                 <div class="pr-form">
                   <!-- Tipo de Documento del Estudiante -->
@@ -502,6 +512,11 @@
                       <span class="tm-sub">Elige el programa de idiomas para tu estudiante</span>
                     </div>
                   </div>
+                  @if (seccionCompleta('programa')) {
+                    <span class="tm-estado tm-ok pr-sec-estado">Completo</span>
+                  } @else {
+                    <span class="tm-estado tm-pend pr-sec-estado">Pendiente</span>
+                  }
                 </div>
                 <div class="pr-form">
                   <!-- Selección del Curso -->
