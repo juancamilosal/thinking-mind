@@ -366,6 +366,9 @@ export class PaymentRecord implements OnInit {
         if (client.cuentas_cobrar && client.cuentas_cobrar.length > 0) {
           this.prepareRegisteredCoursesTable(client);
           this.showRegisteredCourses = true;
+          if (typeof document !== 'undefined') {
+            setTimeout(() => document.getElementById('pr-estado')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+          }
         } else {
           this.registeredCourses = [];
           this.showRegisteredCourses = false;

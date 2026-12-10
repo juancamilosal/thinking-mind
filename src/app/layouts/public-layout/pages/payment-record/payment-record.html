@@ -17,10 +17,8 @@
       <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()" class="pr-flujo">
 
         <!-- Inicio: documento del acudiente + ayuda -->
-        <div class="pr-inicio" [class.pr-solo]="showRegisteredCourses">
-          @if (!showRegisteredCourses) {
-            <div class="pr-bienv"><h1>Inscribe a tu hijo y paga su programa</h1><p>Solo necesitas el documento del acudiente para empezar.</p></div>
-          }
+        <div class="pr-inicio">
+          <div class="pr-bienv"><h1>Inscribe a tu hijo y paga su programa</h1><p>Solo necesitas el documento del acudiente para empezar.</p></div>
           <div class="tm-tarjeta pr-doc" id="pr-documento">
             <div class="pr-doc-cab">
               <span class="pr-paso1">Paso 1 · Empieza aquí</span>
@@ -87,11 +85,9 @@
             </div>
           </div>
 
-          @if (!showRegisteredCourses) {
-            <figure class="pr-banner">
-              <img src="assets/images/Mesa%20de%20trabajo%202.png" alt="SABE · Thinking Mind">
-            </figure>
-          }
+          <figure class="pr-banner">
+            <img src="assets/images/Mesa%20de%20trabajo%202.png" alt="SABE · Thinking Mind">
+          </figure>
         </div>
 
         <!-- Estado de cuenta: programas registrados -->
