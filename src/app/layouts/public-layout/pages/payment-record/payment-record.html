@@ -2,18 +2,15 @@
   <!-- Barra superior -->
   <header class="pr-top">
     <img src="assets/images/tm-logo.png" alt="Thinking Mind">
-    @if (!showConfirmation) {
-      <nav>
-        <button type="button" class="tm-btn" (click)="irADocumento()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-          Consultar mis pagos
-        </button>
-      </nav>
-    }
+    <nav>
+      <button type="button" class="tm-btn" (click)="irADocumento()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        Consultar mis pagos
+      </button>
+    </nav>
   </header>
 
-  @if (!showConfirmation) {
-    <main class="pr-cuerpo">
+  <main class="pr-cuerpo">
       <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()" class="pr-flujo">
 
         <!-- Inicio: documento del acudiente + ayuda -->
@@ -637,30 +634,80 @@
         </div>
       </form>
     </main>
-  } @else {
-    <main class="pr-cuerpo">
-      <div class="pr-pasos" style="margin-bottom:16px">
-        <div class="pr-paso ok"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></i><b>Documento</b></div>
-        <div class="pr-raya ok"></div>
-        <div class="pr-paso ok"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></i><b>Datos y programa</b></div>
-        <div class="pr-raya ok"></div>
-        <div class="pr-paso on"><i>3</i><b>Confirmación</b></div>
-      </div>
-      <!-- Componente de Confirmación -->
-      <app-payment-confirmation
-        [paymentForm]="paymentForm"
-        [courses]="availableCourses"
-        [isSubmitting]="isSubmitting"
-        [schoolSearchTerm]="paymentForm.get('schoolSearchTerm')?.value || ''"
-        [selectedInscriptionConvertedCop]="selectedInscriptionConvertedCop"
-        [selectedCourseImageUrl]="selectedCourseImageUrl"
-        [selectedColegioCurso]="selectedColegioCurso"
-        (goBack)="goBackToForm()"
-        (confirmSubmit)="confirmAndSubmit()">
-      </app-payment-confirmation>
-    </main>
-  }
 </div>
+
+<!-- Confirmación: resumen antes de registrar el programa -->
+@if (showConfirmation) {
+  <div class="pr-modal-fondo print:hidden" (click)="!isSubmitting && goBackToForm()">
+    <div class="pr-modal pc-modal" (click)="$event.stopPropagation()">
+      <div class="pr-modal-cab">
+        <span class="pc-ok">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </span>
+        <div>
+          <h3>¿Registramos este programa?</h3>
+          <p class="tm-sub">Revisa el resumen antes de confirmar.</p>
+        </div>
+      </div>
+      <div class="pr-modal-cuerpo">
+        <div class="pc-prog">
+          @if (selectedCourseImageUrl) {
+            <img [src]="selectedCourseImageUrl" alt="">
+          }
+          <div class="pc-prog-txt">
+            <span class="pc-eti">Programa</span>
+            <b>{{ nombreProgramaSeleccionado }}</b>
+            @if (selectedColegioCurso) {
+              <span class="tm-estado tm-info">{{ formatEdicion(selectedColegioCurso.edicion) }}</span>
+            }
+          </div>
+          <div class="pc-prog-precio">
+            <span class="pc-eti">Valor</span>
+            <b>{{ paymentForm.get('coursePrice')?.value }}</b>
+          </div>
+        </div>
+
+        <div class="pc-cols">
+          <div>
+            <span class="pc-eti">Estudiante</span>
+            <b>{{ paymentForm.get('studentFirstName')?.value }} {{ paymentForm.get('studentLastName')?.value }}</b>
+            <span>{{ paymentForm.get('studentDocumentType')?.value }} {{ paymentForm.get('studentDocumentNumber')?.value }}</span>
+            @if (!paymentForm.get('isOpenProgram')?.value) {
+              <span>{{ paymentForm.get('schoolSearchTerm')?.value || 'Colegio no seleccionado' }}</span>
+            } @else {
+              <span>{{ paymentForm.get('independentInstitution')?.value || 'Institución no especificada' }}</span>
+            }
+            <span>Grado {{ paymentForm.get('studentGrado')?.value }}@if (paymentForm.get('studentGrupo')?.value && paymentForm.get('studentGrupo')?.value !== 'null') { · Grupo {{ paymentForm.get('studentGrupo')?.value }}}</span>
+          </div>
+          <div>
+            <span class="pc-eti">Acudiente</span>
+            <b>{{ paymentForm.get('guardianFirstName')?.value }} {{ paymentForm.get('guardianLastName')?.value }}</b>
+            <span>{{ paymentForm.get('guardianDocumentType')?.value }} {{ paymentForm.get('guardianDocumentNumber')?.value }}</span>
+            <span>{{ paymentForm.get('guardianPhoneNumber')?.value }}</span>
+            <span class="pc-romper">{{ paymentForm.get('guardianEmail')?.value }}</span>
+          </div>
+        </div>
+
+        @if (selectedInscriptionConvertedCop) {
+          <div class="pc-insc"><span>Inscripción</span><b>$ {{ selectedInscriptionConvertedCop | number:'1.0-0' }}</b></div>
+        }
+        <p class="pc-nota">Después de registrarlo podrás pagarlo desde «Programas registrados».</p>
+      </div>
+      <div class="pr-modal-pie">
+        <button type="button" class="tm-btn" (click)="goBackToForm()" [disabled]="isSubmitting">Volver a editar</button>
+        <button type="button" class="tm-btn tm-btn-prim" (click)="confirmAndSubmit()" [disabled]="isSubmitting">
+          @if (isSubmitting) {
+            <span class="pr-girando" style="position:static;transform:none;color:#fff"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"></circle><path fill="currentColor" opacity=".75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+            Registrando…
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+            Registrar programa
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- Modal para Ver Pagos (historial) -->
 @if (showPaymentsModal) {
