@@ -10,9 +10,9 @@
 .tm-modal-cab p { font-size: 12.5px; color: var(--tm-gris); margin-top: 2px; }
 .tm-modal-cuerpo { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
 .tm-modal-pie { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--tm-borde); background: #F8FAFC; flex-wrap: wrap; }
-.tm-cerrar { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--tm-borde); background: #fff; color: var(--tm-gris); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+.tm-cerrar { width: 32px; height: 32px; padding: 0; border-radius: 9px; border: 1px solid var(--tm-borde); background: #fff; color: var(--tm-gris); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
 .tm-cerrar:hover { background: #F8FAFC; color: var(--tm-noche); }
-.tm-cerrar svg { width: 16px; height: 16px; }
+.tm-cerrar svg { width: 16px; height: 16px; flex-shrink: 0; }
 
 /* Bloques dentro de modales y formularios */
 .tm-bloque { border: 1px solid var(--tm-borde); border-radius: 14px; padding: 14px 16px; }

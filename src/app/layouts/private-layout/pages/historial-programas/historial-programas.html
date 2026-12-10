@@ -126,7 +126,7 @@
         } @else if (!estudiantes.length) {
           <div class="tm-vacio">Esta edición no tiene estudiantes registrados.</div>
         } @else {
-          <table class="tm-tabla tm-tabla-cel">
+          <table class="tm-tabla tm-tabla-cel hp-tabla-est">
             <thead><tr><th>Estudiante</th><th>Grado</th><th>Acudiente</th><th>Valor</th><th>Pagado</th><th>Pendiente</th><th>Estado</th></tr></thead>
             <tbody>
               @for (c of estudiantesFiltrados; track c.id; let i = $index) {
@@ -137,12 +137,12 @@
                       <div><b>{{ nombreEstudiante(c) }}</b><span>{{ c.estudiante_id?.tipo_documento }} {{ c.estudiante_id?.numero_documento }}</span></div>
                     </div>
                   </td>
-                  <td>{{ c.estudiante_id?.grado || '—' }}</td>
-                  <td><b class="hp-colegio">{{ nombreAcudiente(c) || '—' }}</b><span class="hp-sub">{{ c.cliente_id?.celular || '' }}</span></td>
-                  <td>$ {{ (c.monto || 0) | number:'1.0-0':'es-CO' }}</td>
-                  <td>$ {{ pagado(c) | number:'1.0-0':'es-CO' }}</td>
-                  <td [class.hp-pend]="pendiente(c) > 0">$ {{ pendiente(c) | number:'1.0-0':'es-CO' }}</td>
-                  <td><span class="tm-estado" [class.tm-ok]="estaPagada(c)" [class.tm-pend]="!estaPagada(c)">{{ estaPagada(c) ? 'Pagada' : (c.estado || 'Pendiente') | titlecase }}</span></td>
+                  <td data-l="Grado">{{ c.estudiante_id?.grado || '—' }}</td>
+                  <td data-l="Acudiente" class="hp-td-acud"><b class="hp-colegio">{{ nombreAcudiente(c) || '—' }}</b><span class="hp-sub">{{ c.cliente_id?.celular || '' }}</span></td>
+                  <td data-l="Valor">$ {{ (c.monto || 0) | number:'1.0-0':'es-CO' }}</td>
+                  <td data-l="Pagado">$ {{ pagado(c) | number:'1.0-0':'es-CO' }}</td>
+                  <td data-l="Pendiente" [class.hp-pend]="pendiente(c) > 0">$ {{ pendiente(c) | number:'1.0-0':'es-CO' }}</td>
+                  <td class="hp-td-estado"><span class="tm-estado" [class.tm-ok]="estaPagada(c)" [class.tm-pend]="!estaPagada(c)">{{ estaPagada(c) ? 'Pagada' : (c.estado || 'Pendiente') | titlecase }}</span></td>
                 </tr>
               }
             </tbody>

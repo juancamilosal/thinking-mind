@@ -169,7 +169,7 @@ button.btn-warning {
   .tm-rejilla > * { min-width: 0; }
   .tm-vacio { padding: 40px 18px; text-align: center; color: var(--tm-gris); font-size: 13.5px; }
   .tm-dato { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--tm-borde); font-size: 13.5px; }
-  .tm-dato > span:first-child { color: var(--tm-gris); } .tm-dato b { font-weight: 600; text-align: right; }
+  .tm-dato > span:first-child { color: var(--tm-gris); } .tm-dato b { font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
   /* Celular: cada fila de una tabla .tm-tabla-cel se vuelve una tarjeta */
   @media (max-width: 760px) {
     .tm-tabla-cel thead { display: none; }
