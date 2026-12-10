@@ -50,6 +50,10 @@ export class PayrollAdmin implements OnInit, OnDestroy {
   paymentMethod: string = '';
   paymentDate: string = '';
   selectedPayrollForPayment: string[] = [];
+  /** A quién se le paga en el pago que se está procesando: total por docente y su cuenta bancaria. */
+  cuentasPago: { id: string; nombre: string; total: number; registros: number; banco?: string | null; tipo?: string | null; numero?: string | null }[] = [];
+  cargandoCuentas = false;
+  errorCuentas = false;
   isProcessingPayment = false;
 
   // Search timeout
@@ -242,10 +246,57 @@ export class PayrollAdmin implements OnInit, OnDestroy {
     this.paymentMethod = '';
     this.setDefaultPaymentDate();
     this.showPaymentModal = true;
+    this.cargarCuentasPago();
+  }
+
+  /** Agrupa por docente los registros a pagar y trae la cuenta bancaria de cada uno. */
+  private cargarCuentasPago(): void {
+    const porDocente = new Map<string, { id: string; nombre: string; total: number; registros: number }>();
+    this.payrollRecords
+      .filter(r => r.id && this.selectedPayrollForPayment.includes(r.id))
+      .forEach(r => {
+        const id = typeof r.teacher_id === 'object' ? r.teacher_id?.id : r.teacher_id;
+        if (!id) return;
+        const g = porDocente.get(id) || { id, nombre: this.getTeacherName(r), total: 0, registros: 0 };
+        const total = typeof r.valor_total === 'string' ? parseFloat(r.valor_total) : r.valor_total;
+        g.total += total || 0; g.registros++;
+        porDocente.set(id, g);
+      });
+    this.cuentasPago = Array.from(porDocente.values()).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    this.errorCuentas = false;
+    if (!this.cuentasPago.length) return;
+    this.cargandoCuentas = true;
+    this.userService.getDatosBancarios(this.cuentasPago.map(c => c.id)).subscribe({
+      next: (r) => {
+        const datos = new Map((r.data || []).map(u => [u.id, u]));
+        this.cuentasPago = this.cuentasPago.map(c => {
+          const u = datos.get(c.id);
+          return { ...c, banco: u?.banco, tipo: u?.tipo_cuenta_bancaria, numero: u?.numero_cuenta_bancaria };
+        });
+        this.cargandoCuentas = false;
+      },
+      error: () => { this.cargandoCuentas = false; this.errorCuentas = true; }
+    });
+  }
+
+  textoTipoCuenta(tipo?: string | null): string {
+    return tipo === 'CORRIENTE' ? 'Corriente' : tipo === 'AHORROS' ? 'Ahorros' : '';
+  }
+
+  /** Copia el número de cuenta para pegarlo en la banca en línea. */
+  copiarCuenta(numero?: string | null): void {
+    if (!numero) return;
+    try {
+      navigator.clipboard?.writeText(numero).then(
+        () => this.notificationService.showSuccess('Número copiado', `Se copió la cuenta ${numero}.`),
+        () => {}
+      );
+    } catch { /* sin portapapeles */ }
   }
 
   closePaymentModal() {
     this.showPaymentModal = false;
+    this.cuentasPago = [];
     this.paymentMethod = '';
     this.selectedPayrollForPayment = [];
   }

@@ -188,7 +188,7 @@
   </div>
 
   <!-- Pago (solo docentes) -->
-  @if (selectedRole?.name?.toLowerCase().includes('docente') || selectedRole?.name?.toLowerCase().includes('teacher')) {
+  @if (esDocente) {
     <div class="tm-tarjeta">
       <div class="tm-tarjeta-cab"><h3>Información de pago</h3></div>
       <div class="tm-tarjeta-cuerpo">
@@ -209,6 +209,48 @@
             <p class="tm-ayuda">Este valor se utilizará para calcular la nómina del docente.</p>
           </div>
         </div>
+
+        @if (cuentaDisponible || cargandoCuenta) {
+        <div class="fu-cuenta">
+          <div class="fu-cuenta-cab">
+            <h4>Cuenta bancaria</h4>
+            <span>Cuenta donde se le paga la nómina. Solo la ven administración y finanzas.</span>
+          </div>
+          @if (cargandoCuenta) {
+            <p class="tm-ayuda"><span class="tm-giro tm-giro-azul" style="display:inline-block;vertical-align:middle;margin-right:6px"></span>Cargando cuenta bancaria…</p>
+          }
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-x-5 gap-y-4">
+            <div>
+              <label for="banco" class="tm-etq">Banco</label>
+              <input type="text" id="banco" formControlName="banco" list="fu-bancos" class="tm-campo" placeholder="Ej: Bancolombia" autocomplete="off"
+                     [class.tm-campo-error]="userForm.errors?.['cuentaIncompleta'] && userForm.get('banco')?.touched && !userForm.get('banco')?.value">
+              <datalist id="fu-bancos">
+                @for (b of bancos; track b) { <option [value]="b"></option> }
+              </datalist>
+            </div>
+            <div>
+              <label for="tipoCuenta" class="tm-etq">Tipo de cuenta</label>
+              <select id="tipoCuenta" formControlName="tipoCuenta" class="tm-campo"
+                      [class.tm-campo-error]="userForm.errors?.['cuentaIncompleta'] && userForm.get('tipoCuenta')?.touched && !userForm.get('tipoCuenta')?.value">
+                <option value="">Seleccione…</option>
+                <option value="AHORROS">Ahorros</option>
+                <option value="CORRIENTE">Corriente</option>
+              </select>
+            </div>
+            <div>
+              <label for="numeroCuenta" class="tm-etq">Número de cuenta</label>
+              <input type="text" id="numeroCuenta" formControlName="numeroCuenta" class="tm-campo" inputmode="numeric" placeholder="Solo números" maxlength="20"
+                     [class.tm-campo-error]="(numeroCuenta?.invalid && numeroCuenta?.touched) || (userForm.errors?.['cuentaIncompleta'] && numeroCuenta?.touched && !numeroCuenta?.value)">
+              @if (numeroCuenta?.invalid && numeroCuenta?.touched) {
+                <p class="tm-err">Debe tener entre 6 y 20 dígitos, sin espacios ni guiones.</p>
+              }
+            </div>
+          </div>
+          @if (userForm.errors?.['cuentaIncompleta'] && (userForm.get('banco')?.touched || userForm.get('tipoCuenta')?.touched || numeroCuenta?.touched)) {
+            <p class="tm-err">Complete el banco, el tipo y el número de cuenta, o deje los tres vacíos.</p>
+          }
+        </div>
+        }
       </div>
     </div>
   }

@@ -36,6 +36,10 @@ import {Roles} from '../../../../../core/const/Roles';
     @keyframes tm-giro { to { transform: rotate(360deg); } }
     .tm-fondo-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .45); backdrop-filter: blur(2px); }
     .tm-modal { background: #fff; border-radius: 18px; width: 100%; max-width: 440px; padding: 22px; box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .35); }
+    .fu-cuenta { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #E2E8F0; }
+    .fu-cuenta-cab { margin-bottom: 12px; }
+    .fu-cuenta-cab h4 { font-size: 13.5px; font-weight: 600; color: #0F172A; }
+    .fu-cuenta-cab span { font-size: 12px; color: #64748B; }
     @media (max-width: 640px) { .tm-pie .tm-btn { flex: 1; } }
   `]
 })
@@ -60,6 +64,14 @@ export class FormUser implements OnInit {
   isLoadingSchools = false;
   isSchoolSelected = false;
   protected readonly roles = Roles;
+  /** Bancos y billeteras más usados en Colombia (se puede escribir otro). */
+  readonly bancos = ['Bancolombia', 'Banco de Bogotá', 'Davivienda', 'BBVA Colombia', 'Banco de Occidente', 'Banco Popular',
+    'Banco AV Villas', 'Banco Caja Social', 'Scotiabank Colpatria', 'Banco Agrario', 'Itaú', 'Banco Falabella',
+    'Banco Pichincha', 'Bancoomeva', 'Banco GNB Sudameris', 'Banco Finandina', 'Banco Serfinanza', 'Banco W',
+    'Bancamía', 'Banco Mundo Mujer', 'Lulo Bank', 'Nu Colombia', 'Nequi', 'Daviplata', 'RappiPay', 'Confiar', 'Movii'];
+  cargandoCuenta = false;
+  /** En edición, la cuenta solo se muestra y se guarda si se pudo leer (no todos los roles tienen permiso). */
+  cuentaDisponible = true;
   private searchTimeout: any;
 
   constructor(
@@ -75,7 +87,54 @@ export class FormUser implements OnInit {
     this.loadSchools();
     if (this.editMode && this.userData) {
       this.loadUserData();
+      if (this.esDocente) { this.cuentaDisponible = false; this.cargarCuentaBancaria(); }
     }
+  }
+
+  /** Los colaboradores de AYO (docentes) tienen valor por hora y cuenta bancaria. */
+  get esDocente(): boolean {
+    const n = this.selectedRole?.name?.toLowerCase() || '';
+    return this.selectedRole?.id === Roles.TEACHER || n.includes('docente') || n.includes('teacher');
+  }
+
+  /** Si se diligencia algún dato de la cuenta, deben estar los tres. */
+  private static cuentaCompleta(g: AbstractControl) {
+    const v = (k: string) => String(g.get(k)?.value ?? '').trim();
+    const llenos = ['banco', 'tipoCuenta', 'numeroCuenta'].filter(k => v(k)).length;
+    return llenos === 0 || llenos === 3 ? null : { cuentaIncompleta: true };
+  }
+
+  private cargarCuentaBancaria(): void {
+    if (!this.userData?.id) return;
+    this.cargandoCuenta = true;
+    this.userService.getDatosBancarios([this.userData.id]).subscribe({
+      next: (r) => {
+        const u = r.data?.[0];
+        this.cuentaDisponible = true;
+        this.userForm.patchValue({ banco: u?.banco || '', tipoCuenta: u?.tipo_cuenta_bancaria || '', numeroCuenta: u?.numero_cuenta_bancaria || '' });
+        this.cargandoCuenta = false;
+      },
+      error: () => { this.cargandoCuenta = false; this.cuentaDisponible = false; }
+    });
+  }
+
+  /** Datos de la cuenta bancaria para guardar (vacíos se guardan como null). */
+  private datosCuenta(): any {
+    const t = (k: string) => String(this.userForm.get(k)?.value ?? '').trim() || null;
+    return { banco: t('banco'), tipo_cuenta_bancaria: t('tipoCuenta'), numero_cuenta_bancaria: t('numeroCuenta') };
+  }
+
+  private cuentaInvalida(): boolean {
+    ['banco', 'tipoCuenta', 'numeroCuenta'].forEach(k => this.userForm.get(k)?.markAsTouched());
+    if (this.userForm.errors?.['cuentaIncompleta']) {
+      this.errorMessage = 'Complete el banco, el tipo y el número de cuenta, o deje los tres vacíos.';
+      return true;
+    }
+    if (this.userForm.get('numeroCuenta')?.invalid || this.userForm.get('banco')?.invalid) {
+      this.errorMessage = 'Revise los datos de la cuenta bancaria.';
+      return true;
+    }
+    return false;
   }
 
   private initializeForm(): void {
@@ -94,8 +153,11 @@ export class FormUser implements OnInit {
       schoolSearchTerm: [''],
       password: ['', passwordValidators],
       confirmPassword: ['', this.editMode ? [] : [Validators.required]],
-      valorHora: ['', [Validators.min(0)]]
-    }, { validators: this.createPasswordMatchValidator() });
+      valorHora: ['', [Validators.min(0)]],
+      banco: ['', [Validators.maxLength(100)]],
+      tipoCuenta: [''],
+      numeroCuenta: ['', [Validators.pattern(/^[0-9]{6,20}$/)]]
+    }, { validators: [this.createPasswordMatchValidator(), FormUser.cuentaCompleta] });
 
     // Hacer el campo de colegio requerido solo para ciertos roles
     this.updateSchoolValidation();
@@ -226,8 +288,12 @@ export class FormUser implements OnInit {
       return;
     }
 
-    this.isSubmitting = true;
     this.errorMessage = '';
+    if (this.esDocente && this.cuentaDisponible && this.cuentaInvalida()) {
+      this.notificationService.showError('Cuenta bancaria incompleta', this.errorMessage);
+      return;
+    }
+    this.isSubmitting = true;
 
     if (this.editMode) {
       this.updateUser();
@@ -257,6 +323,8 @@ export class FormUser implements OnInit {
     if (valorHora !== null && valorHora !== undefined && valorHora !== '') {
       userData.valor_hora = parseFloat(valorHora);
     }
+
+    if (this.esDocente && this.cuentaDisponible) Object.assign(userData, this.datosCuenta());
 
     this.userService.createUser(userData).subscribe({
       next: (response) => {
@@ -317,6 +385,8 @@ export class FormUser implements OnInit {
     if (valorHora !== null && valorHora !== undefined && valorHora !== '') {
       userData.valor_hora = parseFloat(valorHora);
     }
+
+    if (this.esDocente && this.cuentaDisponible) Object.assign(userData, this.datosCuenta());
 
     // Verificar que al menos un campo tenga valor
     if (Object.keys(userData).length === 0) {
@@ -425,4 +495,5 @@ export class FormUser implements OnInit {
   get password() { return this.userForm.get('password'); }
   get confirmPassword() { return this.userForm.get('confirmPassword'); }
   get valorHora() { return this.userForm.get('valorHora'); }
+  get numeroCuenta() { return this.userForm.get('numeroCuenta'); }
 }

@@ -223,6 +223,34 @@
           <div class="tm-dato"><span>Total a pagar</span><b class="nm-total">{{ formatCurrency(getTotalPaymentAmount()) }}</b></div>
         </div>
 
+        <div class="nm-cuentas">
+          <span class="nm-cuentas-tit">Cuentas de destino</span>
+          @if (cargandoCuentas) {
+            <p class="nm-cuentas-aviso">Cargando cuentas bancarias…</p>
+          } @else if (errorCuentas) {
+            <p class="nm-cuentas-aviso nm-falta">No fue posible consultar las cuentas bancarias.</p>
+          } @else {
+            @for (c of cuentasPago; track c.id) {
+              <div class="nm-cuenta">
+                <div class="nm-cuenta-sup">
+                  <b>{{ c.nombre }}</b>
+                  <span>{{ formatCurrency(c.total) }}</span>
+                </div>
+                @if (c.numero) {
+                  <div class="nm-cuenta-inf">
+                    <span>{{ c.banco }} · {{ textoTipoCuenta(c.tipo) }} · <b>{{ c.numero }}</b></span>
+                    <button type="button" class="nm-copiar" (click)="copiarCuenta(c.numero)" title="Copiar número de cuenta" aria-label="Copiar número de cuenta">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                    </button>
+                  </div>
+                } @else {
+                  <div class="nm-cuenta-inf nm-falta">Sin cuenta bancaria registrada. Agréguela en Usuarios › Docente.</div>
+                }
+              </div>
+            }
+          }
+        </div>
+
         <label class="nm-campo">
           <span>Método de pago *</span>
           <select class="tm-campo" [(ngModel)]="paymentMethod">
