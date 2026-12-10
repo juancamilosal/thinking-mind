@@ -159,3 +159,13 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
 }
 
 #pr-estado, #pr-datos, #pr-documento { scroll-margin-top: 90px; }
+
+/* Colores para diferenciar acudiente (azul) y estudiante (verde azulado) */
+.pr-acu { background: #EFF6FF; border-color: #BFDBFE; }
+.pr-acu .tm-tarjeta-cab { border-bottom-color: #BFDBFE; }
+.pr-acu .pr-sec-n { background: #2563EB; color: #fff; }
+.pr-est { background: #F0FDFA; border-color: #99F6E4; }
+.pr-est .tm-tarjeta-cab { border-bottom-color: #99F6E4; }
+.pr-est .pr-sec-n { background: #0D9488; color: #fff; }
+.pr-acu .pr-inp, .pr-est .pr-inp { background-color: #fff; }
+.pr-est .pr-inp:focus { border-color: #0D9488; box-shadow: 0 0 0 4px rgba(13, 148, 136, .14); }

@@ -94,9 +94,6 @@
           <section id="pr-estado">
             <div class="tm-titulo" style="margin-bottom:16px">
               <div>
-                @if (clientData) {
-                  <p class="tm-migas" style="color:var(--tm-gris)">{{ clientData?.nombre }} {{ clientData?.apellido }} · {{ paymentForm.get('guardianDocumentType')?.value }} {{ paymentForm.get('guardianDocumentNumber')?.value }}</p>
-                }
                 <h1>Programas registrados</h1>
                 <p>Consulta el estado de cuenta y realiza tus pagos.</p>
               </div>
@@ -186,7 +183,7 @@
         <div class="pr-datos" id="pr-datos" [class.pr-solo]="showRegisteredCourses && !showAddCourseForm" [class.pr-oculto]="!mostrarDatos && !showRegisteredCourses">
           <div class="pr-col">
             <!-- Información del Acudiente -->
-            <div class="tm-tarjeta">
+            <div class="tm-tarjeta pr-acu">
               <div class="tm-tarjeta-cab">
                 <div class="pr-sec">
                   <span class="pr-sec-n">1</span>
@@ -289,7 +286,7 @@
 
             <!-- Información del Estudiante -->
             @if (!showRegisteredCourses || showAddCourseForm) {
-              <div class="tm-tarjeta" style="overflow:visible;position:relative;z-index:30">
+              <div class="tm-tarjeta pr-est" style="overflow:visible;position:relative;z-index:30">
                 <div class="tm-tarjeta-cab">
                   <div class="pr-sec">
                     <span class="pr-sec-n">2</span>
