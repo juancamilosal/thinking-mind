@@ -41,8 +41,8 @@
 .pg-ver-mas { font-size: 12.5px; font-weight: 600; color: var(--tm-azul); background: none; border: 0; padding: 4px 0; cursor: pointer; text-align: left; }
 .pg-ver-mas:hover { text-decoration: underline; }
 .pg-sin-colegios { margin-top: 14px; border-top: 1px solid var(--tm-borde); padding-top: 12px; font-size: 12.5px; color: var(--tm-gris); }
-.pg-acciones { display: flex; gap: 8px; margin-top: auto; padding-top: 14px; }
-.pg-acciones .tm-btn { flex: 1; }
+.pg-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 14px; }
+.pg-acciones .tm-btn { flex: 1 1 auto; justify-content: center; }
 
 /* ---------- Rejilla y esqueleto ---------- */
 .pg-rejilla { align-items: stretch; }

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, MonoTypeOperatorFunction, of } from 'rxjs';
+import { Observable, MonoTypeOperatorFunction, forkJoin, of } from 'rxjs';
 import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ResponseAPI } from '../models/ResponseAPI';
@@ -18,6 +18,22 @@ export interface ResumenEdicion {
   inscritos: number;
   pagados: number;
   conSaldo: number;
+  /** Cuentas (programa e inscripción) que se marcan como archivadas. */
+  ids?: string[];
+}
+
+/** Estudiantes de un programa agrupados por edición (para archivar el programa completo). */
+export interface GrupoEdicion {
+  clave: string;
+  edicion: string | null;
+  inscritos: number;
+  pagados: number;
+  pendientes: number;
+  devoluciones: number;
+  colegios: string[];
+  fechaInicio: string | null;
+  fechaFin: string | null;
+  ids: string[];
 }
 
 /**
@@ -52,6 +68,8 @@ export class EdicionesArchivadasService {
         map(r => {
           const claves = new Set<string>();
           for (const h of r.data || []) {
+            // Archivos de programa completo: sus cuentas quedan marcadas con fecha_archivado, no usan clave
+            if (!h?.colegio_id && !h?.id_colegios_cursos) continue;
             const independiente = !!h?.id_colegios_cursos?.programa_independiente;
             const colegio = independiente ? '*' : EdicionesArchivadasService.id(h.colegio_id);
             claves.add(`${EdicionesArchivadasService.id(h.curso_id)}|${colegio}|${EdicionesArchivadasService.claveEdicion(h.edicion)}`);
@@ -71,7 +89,9 @@ export class EdicionesArchivadasService {
   }
 
   esArchivada(claves: Set<string>, cuenta: any): boolean {
-    if (!claves.size || !cuenta) return false;
+    if (!cuenta) return false;
+    if (cuenta.fecha_archivado || cuenta.id_inscripcion?.fecha_archivado) return true;
+    if (!claves.size) return false;
     const curso = EdicionesArchivadasService.id(cuenta.curso_id) || EdicionesArchivadasService.id(cuenta.id_inscripcion?.curso_id);
     const estudiante = cuenta.estudiante_id || cuenta.id_inscripcion?.estudiante_id;
     const colegio = EdicionesArchivadasService.id(estudiante?.colegio_id);
@@ -83,7 +103,7 @@ export class EdicionesArchivadasService {
   sinArchivadas<T extends ResponseAPI<any[]>>(): MonoTypeOperatorFunction<T> {
     return (fuente: Observable<T>) => this.obtenerClaves().pipe(
       switchMap(claves => fuente.pipe(
-        map(r => (claves.size ? { ...r, data: (r.data || []).filter(c => !this.esArchivada(claves, c)) } : r) as T)
+        map(r => ({ ...r, data: (r.data || []).filter(c => !this.esArchivada(claves, c)) }) as T)
       ))
     );
   }
@@ -92,8 +112,7 @@ export class EdicionesArchivadasService {
   resumenEdicion(colegioCurso: any, cursoId: string): Observable<ResumenEdicion> {
     const params: any = {
       'filter[curso_id][_eq]': cursoId,
-      'filter[es_inscripcion][_eq]': 'FALSE',
-      fields: 'id,estado,saldo,monto,edicion_programa',
+      fields: 'id,estado,saldo,monto,edicion_programa,es_inscripcion,fecha_archivado',
       limit: '-1'
     };
     if (!colegioCurso?.programa_independiente) {
@@ -102,16 +121,18 @@ export class EdicionesArchivadasService {
     const clave = EdicionesArchivadasService.claveEdicion(colegioCurso?.edicion);
     return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(
       map(r => {
-        const cuentas = (r.data || []).filter(c => EdicionesArchivadasService.claveEdicion(c.edicion_programa) === clave);
+        const deEdicion = (r.data || []).filter(c => EdicionesArchivadasService.claveEdicion(c.edicion_programa) === clave);
+        const cuentas = deEdicion.filter(c => !EdicionesArchivadasService.esInscripcion(c));
         const pagados = cuentas.filter(c => String(c.estado || '').toUpperCase() === 'PAGADA').length;
-        return { inscritos: cuentas.length, pagados, conSaldo: cuentas.length - pagados };
+        const ids = deEdicion.filter(c => !c.fecha_archivado).map(c => c.id);
+        return { inscritos: cuentas.length, pagados, conSaldo: cuentas.length - pagados, ids };
       })
     );
   }
 
   /** Guarda la foto de la edición actual en historial_programas y abre la siguiente en el mismo registro. */
   archivarYAbrir(colegioCurso: any, cursoId: string, resumen: ResumenEdicion, nueva: NuevaEdicion): Observable<any> {
-    const ahora = new Date();
+    const ahora = EdicionesArchivadasService.ahora();
     const hoy = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
     const foto = {
       curso_id: cursoId,
@@ -137,6 +158,7 @@ export class EdicionesArchivadasService {
       precio_inscripcion: nueva.precio_inscripcion
     };
     return this.http.post<ResponseAPI<any>>(environment.historial_programas, foto).pipe(
+      switchMap(() => this.marcar(resumen.ids || [], foto.fecha_archivado)),
       switchMap(() => this.http.patch<ResponseAPI<any>>(`${environment.colegio_cursos}/${colegioCurso.id}`, cambios)),
       map(r => {
         this.invalidar();
@@ -161,10 +183,16 @@ export class EdicionesArchivadasService {
     const params: any = {
       'filter[curso_id][_eq]': EdicionesArchivadasService.id(h.curso_id),
       'filter[es_inscripcion][_eq]': 'FALSE',
-      fields: 'id,monto,saldo,estado,edicion_programa,fecha_inscripcion,estudiante_id.nombre,estudiante_id.apellido,estudiante_id.tipo_documento,estudiante_id.numero_documento,estudiante_id.grado,estudiante_id.colegio_id.nombre,cliente_id.nombre,cliente_id.apellido,cliente_id.celular,cliente_id.email',
+      fields: EdicionesArchivadasService.CAMPOS_ESTUDIANTE,
       sort: 'estudiante_id.apellido',
       limit: '-1'
     };
+    if (EdicionesArchivadasService.esProgramaCompleto(h)) {
+      // Archivo del programa completo: son exactamente las cuentas marcadas en ese momento
+      const t = new Date(h.fecha_archivado).getTime();
+      params['filter[fecha_archivado][_between]'] = `${new Date(t - 2000).toISOString()},${new Date(t + 2000).toISOString()}`;
+      return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(map(r => r.data || []));
+    }
     if (!h?.id_colegios_cursos?.programa_independiente) {
       params['filter[estudiante_id][colegio_id][_eq]'] = EdicionesArchivadasService.id(h.colegio_id);
     }
@@ -174,7 +202,154 @@ export class EdicionesArchivadasService {
     );
   }
 
-  /** Siguiente número de edición: «Sin edición» cuenta como la 1. */
+  // ---------- Archivo por cuenta (fecha_archivado en cuentas_cobrar) ----------
+
+  static readonly CAMPOS_ESTUDIANTE = 'id,monto,saldo,estado,edicion_programa,fecha_inscripcion,fecha_archivado,id_inscripcion,curso_id.id,curso_id.nombre,estudiante_id.nombre,estudiante_id.apellido,estudiante_id.tipo_documento,estudiante_id.numero_documento,estudiante_id.grado,estudiante_id.colegio_id.nombre,cliente_id.nombre,cliente_id.apellido,cliente_id.celular,cliente_id.email';
+
+  /** Fecha de archivo sin milisegundos (se guarda igual en el historial y en las cuentas). */
+  private static ahora(): Date {
+    const d = new Date();
+    d.setMilliseconds(0);
+    return d;
+  }
+
+  static esInscripcion(c: any): boolean {
+    return String(c?.es_inscripcion ?? '').toUpperCase() === 'TRUE';
+  }
+
+  /** Registro del historial que archivó el programa en todos los colegios a la vez. */
+  static esProgramaCompleto(h: any): boolean {
+    return !!h && !h.colegio_id && !h.id_colegios_cursos;
+  }
+
+  /** Marca (o desmarca con null) varias cuentas como archivadas. */
+  private marcar(ids: string[], fecha: string | null): Observable<any> {
+    const unicos = [...new Set(ids.filter(Boolean))];
+    if (!unicos.length) return of(null);
+    const lotes: string[][] = [];
+    for (let i = 0; i < unicos.length; i += 100) lotes.push(unicos.slice(i, i + 100));
+    return lotes.reduce<Observable<any>>(
+      (cadena, lote) => cadena.pipe(switchMap(() => this.http.patch(environment.accountsReceivable, { keys: lote, data: { fecha_archivado: fecha } }))),
+      of(null)
+    ).pipe(map(r => {
+      this.invalidar();
+      return r;
+    }));
+  }
+
+  /** Estudiantes activos (sin archivar) de un programa en todos los colegios, agrupados por edición. */
+  gruposDelPrograma(cursoId: string): Observable<GrupoEdicion[]> {
+    const params: any = {
+      'filter[curso_id][_eq]': cursoId,
+      'filter[fecha_archivado][_null]': 'true',
+      fields: 'id,estado,es_inscripcion,edicion_programa,fecha_inscripcion,fecha_finalizacion,estudiante_id.colegio_id.nombre',
+      limit: '-1'
+    };
+    return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(
+      map(r => {
+        const grupos = new Map<string, GrupoEdicion>();
+        for (const c of r.data || []) {
+          const clave = EdicionesArchivadasService.claveEdicion(c.edicion_programa);
+          let g = grupos.get(clave);
+          if (!g) {
+            g = { clave, edicion: clave === 'sin-edicion' ? null : clave, inscritos: 0, pagados: 0, pendientes: 0, devoluciones: 0, colegios: [], fechaInicio: null, fechaFin: null, ids: [] };
+            grupos.set(clave, g);
+          }
+          g.ids.push(c.id);
+          if (EdicionesArchivadasService.esInscripcion(c)) continue;
+          g.inscritos++;
+          const estado = String(c.estado || '').toUpperCase();
+          if (estado === 'PAGADA') g.pagados++;
+          else if (estado === 'DEVOLUCION') g.devoluciones++;
+          else g.pendientes++;
+          const colegio = c.estudiante_id?.colegio_id?.nombre;
+          if (colegio && !g.colegios.includes(colegio)) g.colegios.push(colegio);
+          const ini = c.fecha_inscripcion ? String(c.fecha_inscripcion).slice(0, 10) : null;
+          const fin = c.fecha_finalizacion ? String(c.fecha_finalizacion).slice(0, 10) : null;
+          if (ini && (!g.fechaInicio || ini < g.fechaInicio)) g.fechaInicio = ini;
+          if (fin && (!g.fechaFin || fin > g.fechaFin)) g.fechaFin = fin;
+        }
+        // Primero «Sin edición», luego por número de edición
+        return [...grupos.values()].sort((a, b) => {
+          if (a.edicion === null) return -1;
+          if (b.edicion === null) return 1;
+          return (parseInt(a.edicion, 10) || 0) - (parseInt(b.edicion, 10) || 0) || a.edicion.localeCompare(b.edicion);
+        });
+      })
+    );
+  }
+
+  /** Archiva una edición del programa en todos los colegios: guarda la foto y marca sus cuentas. */
+  archivarEdicionPrograma(cursoId: string, grupo: GrupoEdicion): Observable<any> {
+    const fecha = EdicionesArchivadasService.ahora().toISOString();
+    const foto = {
+      curso_id: cursoId,
+      colegio_id: null,
+      id_colegios_cursos: null,
+      edicion: grupo.edicion,
+      fecha_inicio: grupo.fechaInicio,
+      fecha_finalizacion: grupo.fechaFin,
+      fecha_archivado: fecha,
+      inscritos: grupo.inscritos,
+      pagados: grupo.pagados
+    };
+    return this.http.post<ResponseAPI<any>>(environment.historial_programas, foto).pipe(
+      switchMap(() => this.marcar(grupo.ids, fecha))
+    );
+  }
+
+  /** Archiva un solo estudiante (su cuenta del programa y la de inscripción, si tiene). */
+  archivarEstudiante(cuenta: any): Observable<any> {
+    return this.marcar([cuenta?.id, EdicionesArchivadasService.id(cuenta?.id_inscripcion)], EdicionesArchivadasService.ahora().toISOString());
+  }
+
+  /** Devuelve un estudiante archivado a los listados activos. */
+  restaurarEstudiante(cuenta: any): Observable<any> {
+    return this.marcar([cuenta?.id, EdicionesArchivadasService.id(cuenta?.id_inscripcion)], null);
+  }
+
+  /** Estudiantes archivados uno a uno (los de ediciones completas se ven en cada edición). */
+  estudiantesArchivados(): Observable<any[]> {
+    const params: any = {
+      'filter[es_inscripcion][_eq]': 'FALSE',
+      'filter[fecha_archivado][_nnull]': 'true',
+      fields: EdicionesArchivadasService.CAMPOS_ESTUDIANTE,
+      sort: '-fecha_archivado',
+      limit: '-1'
+    };
+    return forkJoin([
+      this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(map(r => r.data || [])),
+      this.http.get<ResponseAPI<any[]>>(environment.historial_programas, { params: { 'filter[fecha_archivado][_nnull]': 'true', fields: 'fecha_archivado', limit: '-1' } }).pipe(map(r => r.data || []), catchError(() => of([])))
+    ]).pipe(
+      map(([cuentas, fotos]) => {
+        // Se quitan las que se archivaron junto con una edición (misma fecha que una foto del historial)
+        const fechas = fotos.map(f => new Date(f.fecha_archivado).getTime());
+        return cuentas.filter(c => {
+          const t = new Date(c.fecha_archivado).getTime();
+          return !fechas.some(f => Math.abs(f - t) <= 2000);
+        });
+      })
+    );
+  }
+
+  /** Ediciones que tienen cuentas en un programa (para el filtro de Cuentas por cobrar). */
+  edicionesDePrograma(cursoId: string): Observable<string[]> {
+    const params: any = {
+      'aggregate[count]': 'id',
+      'groupBy[]': 'edicion_programa',
+      'filter[curso_id][_eq]': cursoId,
+      limit: '-1'
+    };
+    return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(
+      map(r => {
+        const claves = [...new Set((r.data || []).map(x => EdicionesArchivadasService.claveEdicion(x.edicion_programa)))];
+        return claves.sort((a, b) => a === 'sin-edicion' ? -1 : b === 'sin-edicion' ? 1 : (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || a.localeCompare(b));
+      }),
+      catchError(() => of([]))
+    );
+  }
+
+    /** Siguiente número de edición: «Sin edición» cuenta como la 1. */
   static siguienteEdicion(actual: any): string {
     const n = parseInt(String(actual ?? '').trim(), 10);
     return String((isNaN(n) ? 1 : n) + 1);

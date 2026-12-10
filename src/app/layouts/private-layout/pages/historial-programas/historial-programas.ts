@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 
 /** Historial de programas realizados: ediciones archivadas por colegio y sus estudiantes. */
 @Component({
@@ -26,15 +27,60 @@ export class HistorialProgramas implements OnInit {
   buscaEstudiante = '';
   descargando = false;
 
+  vista: 'ediciones' | 'estudiantes' = 'ediciones';
+  sueltos: any[] = [];
+  cargandoSueltos = true;
+  errorSueltos = false;
+  buscaSuelto = '';
+  restaurando: string | null = null;
+
   private static readonly COLORES = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
 
-  constructor(private archivadas: EdicionesArchivadasService, private cdr: ChangeDetectorRef) {}
+  constructor(private archivadas: EdicionesArchivadasService, private cdr: ChangeDetectorRef, private notificationService: NotificationService) {}
 
   ngOnInit(): void {
     this.archivadas.listarArchivadas().subscribe({
       next: (r) => { this.ediciones = r; this.cargando = false; this.cdr.detectChanges(); },
       error: () => { this.error = true; this.cargando = false; this.cdr.detectChanges(); }
     });
+    this.archivadas.estudiantesArchivados().subscribe({
+      next: (r) => { this.sueltos = r; this.cargandoSueltos = false; this.cdr.detectChanges(); },
+      error: () => { this.errorSueltos = true; this.cargandoSueltos = false; this.cdr.detectChanges(); }
+    });
+  }
+
+  get sueltosFiltrados(): any[] {
+    const q = this.normalizar(this.buscaSuelto);
+    if (!q) return this.sueltos;
+    return this.sueltos.filter(c => this.normalizar(`${this.nombreEstudiante(c)} ${c.estudiante_id?.numero_documento || ''} ${c.curso_id?.nombre || ''} ${this.nombreAcudiente(c)}`).includes(q));
+  }
+
+  /** Devuelve el estudiante a Inscripciones. */
+  restaurar(c: any): void {
+    if (this.restaurando) return;
+    this.restaurando = c.id;
+    this.cdr.detectChanges();
+    this.archivadas.restaurarEstudiante(c).subscribe({
+      next: () => {
+        this.restaurando = null;
+        this.sueltos = this.sueltos.filter(x => x.id !== c.id);
+        this.notificationService.showSuccess('Estudiante restaurado', `${this.nombreEstudiante(c)} vuelve a verse en Inscripciones.`);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.restaurando = null;
+        this.notificationService.showError('No se pudo restaurar', 'Intenta de nuevo.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  esCompleto(e: any): boolean { return EdicionesArchivadasService.esProgramaCompleto(e); }
+
+  /** Colegio de la edición; las archivadas para todo el programa no tienen uno. */
+  nombreColegio(e: any): string {
+    if (EdicionesArchivadasService.esProgramaCompleto(e)) return 'Todos los colegios';
+    return e?.colegio_id?.nombre || 'Sin colegio';
   }
 
   get anios(): string[] {
@@ -48,7 +94,7 @@ export class HistorialProgramas implements OnInit {
     return this.ediciones.filter(e => {
       if (this.anio && this.anioDe(e) !== this.anio) return false;
       if (!q) return true;
-      return this.normalizar(`${e.curso_id?.nombre || ''} ${e.colegio_id?.nombre || ''} ${e.colegio_id?.ciudad || ''}`).includes(q);
+      return this.normalizar(`${e.curso_id?.nombre || ''} ${this.nombreColegio(e)} ${e.colegio_id?.ciudad || ''}`).includes(q);
     });
   }
 
@@ -113,14 +159,15 @@ export class HistorialProgramas implements OnInit {
       const libro = new (ExcelJS.Workbook || ExcelJS.default.Workbook)();
       const hoja = libro.addWorksheet('Estudiantes');
       const e = this.seleccionada;
-      hoja.addRow([`${e.curso_id?.nombre || ''} · ${e.colegio_id?.nombre || ''} · ${this.edicionTexto(e)}`]).font = { bold: true, size: 13 };
+      hoja.addRow([`${e.curso_id?.nombre || ''} · ${this.nombreColegio(e)} · ${this.edicionTexto(e)}`]).font = { bold: true, size: 13 };
       hoja.addRow([]);
-      const cab = hoja.addRow(['Estudiante', 'Documento', 'Grado', 'Acudiente', 'Celular', 'Correo', 'Valor', 'Pagado', 'Pendiente', 'Estado']);
+      const cab = hoja.addRow(['Estudiante', 'Documento', 'Colegio', 'Grado', 'Acudiente', 'Celular', 'Correo', 'Valor', 'Pagado', 'Pendiente', 'Estado']);
       cab.font = { bold: true };
       for (const c of this.estudiantes) {
         hoja.addRow([
           this.nombreEstudiante(c),
           `${c.estudiante_id?.tipo_documento || ''} ${c.estudiante_id?.numero_documento || ''}`.trim(),
+          c.estudiante_id?.colegio_id?.nombre || '',
           c.estudiante_id?.grado || '',
           this.nombreAcudiente(c),
           c.cliente_id?.celular || '',
@@ -131,13 +178,13 @@ export class HistorialProgramas implements OnInit {
           c.estado || ''
         ]);
       }
-      [28, 18, 10, 26, 14, 28, 14, 14, 14, 12].forEach((w, i) => (hoja.getColumn(i + 1).width = w));
-      [7, 8, 9].forEach(i => (hoja.getColumn(i).numFmt = '"$" #,##0'));
+      [28, 18, 30, 10, 26, 14, 28, 14, 14, 14, 12].forEach((w, i) => (hoja.getColumn(i + 1).width = w));
+      [8, 9, 10].forEach(i => (hoja.getColumn(i).numFmt = '"$" #,##0'));
       const buffer = await libro.xlsx.writeBuffer();
       const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Historial ${e.curso_id?.nombre || 'programa'} - ${e.colegio_id?.nombre || ''} - ${this.edicionTexto(e)}.xlsx`.replace(/[\\/:*?"<>|]/g, '');
+      a.download = `Historial ${e.curso_id?.nombre || 'programa'} - ${this.nombreColegio(e)} - ${this.edicionTexto(e)}.xlsx`.replace(/[\\/:*?"<>|]/g, '');
       a.click();
       URL.revokeObjectURL(url);
     } finally {

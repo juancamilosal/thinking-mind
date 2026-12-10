@@ -285,6 +285,7 @@
                                       </td>
                                       <td class="tm-num">
                                         <button type="button" class="tm-btn tm-btn-sm" (click)="viewStudent(studentWithAccount.student, studentWithAccount.account)">Ver</button>
+                                        <button type="button" class="tm-btn tm-btn-sm" title="Archivar estudiante: sale de la lista activa y pasa al Historial" (click)="pedirArchivar(studentWithAccount)">Archivar</button>
                                       </td>
                                     </tr>
                                   }
@@ -464,6 +465,7 @@
                                           </td>
                                           <td class="tm-num">
                                             <button type="button" class="tm-btn tm-btn-sm" (click)="viewStudent(studentWithAccount.student, studentWithAccount.account)">Ver</button>
+                                        <button type="button" class="tm-btn tm-btn-sm" title="Archivar estudiante: sale de la lista activa y pasa al Historial" (click)="pedirArchivar(studentWithAccount)">Archivar</button>
                                           </td>
                                         </tr>
                                       }
@@ -503,4 +505,31 @@
     (close)="closeDetail()"
     (edit)="editStudent($event)">
   </app-student-detail>
+}
+
+<!-- Confirmar archivo de un estudiante -->
+@if (archivando) {
+  <div class="tm-modal-fondo" (click)="!guardandoArchivo && cancelarArchivar()">
+    <div class="tm-modal" (click)="$event.stopPropagation()">
+      <div class="tm-modal-cab">
+        <div>
+          <h2>¿Archivar este estudiante?</h2>
+          <p>Sale de la lista activa y queda en el Historial de programas.</p>
+        </div>
+      </div>
+      <div class="tm-modal-cuerpo">
+        <div class="tm-bloque">
+          <div class="tm-dato"><span>Estudiante</span><b>{{ archivando.student.nombre }} {{ archivando.student.apellido }}</b></div>
+          <div class="tm-dato"><span>Documento</span><b>{{ archivando.student.tipo_documento }} {{ archivando.student.numero_documento }}</b></div>
+          <div class="tm-dato"><span>Programa</span><b>{{ $any(archivando.account).curso_id?.nombre || $any(archivando.account).id_inscripcion?.curso_id?.nombre || '—' }}</b></div>
+          <div class="tm-dato" style="border-bottom: 0"><span>Estado de la cuenta</span><b>{{ archivando.account.estado }}</b></div>
+        </div>
+        <p class="ls-nota">La cuenta no se borra: sigue en Cuentas por cobrar y se puede pagar. Si te equivocas, puedes restaurarlo desde el Historial de programas.</p>
+      </div>
+      <div class="tm-modal-pie">
+        <button type="button" class="tm-btn" (click)="cancelarArchivar()" [disabled]="guardandoArchivo">Cancelar</button>
+        <button type="button" class="tm-btn tm-btn-prim" (click)="confirmarArchivar()" [disabled]="guardandoArchivo">{{ guardandoArchivo ? 'Archivando…' : 'Archivar estudiante' }}</button>
+      </div>
+    </div>
+  </div>
 }

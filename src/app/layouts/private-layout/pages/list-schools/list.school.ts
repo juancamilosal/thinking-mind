@@ -8,6 +8,7 @@ import { School } from '../../../../core/models/School';
 import { AccountReceivable } from '../../../../core/models/AccountReceivable';
 import { Student } from '../../../../core/models/Student';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
 import { StudentDetail } from '../students/student-detail/student-detail';
 import { Client } from '../../../../core/models/Clients';
 import { Roles } from '../../../../core/const/Roles';
@@ -72,8 +73,54 @@ export class ListSchool implements OnInit {
     private accountReceivableService: AccountReceivableService,
     private schoolWithPaymentsService: SchoolWithPaymentsService,
     private notificationService: NotificationService,
-    private router: Router
+    private router: Router,
+    private archivadas: EdicionesArchivadasService
   ) { }
+
+  /** Estudiante que se va a archivar (ventana de confirmación). */
+  archivando: StudentWithAccount | null = null;
+  guardandoArchivo = false;
+
+  pedirArchivar(sw: StudentWithAccount): void {
+    this.archivando = sw;
+  }
+
+  cancelarArchivar(): void {
+    if (!this.guardandoArchivo) this.archivando = null;
+  }
+
+  confirmarArchivar(): void {
+    const sw = this.archivando;
+    if (!sw || this.guardandoArchivo) return;
+    this.guardandoArchivo = true;
+    this.archivadas.archivarEstudiante(sw.account).subscribe({
+      next: () => {
+        this.guardandoArchivo = false;
+        this.archivando = null;
+        this.quitarCuentaDeListas((sw.account as any).id);
+        this.notificationService.showSuccess('Estudiante archivado', `${sw.student?.nombre || ''} ${sw.student?.apellido || ''} pasó al Historial de programas.`.trim());
+      },
+      error: (e) => {
+        this.guardandoArchivo = false;
+        this.notificationService.showError('No se pudo archivar', e?.error?.errors?.[0]?.message || 'Intenta de nuevo.');
+      }
+    });
+  }
+
+  /** Quita la cuenta archivada de las listas que ya están en pantalla. */
+  private quitarCuentaDeListas(id: string): void {
+    for (const sd of this.schoolsWithAccounts as any[]) {
+      const antes = sd.students?.length || 0;
+      if (sd.accounts) sd.accounts = sd.accounts.filter((a: any) => a.id !== id);
+      if (sd.students) sd.students = sd.students.filter((x: any) => x.account?.id !== id);
+      if ((sd.students?.length || 0) < antes && sd.studentsCount > 0) sd.studentsCount--;
+    }
+    for (const sd of (this.schoolsWithCourses || []) as any[]) {
+      for (const cd of sd.courses || []) {
+        if (cd.students) cd.students = cd.students.filter((x: any) => x.account?.id !== id);
+      }
+    }
+  }
 
   // Método público para usar en el template
   isWillGoCourse(courseName: string): boolean {

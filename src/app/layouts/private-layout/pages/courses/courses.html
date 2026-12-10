@@ -84,6 +84,7 @@
               (editColegioCurso)="editColegioCurso($event)"
               (deleteColegioCurso)="deleteColegioCurso($event)"
               (archivarColegioCurso)="abrirArchivar(course, $event)"
+              (archivarPrograma)="abrirArchivarPrograma(course)"
             />
           }
         </div>
@@ -314,6 +315,13 @@
   </app-form-colegio-cursos>
 }
 
+@if (archivarPrograma) {
+  <app-archivar-programa
+    [course]="archivarPrograma"
+    (cerrar)="cerrarArchivarPrograma()"
+    (archivado)="onProgramaArchivado($event)">
+  </app-archivar-programa>
+}
 @if (archivar) {
   <app-archivar-edicion
     [course]="archivar.course"

@@ -34,7 +34,9 @@ export class SchoolWithPaymentsService {
       limit: limit.toString(),
       meta: 'total_count,filter_count',
       // Filtrar solo cuentas de curso (no inscripción)
-      'filter[es_inscripcion][_eq]': 'FALSE'
+      'filter[es_inscripcion][_eq]': 'FALSE',
+      // Las cuentas archivadas (estudiante o edición archivada) no se muestran en los listados activos
+      'filter[fecha_archivado][_null]': 'true'
     };
 
     if (schoolId && schoolId.trim()) {

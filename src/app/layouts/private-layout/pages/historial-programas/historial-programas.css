@@ -26,3 +26,4 @@
   .hp-tabla-est td[data-l]::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #64748B; }
   .hp-tabla-est .hp-td-estado { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; }
 }
+.hp-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }

@@ -172,6 +172,15 @@ export class AccountReceivableService {
       nextAndIndex++;
     }
 
+    // Filtro por edición del programa («sin-edicion» = cuentas sin edición)
+    if (filterParams.edicion) {
+      if (filterParams.edicion === 'sin-edicion') {
+        params['filter[edicion_programa][_null]'] = 'true';
+      } else {
+        params['filter[edicion_programa][_eq]'] = filterParams.edicion;
+      }
+    }
+
     // Filtro por fecha de finalización
     if (filterParams.fecha_finalizacion) {
       params['filter[fecha_finalizacion][_eq]'] = filterParams.fecha_finalizacion;

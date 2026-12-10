@@ -30,6 +30,59 @@
     </div>
   </div>
 
+  <div class="hp-tabs">
+    <button type="button" class="tm-chip" [class.tm-chip-on]="vista === 'ediciones'" (click)="vista = 'ediciones'">Ediciones archivadas</button>
+    <button type="button" class="tm-chip" [class.tm-chip-on]="vista === 'estudiantes'" (click)="vista = 'estudiantes'">
+      Estudiantes archivados{{ cargandoSueltos ? '' : ' (' + sueltos.length + ')' }}
+    </button>
+  </div>
+
+  @if (vista === 'estudiantes') {
+  <div class="tm-tarjeta">
+    <div class="tm-filtros">
+      <label class="tm-buscador">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" [(ngModel)]="buscaSuelto" placeholder="Buscar estudiante, documento o programa…">
+      </label>
+    </div>
+    @if (cargandoSueltos) {
+      <div class="tm-vacio">Cargando estudiantes archivados…</div>
+    } @else if (errorSueltos) {
+      <div class="tm-vacio">No se pudieron cargar los estudiantes archivados. Recarga la página.</div>
+    } @else if (!sueltosFiltrados.length) {
+      <div class="tm-vacio">
+        @if (sueltos.length) { No hay estudiantes con esa búsqueda. }
+        @else { No hay estudiantes archivados uno a uno. Se archivan desde Inscripciones con el botón «Archivar». }
+      </div>
+    } @else {
+      <div class="tm-tabla-cont">
+        <table class="tm-tabla tm-tabla-cel hp-tabla-est">
+          <thead><tr><th>Estudiante</th><th>Programa</th><th>Colegio</th><th>Pagado</th><th>Pendiente</th><th>Archivado</th><th></th></tr></thead>
+          <tbody>
+            @for (c of sueltosFiltrados; track c.id; let i = $index) {
+              <tr>
+                <td>
+                  <div class="tm-per">
+                    <span class="tm-avatar" [style.background]="color(i)">{{ iniciales(nombreEstudiante(c)) }}</span>
+                    <div><b>{{ nombreEstudiante(c) }}</b><span>{{ c.estudiante_id?.tipo_documento }} {{ c.estudiante_id?.numero_documento }}</span></div>
+                  </div>
+                </td>
+                <td data-l="Programa" class="hp-td-acud"><b class="hp-colegio">{{ c.curso_id?.nombre || '—' }}</b><span class="hp-sub">{{ c.edicion_programa ? 'Edición ' + c.edicion_programa : 'Sin edición' }}</span></td>
+                <td data-l="Colegio">{{ c.estudiante_id?.colegio_id?.nombre || '—' }}</td>
+                <td data-l="Pagado">$ {{ pagado(c) | number:'1.0-0':'es-CO' }}</td>
+                <td data-l="Pendiente" [class.hp-pend]="pendiente(c) > 0">$ {{ pendiente(c) | number:'1.0-0':'es-CO' }}</td>
+                <td data-l="Archivado">{{ c.fecha_archivado | date:'dd/MM/yyyy' }}</td>
+                <td class="hp-td-estado">
+                  <button type="button" class="tm-btn tm-btn-sm" (click)="restaurar(c)" [disabled]="restaurando === c.id">{{ restaurando === c.id ? 'Restaurando…' : 'Restaurar' }}</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+  } @else {
   <div class="tm-tarjeta">
     <div class="tm-filtros">
       <label class="tm-buscador">
@@ -49,7 +102,7 @@
     } @else if (!filtradas.length) {
       <div class="tm-vacio">
         @if (ediciones.length) { No hay ediciones con esos filtros. }
-        @else { Aún no hay ediciones archivadas. Se archivan desde Programas con el botón «Archivar edición» de cada colegio. }
+        @else { Aún no hay ediciones archivadas. Se archivan desde Programas con el botón «Archivar» del programa o «Archivar edición» de cada colegio. }
       </div>
     } @else {
       <div class="tm-tabla-cont">
@@ -71,7 +124,7 @@
                   </div>
                 </td>
                 <td>
-                  <b class="hp-colegio">{{ e.colegio_id?.nombre || 'Sin colegio' }}</b>
+                  <b class="hp-colegio">{{ nombreColegio(e) }}</b>
                   <span class="hp-sub">{{ e.colegio_id?.ciudad || '' }}</span>
                 </td>
                 <td><span class="tm-estado tm-info">{{ edicionTexto(e) }}</span></td>
@@ -93,6 +146,7 @@
       </div>
     }
   </div>
+  }
 </div>
 
 @if (seleccionada) {
@@ -102,7 +156,7 @@
         <div>
           <h3>{{ seleccionada.curso_id?.nombre }} · {{ edicionTexto(seleccionada) }}</h3>
           <p class="tm-sub">
-            {{ seleccionada.colegio_id?.nombre || 'Sin colegio' }}
+            {{ nombreColegio(seleccionada) }}
             · {{ seleccionada.fecha_inicio ? (seleccionada.fecha_inicio | date:'dd/MM/yyyy') : '—' }} – {{ seleccionada.fecha_finalizacion ? (seleccionada.fecha_finalizacion | date:'dd/MM/yyyy') : '—' }}
           </p>
         </div>
@@ -134,7 +188,9 @@
                   <td>
                     <div class="tm-per">
                       <span class="tm-avatar" [style.background]="color(i)">{{ iniciales(nombreEstudiante(c)) }}</span>
-                      <div><b>{{ nombreEstudiante(c) }}</b><span>{{ c.estudiante_id?.tipo_documento }} {{ c.estudiante_id?.numero_documento }}</span></div>
+                      <div><b>{{ nombreEstudiante(c) }}</b><span>{{ c.estudiante_id?.tipo_documento }} {{ c.estudiante_id?.numero_documento }}</span>
+                        @if (esCompleto(seleccionada) && c.estudiante_id?.colegio_id?.nombre) { <span>{{ c.estudiante_id.colegio_id.nombre }}</span> }
+                      </div>
                     </div>
                   </td>
                   <td data-l="Grado">{{ c.estudiante_id?.grado || '—' }}</td>

@@ -1,3 +1,4 @@
+import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
 import {Component, OnInit, ChangeDetectorRef} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
@@ -50,10 +51,13 @@ export class AccountsReceivable implements OnInit {
     fechaCreacionDesde: '',
     fechaCreacionHasta: '',
     estado: '',
-    programa_id: ''
+    programa_id: '',
+    edicion: ''
   };
 
   courses: Course[] = [];
+  /** Ediciones del programa elegido en el filtro. */
+  edicionesPrograma: string[] = [];
   isLoadingCourses = false;
   schools: School[] = [];
   schoolSuggestions: School[] = [];
@@ -78,7 +82,8 @@ export class AccountsReceivable implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private confirmationService: ConfirmationService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private archivadas: EdicionesArchivadasService
   ) {
   }
 
@@ -131,6 +136,27 @@ export class AccountsReceivable implements OnInit {
   }
 
   // Método para aplicar filtros
+  /** Al cambiar de programa se reinicia la edición y se cargan las del nuevo programa. */
+  onProgramaChange(): void {
+    this.filters.edicion = '';
+    this.edicionesPrograma = [];
+    if (this.filters.programa_id) this.cargarEdicionesPrograma();
+    this.onFilterChange();
+  }
+
+  private cargarEdicionesPrograma(): void {
+    const id = this.filters.programa_id;
+    this.archivadas.edicionesDePrograma(id).subscribe(eds => {
+      if (this.filters.programa_id !== id) return;
+      this.edicionesPrograma = eds;
+      this.cdr.detectChanges();
+    });
+  }
+
+  textoEdicionFiltro(e: string): string {
+    return e === 'sin-edicion' ? 'Sin edición' : `Edición ${e}`;
+  }
+
   private applyFilters(): void {
     this.isLoading = true;
 
@@ -155,6 +181,10 @@ export class AccountsReceivable implements OnInit {
 
     if (this.filters.programa_id && this.filters.programa_id.trim()) {
       filterParams.programa_id = this.filters.programa_id.trim();
+    }
+
+    if (this.filters.programa_id && this.filters.edicion) {
+      filterParams.edicion = this.filters.edicion;
     }
 
     if (this.filters.fechaCreacionDesde) {
@@ -255,8 +285,10 @@ export class AccountsReceivable implements OnInit {
       fechaCreacionDesde: '',
       fechaCreacionHasta: '',
       estado: '',
-      programa_id: ''
+      programa_id: '',
+      edicion: ''
     };
+    this.edicionesPrograma = [];
     this.searchTerm = '';
     this.currentPage = 1;
     this.persistListState();
@@ -478,6 +510,7 @@ export class AccountsReceivable implements OnInit {
       this.filters.fechaCreacionHasta ||
       this.filters.estado.trim() ||
       this.filters.programa_id.trim() ||
+      this.filters.edicion.trim() ||
       this.searchTerm.trim()
     );
   }
@@ -1072,8 +1105,10 @@ export class AccountsReceivable implements OnInit {
         fechaCreacionDesde: typeof f.fechaCreacionDesde === 'string' ? f.fechaCreacionDesde : '',
         fechaCreacionHasta: typeof f.fechaCreacionHasta === 'string' ? f.fechaCreacionHasta : '',
         estado: typeof f.estado === 'string' ? f.estado : '',
-        programa_id: typeof f.programa_id === 'string' ? f.programa_id : ''
+        programa_id: typeof f.programa_id === 'string' ? f.programa_id : '',
+        edicion: typeof f.edicion === 'string' ? f.edicion : ''
       };
+      if (this.filters.programa_id) this.cargarEdicionesPrograma();
     } catch {
     }
   }

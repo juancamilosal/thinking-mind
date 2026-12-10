@@ -40,6 +40,7 @@ export class ProgramaTarjetaComponent {
   @Output() editColegioCurso = new EventEmitter<any>();
   @Output() deleteColegioCurso = new EventEmitter<any>();
   @Output() archivarColegioCurso = new EventEmitter<any>();
+  @Output() archivarPrograma = new EventEmitter<void>();
 
   showColegiosModal = false;
   imagenFallo = false;

@@ -33,3 +33,4 @@
   .tm-acciones-fila { justify-content: flex-start; }
   .tm-panel { padding: 12px; }
 }
+.ls-nota { margin-top: 12px; font-size: 12.5px; color: var(--tm-gris); line-height: 1.5; }

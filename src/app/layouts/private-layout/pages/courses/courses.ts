@@ -16,6 +16,7 @@ declare var gapi: any;
 declare var google: any;
 
 import { ArchivarEdicionComponent } from './archivar-edicion/archivar-edicion';
+import { ArchivarProgramaComponent } from './archivar-programa/archivar-programa';
 import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-courses',
@@ -29,6 +30,7 @@ import { RouterLink } from '@angular/router';
     FormCourse,
     ColegioCursosComponent,
     ArchivarEdicionComponent,
+    ArchivarProgramaComponent,
     RouterLink
   ],
   templateUrl: './courses.html',
@@ -43,6 +45,8 @@ export class Courses {
   showColegioForm = false;
   /** Programa y colegio cuya edición se va a archivar. */
   archivar: { course: Course; colegioCurso: any } | null = null;
+  /** Programa cuyos estudiantes se archivan en todos los colegios. */
+  archivarPrograma: Course | null = null;
   editMode = false;
   selectedCourse: Course | null = null;
   courses: Course[] = [];
@@ -348,6 +352,24 @@ export class Courses {
     const colegio = this.archivar?.colegioCurso?.colegio_id?.nombre || 'el colegio';
     this.archivar = null;
     this.notificationService.showSuccess('Edición archivada', `Se abrió la Edición ${nueva} en ${colegio}. Las nuevas inscripciones quedarán en su propia lista.`);
+    this.getCourse(this.searchTerm || undefined);
+    this.cdr.detectChanges();
+  }
+
+  abrirArchivarPrograma(course: Course) {
+    this.archivarPrograma = course;
+    this.cdr.detectChanges();
+  }
+
+  cerrarArchivarPrograma() {
+    this.archivarPrograma = null;
+    this.cdr.detectChanges();
+  }
+
+  onProgramaArchivado(r: { edicion: string; estudiantes: number }) {
+    const nombre = this.archivarPrograma?.nombre || 'el programa';
+    this.archivarPrograma = null;
+    this.notificationService.showSuccess('Estudiantes archivados', `${r.estudiantes} estudiante(s) de ${r.edicion} de ${nombre} pasaron al Historial de programas.`);
     this.getCourse(this.searchTerm || undefined);
     this.cdr.detectChanges();
   }

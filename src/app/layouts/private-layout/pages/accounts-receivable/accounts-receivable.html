@@ -116,12 +116,21 @@
           id="programa"
           class="tm-campo"
           [(ngModel)]="filters.programa_id"
-          (change)="onFilterChange()">
+          (change)="onProgramaChange()">
           <option value="">Programa: todos</option>
           @for (course of courses; track course.id) {
             <option [value]="course.id">{{ course.nombre }}</option>
           }
         </select>
+
+        @if (filters.programa_id && edicionesPrograma.length) {
+          <select id="edicion" class="tm-campo" [(ngModel)]="filters.edicion" (change)="onFilterChange()">
+            <option value="">Edición: todas</option>
+            @for (e of edicionesPrograma; track e) {
+              <option [value]="e">{{ textoEdicionFiltro(e) }}</option>
+            }
+          </select>
+        }
 
         <div class="cxc-fechas">
           <span>Creada</span>
