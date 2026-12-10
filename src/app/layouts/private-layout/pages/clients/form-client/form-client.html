@@ -97,6 +97,40 @@
     </div>
   </div>
 
+  @if (editMode) {
+    <div class="fc-est">
+      <div class="fc-est-cab">
+        <div>
+          <h4>Estudiantes a cargo</h4>
+          <p class="fc-est-sub">Estudiantes que tienen a este cliente como acudiente.</p>
+        </div>
+        @if (esAdmin) {
+          <button type="button" class="tm-btn tm-btn-sm" (click)="asignandoEstudiante = true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            Asignar estudiante
+          </button>
+        }
+      </div>
+      @if (cargandoEstudiantes) {
+        <p class="fc-est-vacio">Cargando estudiantes…</p>
+      } @else if (!estudiantes.length) {
+        <p class="fc-est-vacio">Este cliente no tiene estudiantes a cargo.</p>
+      } @else {
+        <ul class="fc-est-lista">
+          @for (e of estudiantes; track e.id) {
+            <li>
+              <b>{{ e.nombre }} {{ e.apellido }}</b>
+              <span>{{ e.tipo_documento }} {{ e.numero_documento }}@if (e.colegio_id?.nombre) { · {{ e.colegio_id.nombre }} }</span>
+            </li>
+          }
+        </ul>
+      }
+      @if (!esAdmin) {
+        <p class="fc-est-vacio">Solo un administrador puede asignar estudiantes a otro acudiente.</p>
+      }
+    </div>
+  }
+
   <!-- Botones -->
   <div class="tm-pie">
     @if(editMode) {
@@ -118,3 +152,12 @@
     </button>
   </div>
 </form>
+
+@if (asignandoEstudiante && clientData) {
+  <app-cambiar-acudiente
+    modo="estudiante"
+    [acudiente]="clientData"
+    (cerrar)="asignandoEstudiante = false"
+    (cambiado)="onEstudianteAsignado($event)">
+  </app-cambiar-acudiente>
+}

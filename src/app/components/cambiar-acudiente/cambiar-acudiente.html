@@ -1,0 +1,120 @@
+<div class="ca-fondo" (click)="!guardando && cerrar.emit()">
+  <div class="ca-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <div class="ca-cab">
+      <span class="ca-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M22 11h-6"/></svg>
+      </span>
+      <div class="ca-cab-txt">
+        @if (modo === 'acudiente') {
+          <h3>Cambiar acudiente</h3>
+          <p>Estudiante: <b>{{ nombre(estudiante) }}</b></p>
+        } @else {
+          <h3>Asignar estudiante</h3>
+          <p>Acudiente: <b>{{ nombre(acudiente) }}</b></p>
+        }
+      </div>
+      <button type="button" class="ca-x" aria-label="Cerrar" (click)="cerrar.emit()" [disabled]="guardando">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="ca-cuerpo">
+      @if (modo === 'acudiente') {
+        <div class="ca-actual">
+          <span>Acudiente actual</span>
+          @if (acudienteActual) {
+            <b>{{ nombre(acudienteActual) }}</b>
+            <small>{{ acudienteActual.tipo_documento }} {{ acudienteActual.numero_documento }}</small>
+          } @else {
+            <b>Sin acudiente asignado</b>
+          }
+        </div>
+      }
+
+      @if (paso === 'buscar') {
+        <p class="ca-eti">{{ modo === 'acudiente' ? 'Documento del nuevo acudiente' : 'Documento del estudiante' }}</p>
+        <form class="ca-doc" [formGroup]="busqueda" (ngSubmit)="buscar()">
+          <select class="tm-campo" formControlName="tipo" aria-label="Tipo de documento">
+            @for (t of TIPOS; track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+          </select>
+          <input class="tm-campo" formControlName="numero" inputmode="numeric" placeholder="Número de documento" autocomplete="off" aria-label="Número de documento">
+          <button type="submit" class="tm-btn tm-btn-prim" [disabled]="buscando">{{ buscando ? 'Buscando…' : 'Buscar' }}</button>
+        </form>
+        @if (invalido(busqueda, 'numero')) { <p class="ca-err">Ingrese un número de documento válido (solo números, mínimo 6).</p> }
+      }
+
+      @if (paso === 'confirmar' && encontrado) {
+        <p class="ca-eti">{{ modo === 'acudiente' ? 'Nuevo acudiente' : 'Estudiante encontrado' }}</p>
+        <div class="ca-ficha">
+          <b>{{ nombre(encontrado) }}</b>
+          <span>{{ encontrado.tipo_documento }} {{ encontrado.numero_documento }}</span>
+          @if (modo === 'acudiente') {
+            @if (encontrado.celular) { <span>{{ encontrado.celular }}</span> }
+            @if (encontrado.email) { <span>{{ encontrado.email }}</span> }
+          } @else {
+            @if (encontrado.colegio_id?.nombre) { <span>{{ encontrado.colegio_id.nombre }}</span> }
+            <span class="ca-sep">Acudiente actual: <b>{{ acudienteActual ? nombre(acudienteActual) : 'sin acudiente' }}</b></span>
+          }
+        </div>
+        @if (sinCambio) {
+          <p class="ca-info">{{ modo === 'acudiente' ? 'Esta persona ya es el acudiente del estudiante.' : 'Este estudiante ya está asignado a este acudiente.' }}</p>
+        } @else {
+          <p class="ca-nota">
+            @if (modo === 'acudiente') {
+              Desde ahora <b>{{ nombre(encontrado) }}</b> será el acudiente de <b>{{ nombre(estudiante) }}</b> y el único que podrá inscribirlo en programas.
+            } @else {
+              Desde ahora <b>{{ nombre(acudiente) }}</b> será el acudiente de <b>{{ nombre(encontrado) }}</b> y el único que podrá inscribirlo en programas.
+            }
+            Las cuentas por cobrar que ya existen no cambian.
+          </p>
+        }
+      }
+
+      @if (paso === 'crear') {
+        <p class="ca-info">No existe un acudiente con el documento <b>{{ busqueda.value.tipo }} {{ busqueda.value.numero }}</b>. Diligencie sus datos para crearlo.</p>
+        <form class="ca-form" [formGroup]="nuevo" (ngSubmit)="crearYAsignar()">
+          <label>Nombre *
+            <input class="tm-campo" formControlName="nombre" autocomplete="off">
+            @if (invalido(nuevo, 'nombre')) { <small class="ca-err">El nombre es obligatorio.</small> }
+          </label>
+          <label>Apellido *
+            <input class="tm-campo" formControlName="apellido" autocomplete="off">
+            @if (invalido(nuevo, 'apellido')) { <small class="ca-err">El apellido es obligatorio.</small> }
+          </label>
+          <label>Celular *
+            <input class="tm-campo" formControlName="celular" inputmode="numeric" maxlength="10" autocomplete="off">
+            @if (invalido(nuevo, 'celular')) { <small class="ca-err">Debe tener 10 dígitos.</small> }
+          </label>
+          <label>Correo electrónico *
+            <input class="tm-campo" type="email" formControlName="email" autocomplete="off">
+            @if (invalido(nuevo, 'email')) { <small class="ca-err">Ingrese un correo válido.</small> }
+          </label>
+          <label class="ca-ancho">Dirección *
+            <input class="tm-campo" formControlName="direccion" maxlength="80" autocomplete="off">
+            @if (invalido(nuevo, 'direccion')) { <small class="ca-err">Ingrese la dirección completa (mínimo 10 caracteres).</small> }
+          </label>
+        </form>
+      }
+
+      @if (error) { <p class="ca-err ca-err-caja">{{ error }}</p> }
+    </div>
+
+    <div class="ca-pie">
+      @if (paso === 'buscar') {
+        <button type="button" class="tm-btn" (click)="cerrar.emit()">Cancelar</button>
+      } @else {
+        <button type="button" class="tm-btn" (click)="volver()" [disabled]="guardando">Buscar otro documento</button>
+        @if (paso === 'confirmar' && !sinCambio) {
+          <button type="button" class="tm-btn tm-btn-prim" (click)="confirmar()" [disabled]="guardando">
+            {{ guardando ? 'Guardando…' : (modo === 'acudiente' ? 'Cambiar acudiente' : 'Asignar estudiante') }}
+          </button>
+        }
+        @if (paso === 'crear') {
+          <button type="button" class="tm-btn tm-btn-prim" (click)="crearYAsignar()" [disabled]="guardando">
+            {{ guardando ? 'Guardando…' : 'Crear acudiente y asignarlo' }}
+          </button>
+        }
+      }
+    </div>
+  </div>
+</div>

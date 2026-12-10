@@ -5,11 +5,16 @@ import {Client} from '../../../../../core/models/Clients';
 import {DOCUMENT_TYPE} from '../../../../../core/const/DocumentTypeConst';
 import {NotificationService} from '../../../../../core/services/notification.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectorRef } from '@angular/core';
+import { environment } from '../../../../../../environments/environment';
+import { CambiarAcudienteComponent } from '../../../../../components/cambiar-acudiente/cambiar-acudiente';
 
 @Component({
   selector: 'app-form-client',
   imports: [
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    CambiarAcudienteComponent
   ],
   templateUrl: './form-client.html',
   styles: [`
@@ -22,6 +27,15 @@ import { ConfirmationService } from '../../../../../core/services/confirmation.s
     .tm-giro { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: tm-giro .8s linear infinite; }
     @keyframes tm-giro { to { transform: rotate(360deg); } }
     @media (max-width: 640px) { .tm-pie .tm-btn { flex: 1; } }
+    .fc-est { margin: 0 18px 18px; border: 1px solid #E2E8F0; border-radius: 14px; padding: 14px 16px; }
+    .fc-est-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .fc-est-cab h4 { font-size: 14.5px; font-weight: 600; }
+    .fc-est-sub { font-size: 12.5px; color: #64748B; margin-top: 2px; }
+    .fc-est-lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+    .fc-est-lista li { display: flex; flex-direction: column; gap: 1px; padding: 9px 0; border-top: 1px dashed #E2E8F0; min-width: 0; }
+    .fc-est-lista b { font-size: 13.5px; font-weight: 600; }
+    .fc-est-lista span { font-size: 12px; color: #64748B; overflow-wrap: anywhere; }
+    .fc-est-vacio { font-size: 12.5px; color: #64748B; margin-top: 10px; }
   `]
 })
 export class FormClient implements OnInit, OnChanges {
@@ -38,16 +52,44 @@ export class FormClient implements OnInit, OnChanges {
     private fb: FormBuilder,
     private clientServices: ClientService,
     private notificationService: NotificationService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  /** Estudiantes que tienen a este cliente como acudiente. */
+  estudiantes: any[] = [];
+  cargandoEstudiantes = false;
+  /** Solo el administrador puede asignar estudiantes a otro acudiente. */
+  readonly esAdmin = CambiarAcudienteComponent.esAdministrador();
+  asignandoEstudiante = false;
 
   ngOnInit(): void {
     this.initForm();
+    this.cargarEstudiantes();
+  }
+
+  cargarEstudiantes(): void {
+    const id = this.clientData?.id;
+    if (!this.editMode || !id) { this.estudiantes = []; return; }
+    this.cargandoEstudiantes = true;
+    const params: any = { 'filter[acudiente][_eq]': String(id), fields: 'id,nombre,apellido,tipo_documento,numero_documento,grado,colegio_id.nombre', sort: 'nombre', limit: '-1' };
+    this.http.get<any>(environment.students, { params }).subscribe({
+      next: (r) => { this.estudiantes = r?.data || []; this.cargandoEstudiantes = false; this.cdr.detectChanges(); },
+      error: () => { this.estudiantes = []; this.cargandoEstudiantes = false; this.cdr.detectChanges(); }
+    });
+  }
+
+  onEstudianteAsignado(r: { estudiante: any; acudiente: any }): void {
+    this.asignandoEstudiante = false;
+    this.notificationService.showSuccess('Estudiante asignado', `${r.estudiante?.nombre || ''} ${r.estudiante?.apellido || ''} tiene ahora como acudiente a ${this.clientData?.nombre || ''} ${this.clientData?.apellido || ''}.`.replace(/\s+/g, ' ').trim());
+    this.cargarEstudiantes();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['clientData'] && this.clientForm) {
       this.loadClientData();
+      this.cargarEstudiantes();
     }
   }
 

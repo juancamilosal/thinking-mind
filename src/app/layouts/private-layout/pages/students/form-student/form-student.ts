@@ -9,11 +9,13 @@ import {School} from '../../../../../core/models/School';
 import {DOCUMENT_TYPE} from '../../../../../core/const/DocumentTypeConst';
 import {NotificationService} from '../../../../../core/services/notification.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
+import { CambiarAcudienteComponent } from '../../../../../components/cambiar-acudiente/cambiar-acudiente';
 
 @Component({
   selector: 'app-form-student',
   imports: [
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    CambiarAcudienteComponent
 ],
   templateUrl: './form-student.html',
   styleUrls: ['../tm-comun.css', './form-student.css']
@@ -33,6 +35,22 @@ export class FormStudent implements OnInit, OnChanges {
   guardianId: string = '';
   isSubmitting = false; // Nueva propiedad
   isDeleting = false;
+  /** Solo el administrador puede cambiar el acudiente de un estudiante ya registrado. */
+  readonly esAdmin = CambiarAcudienteComponent.esAdministrador();
+  cambiandoAcudiente = false;
+
+  get acudienteActual(): any {
+    const a: any = this.studentData?.acudiente;
+    return a && typeof a === 'object' ? a : null;
+  }
+
+  onAcudienteCambiado(r: { estudiante: any; acudiente: any }): void {
+    this.cambiandoAcudiente = false;
+    if (this.studentData) (this.studentData as any).acudiente = r.acudiente;
+    this.guardianId = r.acudiente?.id ? String(r.acudiente.id) : '';
+    this.notificationService.showSuccess('Acudiente actualizado', `${r.acudiente?.nombre || ''} ${r.acudiente?.apellido || ''} es ahora el acudiente del estudiante.`.replace(/\s+/g, ' ').trim());
+    this.cdRef.detectChanges();
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -313,7 +331,7 @@ export class FormStudent implements OnInit, OnChanges {
         grado: this.studentForm.get('grade')?.value,
         email: this.studentForm.get('email')?.value,
         colegio_id: this.studentForm.get('school')?.value,
-        acudiente: this.guardianId,
+        // El acudiente no se cambia aquí: solo el administrador lo hace con «Cambiar acudiente»
       };
 
       this.studentService.updateStudent(this.studentData.id, studentToUpdate).subscribe({

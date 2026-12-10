@@ -231,6 +231,27 @@
             <h3 style="font-size: 15px; font-weight: 600">Información del Acudiente</h3>
           </div>
 
+          @if (editMode) {
+            <div class="fs-acudiente">
+              @if (acudienteActual) {
+                <div class="fs-acu-info">
+                  <b>{{ acudienteActual.nombre }} {{ acudienteActual.apellido }}</b>
+                  <span>{{ acudienteActual.tipo_documento }} {{ acudienteActual.numero_documento }}</span>
+                </div>
+              } @else {
+                <div class="fs-acu-info"><b>Sin acudiente asignado</b></div>
+              }
+              @if (esAdmin) {
+                <button type="button" class="tm-btn tm-btn-sm" (click)="cambiandoAcudiente = true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM19 8v6M22 11h-6"/></svg>
+                  Cambiar acudiente
+                </button>
+              }
+            </div>
+            @if (!esAdmin) {
+              <p class="fs-acu-nota">Solo un administrador puede cambiar el acudiente del estudiante.</p>
+            }
+          } @else {
           <div class="tm-form-rejilla">
             <!-- Tipo de Documento del Acudiente -->
             <div>
@@ -335,6 +356,7 @@
               }
             </div>
           </div>
+          }
         </div>
 
         <!-- Botones -->
@@ -365,3 +387,12 @@
     </div>
   </div>
 </div>
+
+@if (cambiandoAcudiente && studentData) {
+  <app-cambiar-acudiente
+    modo="acudiente"
+    [estudiante]="studentData"
+    (cerrar)="cambiandoAcudiente = false"
+    (cambiado)="onAcudienteCambiado($event)">
+  </app-cambiar-acudiente>
+}
