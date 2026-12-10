@@ -396,7 +396,7 @@
                           autocomplete="off">
                       </div>
 
-                      @if (paymentForm.get('schoolSearchTerm')?.value && !isSchoolSelected && (filteredSchools.length > 0 || isLoadingSchools)) {
+                      @if (buscandoColegio && paymentForm.get('schoolSearchTerm')?.value && !isSchoolSelected && (filteredSchools.length > 0 || isLoadingSchools)) {
                         <div class="pr-lista"
                              (touchstart)="onResultsTouchStart()" (mousedown)="onResultsTouchStart()"
                              [ngStyle]="{ '-webkit-overflow-scrolling': 'touch' }">
@@ -422,7 +422,7 @@
                         </div>
                       }
 
-                      @if (paymentForm.get('schoolSearchTerm')?.value && !isSchoolSelected && !isLoadingSchools && filteredSchools.length === 0) {
+                      @if (buscandoColegio && (paymentForm.get('schoolSearchTerm')?.value || '').trim().length >= 2 && !isSchoolSelected && !isLoadingSchools && filteredSchools.length === 0) {
                         <div class="pr-lista">
                           <div class="pr-lista-msj">Colegio no encontrado</div>
                         </div>
