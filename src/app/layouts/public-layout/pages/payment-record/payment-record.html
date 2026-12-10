@@ -182,12 +182,14 @@
         <!-- Datos (acudiente, estudiante, programa) + resumen -->
         <div class="pr-datos" id="pr-datos" [class.pr-solo]="showRegisteredCourses && !showAddCourseForm" [class.pr-oculto]="!mostrarDatos && !showRegisteredCourses">
           <div class="pr-col">
+            <div class="pr-par">
             <!-- Información del Acudiente -->
             <div class="tm-tarjeta pr-acu">
               <div class="tm-tarjeta-cab">
                 <div class="pr-sec">
-                  <span class="pr-sec-n">1</span>
+                  <span class="pr-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></span>
                   <div>
+                    <span class="pr-eti-sec">Paso 2 · Acudiente</span>
                     <h3>Información del acudiente</h3>
                     <span class="tm-sub">Persona responsable del pago del programa</span>
                   </div>
@@ -289,8 +291,9 @@
               <div class="tm-tarjeta pr-est" style="overflow:visible;position:relative;z-index:30">
                 <div class="tm-tarjeta-cab">
                   <div class="pr-sec">
-                    <span class="pr-sec-n">2</span>
+                    <span class="pr-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.42A12.08 12.08 0 0119 14.9c0 .7-.06 1.38-.16 2.05A11.95 11.95 0 0112 20.06a11.95 11.95 0 01-6.84-3.11A12.1 12.1 0 015 14.9c0-1.5.27-2.93.84-4.32L12 14z"/></svg></span>
                     <div>
+                      <span class="pr-eti-sec">Paso 2 · Estudiante</span>
                       <h3>Información del estudiante</h3>
                       <span class="tm-sub">Estudiante que tomará el programa de idiomas</span>
                     </div>
@@ -482,7 +485,9 @@
                 </div>
               </div>
             }
+            </div>
 
+            <div class="pr-par2">
             <!-- Selección del Programa -->
             @if (isStudentInfoComplete() && (!showRegisteredCourses || showAddCourseForm)) {
               <div class="tm-tarjeta">
@@ -554,8 +559,6 @@
                 </div>
               </div>
             }
-          </div>
-
           <!-- Resumen fijo -->
           @if (!showRegisteredCourses || showAddCourseForm) {
             <div class="tm-tarjeta pr-resumen">
@@ -635,6 +638,9 @@
               </div>
             </div>
           }
+            </div>
+          </div>
+
         </div>
       </form>
     </main>
