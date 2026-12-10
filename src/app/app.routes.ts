@@ -103,6 +103,11 @@ export const routes: Routes = [
         component: Courses
       },
       {
+        path: 'historial-programas',
+        title: 'Thinking Mind | Historial de programas',
+        loadComponent: () => import('./layouts/private-layout/pages/historial-programas/historial-programas').then(m => m.HistorialProgramas)
+      },
+      {
         path: 'accounts-receivable',
         title: 'Thinking Mind | Cuentas por Cobrar',
         component: AccountsReceivable

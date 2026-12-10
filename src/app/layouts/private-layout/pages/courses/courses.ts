@@ -16,6 +16,7 @@ declare var gapi: any;
 declare var google: any;
 
 import { ArchivarEdicionComponent } from './archivar-edicion/archivar-edicion';
+import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-courses',
   standalone: true,
@@ -27,7 +28,8 @@ import { ArchivarEdicionComponent } from './archivar-edicion/archivar-edicion';
     ProgramaTarjetaComponent,
     FormCourse,
     ColegioCursosComponent,
-    ArchivarEdicionComponent
+    ArchivarEdicionComponent,
+    RouterLink
   ],
   templateUrl: './courses.html',
   styleUrls: ['./programas.css']

@@ -145,6 +145,35 @@ export class EdicionesArchivadasService {
     );
   }
 
+  /** Ediciones archivadas (más recientes primero) para el Historial de programas. */
+  listarArchivadas(): Observable<any[]> {
+    const params: any = {
+      'filter[fecha_archivado][_nnull]': 'true',
+      fields: '*,curso_id.id,curso_id.nombre,curso_id.img_url,colegio_id.id,colegio_id.nombre,colegio_id.ciudad,id_colegios_cursos.programa_independiente',
+      sort: '-fecha_archivado',
+      limit: '-1'
+    };
+    return this.http.get<ResponseAPI<any[]>>(environment.historial_programas, { params }).pipe(map(r => r.data || []));
+  }
+
+  /** Estudiantes (cuentas del programa) de una edición archivada. */
+  estudiantesDeEdicion(h: any): Observable<any[]> {
+    const params: any = {
+      'filter[curso_id][_eq]': EdicionesArchivadasService.id(h.curso_id),
+      'filter[es_inscripcion][_eq]': 'FALSE',
+      fields: 'id,monto,saldo,estado,edicion_programa,fecha_inscripcion,estudiante_id.nombre,estudiante_id.apellido,estudiante_id.tipo_documento,estudiante_id.numero_documento,estudiante_id.grado,estudiante_id.colegio_id.nombre,cliente_id.nombre,cliente_id.apellido,cliente_id.celular,cliente_id.email',
+      sort: 'estudiante_id.apellido',
+      limit: '-1'
+    };
+    if (!h?.id_colegios_cursos?.programa_independiente) {
+      params['filter[estudiante_id][colegio_id][_eq]'] = EdicionesArchivadasService.id(h.colegio_id);
+    }
+    const clave = EdicionesArchivadasService.claveEdicion(h.edicion);
+    return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(
+      map(r => (r.data || []).filter(c => EdicionesArchivadasService.claveEdicion(c.edicion_programa) === clave))
+    );
+  }
+
   /** Siguiente número de edición: «Sin edición» cuenta como la 1. */
   static siguienteEdicion(actual: any): string {
     const n = parseInt(String(actual ?? '').trim(), 10);

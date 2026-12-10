@@ -1,0 +1,152 @@
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
+
+/** Historial de programas realizados: ediciones archivadas por colegio y sus estudiantes. */
+@Component({
+  selector: 'app-historial-programas',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './historial-programas.html',
+  styleUrls: ['./historial-programas.css']
+})
+export class HistorialProgramas implements OnInit {
+  ediciones: any[] = [];
+  cargando = true;
+  error = false;
+  busqueda = '';
+  anio = '';
+
+  seleccionada: any = null;
+  estudiantes: any[] = [];
+  cargandoEstudiantes = false;
+  errorEstudiantes = false;
+  buscaEstudiante = '';
+  descargando = false;
+
+  private static readonly COLORES = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  constructor(private archivadas: EdicionesArchivadasService, private cdr: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.archivadas.listarArchivadas().subscribe({
+      next: (r) => { this.ediciones = r; this.cargando = false; this.cdr.detectChanges(); },
+      error: () => { this.error = true; this.cargando = false; this.cdr.detectChanges(); }
+    });
+  }
+
+  get anios(): string[] {
+    const s = new Set<string>();
+    for (const e of this.ediciones) { const a = this.anioDe(e); if (a) s.add(a); }
+    return [...s].sort().reverse();
+  }
+
+  get filtradas(): any[] {
+    const q = this.normalizar(this.busqueda);
+    return this.ediciones.filter(e => {
+      if (this.anio && this.anioDe(e) !== this.anio) return false;
+      if (!q) return true;
+      return this.normalizar(`${e.curso_id?.nombre || ''} ${e.colegio_id?.nombre || ''} ${e.colegio_id?.ciudad || ''}`).includes(q);
+    });
+  }
+
+  get totalEstudiantes(): number { return this.filtradas.reduce((s, e) => s + (Number(e.inscritos) || 0), 0); }
+  get totalPagados(): number { return this.filtradas.reduce((s, e) => s + (Number(e.pagados) || 0), 0); }
+  get totalProgramas(): number { return new Set(this.filtradas.map(e => e.curso_id?.id)).size; }
+
+  edicionTexto(e: any): string {
+    const v = e?.edicion;
+    return v === null || v === undefined || String(v).trim() === '' ? 'Sin edición' : `Edición ${String(v).trim()}`;
+  }
+
+  anioDe(e: any): string {
+    const f = e?.fecha_finalizacion || e?.fecha_archivado;
+    const d = f ? new Date(f) : null;
+    return d && !isNaN(d.getTime()) ? String(d.getFullYear()) : '';
+  }
+
+  color(i: number): string { return HistorialProgramas.COLORES[Math.abs(i) % HistorialProgramas.COLORES.length]; }
+
+  iniciales(texto: string): string {
+    return String(texto || '').trim().split(/\s+/).slice(0, 2).map(p => p.charAt(0)).join('').toUpperCase() || '?';
+  }
+
+  verEstudiantes(e: any): void {
+    this.seleccionada = e;
+    this.estudiantes = [];
+    this.buscaEstudiante = '';
+    this.errorEstudiantes = false;
+    this.cargandoEstudiantes = true;
+    this.cdr.detectChanges();
+    this.archivadas.estudiantesDeEdicion(e).subscribe({
+      next: (r) => { this.estudiantes = r; this.cargandoEstudiantes = false; this.cdr.detectChanges(); },
+      error: () => { this.errorEstudiantes = true; this.cargandoEstudiantes = false; this.cdr.detectChanges(); }
+    });
+  }
+
+  cerrarDetalle(): void {
+    this.seleccionada = null;
+    this.cdr.detectChanges();
+  }
+
+  get estudiantesFiltrados(): any[] {
+    const q = this.normalizar(this.buscaEstudiante);
+    if (!q) return this.estudiantes;
+    return this.estudiantes.filter(c => this.normalizar(`${this.nombreEstudiante(c)} ${c.estudiante_id?.numero_documento || ''} ${this.nombreAcudiente(c)}`).includes(q));
+  }
+
+  nombreEstudiante(c: any): string { return `${c?.estudiante_id?.nombre || ''} ${c?.estudiante_id?.apellido || ''}`.trim() || 'Sin nombre'; }
+  nombreAcudiente(c: any): string { return `${c?.cliente_id?.nombre || ''} ${c?.cliente_id?.apellido || ''}`.trim(); }
+  /** En cuentas_cobrar, «saldo» es lo abonado; lo pendiente es monto − saldo. */
+  pagado(c: any): number { return Number(c?.saldo) || 0; }
+  pendiente(c: any): number { return Math.max(0, (Number(c?.monto) || 0) - this.pagado(c)); }
+  estaPagada(c: any): boolean { return String(c?.estado || '').toUpperCase() === 'PAGADA'; }
+
+  async descargarExcel(): Promise<void> {
+    if (!this.seleccionada || this.descargando) return;
+    this.descargando = true;
+    this.cdr.detectChanges();
+    try {
+      const ExcelJS: any = await import('exceljs');
+      const libro = new (ExcelJS.Workbook || ExcelJS.default.Workbook)();
+      const hoja = libro.addWorksheet('Estudiantes');
+      const e = this.seleccionada;
+      hoja.addRow([`${e.curso_id?.nombre || ''} · ${e.colegio_id?.nombre || ''} · ${this.edicionTexto(e)}`]).font = { bold: true, size: 13 };
+      hoja.addRow([]);
+      const cab = hoja.addRow(['Estudiante', 'Documento', 'Grado', 'Acudiente', 'Celular', 'Correo', 'Valor', 'Pagado', 'Pendiente', 'Estado']);
+      cab.font = { bold: true };
+      for (const c of this.estudiantes) {
+        hoja.addRow([
+          this.nombreEstudiante(c),
+          `${c.estudiante_id?.tipo_documento || ''} ${c.estudiante_id?.numero_documento || ''}`.trim(),
+          c.estudiante_id?.grado || '',
+          this.nombreAcudiente(c),
+          c.cliente_id?.celular || '',
+          c.cliente_id?.email || '',
+          Number(c.monto) || 0,
+          this.pagado(c),
+          this.pendiente(c),
+          c.estado || ''
+        ]);
+      }
+      [28, 18, 10, 26, 14, 28, 14, 14, 14, 12].forEach((w, i) => (hoja.getColumn(i + 1).width = w));
+      [7, 8, 9].forEach(i => (hoja.getColumn(i).numFmt = '"$" #,##0'));
+      const buffer = await libro.xlsx.writeBuffer();
+      const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Historial ${e.curso_id?.nombre || 'programa'} - ${e.colegio_id?.nombre || ''} - ${this.edicionTexto(e)}.xlsx`.replace(/[\\/:*?"<>|]/g, '');
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      this.descargando = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  private normalizar(v: string): string {
+    return String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  }
+}

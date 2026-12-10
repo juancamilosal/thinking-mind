@@ -1,0 +1,158 @@
+<div class="tm-pagina">
+  <p class="tm-migas"><a routerLink="/private/courses">Programas</a> / <b>Historial</b></p>
+  <div class="tm-titulo">
+    <div>
+      <h1>Historial de programas</h1>
+      <p>Ediciones de programas ya realizadas y archivadas, con sus estudiantes.</p>
+    </div>
+  </div>
+
+  <div class="tm-kpis">
+    <div class="tm-kpi tm-kpi-azul">
+      <div class="tm-kpi-eti">Ediciones archivadas</div>
+      <div class="tm-kpi-val">{{ cargando ? '…' : filtradas.length }}</div>
+      <div class="tm-kpi-sub">De {{ totalProgramas }} programa(s)</div>
+    </div>
+    <div class="tm-kpi tm-kpi-morado">
+      <div class="tm-kpi-eti">Estudiantes</div>
+      <div class="tm-kpi-val">{{ cargando ? '…' : totalEstudiantes }}</div>
+      <div class="tm-kpi-sub">Inscritos al archivar</div>
+    </div>
+    <div class="tm-kpi tm-kpi-verde">
+      <div class="tm-kpi-eti">Pagados</div>
+      <div class="tm-kpi-val">{{ cargando ? '…' : totalPagados }}</div>
+      <div class="tm-kpi-sub">Con el programa pagado</div>
+    </div>
+    <div class="tm-kpi tm-kpi-naranja">
+      <div class="tm-kpi-eti">Con saldo</div>
+      <div class="tm-kpi-val">{{ cargando ? '…' : (totalEstudiantes - totalPagados) }}</div>
+      <div class="tm-kpi-sub">Al momento de archivar</div>
+    </div>
+  </div>
+
+  <div class="tm-tarjeta">
+    <div class="tm-filtros">
+      <label class="tm-buscador">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" [(ngModel)]="busqueda" placeholder="Buscar programa o colegio…">
+      </label>
+      <button type="button" class="tm-chip" [class.tm-chip-on]="!anio" (click)="anio = ''">Todos</button>
+      @for (a of anios; track a) {
+        <button type="button" class="tm-chip" [class.tm-chip-on]="anio === a" (click)="anio = a">{{ a }}</button>
+      }
+    </div>
+
+    @if (cargando) {
+      <div class="tm-vacio">Cargando historial…</div>
+    } @else if (error) {
+      <div class="tm-vacio">No se pudo cargar el historial. Recarga la página.</div>
+    } @else if (!filtradas.length) {
+      <div class="tm-vacio">
+        @if (ediciones.length) { No hay ediciones con esos filtros. }
+        @else { Aún no hay ediciones archivadas. Se archivan desde Programas con el botón «Archivar edición» de cada colegio. }
+      </div>
+    } @else {
+      <div class="tm-tabla-cont">
+        <table class="tm-tabla tm-tabla-cel">
+          <thead>
+            <tr><th>Programa</th><th>Colegio</th><th>Edición</th><th>Periodo</th><th>Estudiantes</th><th>Archivado</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (e of filtradas; track e.id; let i = $index) {
+              <tr>
+                <td>
+                  <div class="tm-per">
+                    @if (e.curso_id?.img_url) {
+                      <img class="hp-img" [src]="e.curso_id.img_url" alt="">
+                    } @else {
+                      <span class="tm-avatar" [style.background]="color(i)">{{ iniciales(e.curso_id?.nombre) }}</span>
+                    }
+                    <div><b>{{ e.curso_id?.nombre || 'Programa' }}</b></div>
+                  </div>
+                </td>
+                <td>
+                  <b class="hp-colegio">{{ e.colegio_id?.nombre || 'Sin colegio' }}</b>
+                  <span class="hp-sub">{{ e.colegio_id?.ciudad || '' }}</span>
+                </td>
+                <td><span class="tm-estado tm-info">{{ edicionTexto(e) }}</span></td>
+                <td class="hp-sub-td">
+                  {{ e.fecha_inicio ? (e.fecha_inicio | date:'dd/MM/yyyy') : '—' }} – {{ e.fecha_finalizacion ? (e.fecha_finalizacion | date:'dd/MM/yyyy') : '—' }}
+                </td>
+                <td>
+                  <b>{{ e.inscritos ?? '—' }}</b><span class="hp-sub-inl">&nbsp;inscritos</span>
+                  <span class="hp-sub">{{ e.pagados ?? 0 }} pagados</span>
+                </td>
+                <td class="hp-sub-td">{{ e.fecha_archivado | date:'dd/MM/yyyy' }}</td>
+                <td class="hp-acc">
+                  <button type="button" class="tm-btn tm-btn-sm" (click)="verEstudiantes(e)">Ver estudiantes</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (seleccionada) {
+  <div class="hp-fondo" (click)="cerrarDetalle()">
+    <div class="hp-modal" (click)="$event.stopPropagation()">
+      <div class="hp-cab">
+        <div>
+          <h3>{{ seleccionada.curso_id?.nombre }} · {{ edicionTexto(seleccionada) }}</h3>
+          <p class="tm-sub">
+            {{ seleccionada.colegio_id?.nombre || 'Sin colegio' }}
+            · {{ seleccionada.fecha_inicio ? (seleccionada.fecha_inicio | date:'dd/MM/yyyy') : '—' }} – {{ seleccionada.fecha_finalizacion ? (seleccionada.fecha_finalizacion | date:'dd/MM/yyyy') : '—' }}
+          </p>
+        </div>
+        <button type="button" class="tm-btn tm-btn-icono" (click)="cerrarDetalle()" title="Cerrar">✕</button>
+      </div>
+      <div class="hp-barra">
+        <label class="tm-buscador">
+          <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" [(ngModel)]="buscaEstudiante" placeholder="Buscar estudiante, documento o acudiente…">
+        </label>
+        <button type="button" class="tm-btn" (click)="descargarExcel()" [disabled]="cargandoEstudiantes || !estudiantes.length || descargando">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          {{ descargando ? 'Generando…' : 'Descargar Excel' }}
+        </button>
+      </div>
+      <div class="hp-cuerpo">
+        @if (cargandoEstudiantes) {
+          <div class="tm-vacio">Cargando estudiantes…</div>
+        } @else if (errorEstudiantes) {
+          <div class="tm-vacio">No se pudieron cargar los estudiantes.</div>
+        } @else if (!estudiantes.length) {
+          <div class="tm-vacio">Esta edición no tiene estudiantes registrados.</div>
+        } @else {
+          <table class="tm-tabla tm-tabla-cel">
+            <thead><tr><th>Estudiante</th><th>Grado</th><th>Acudiente</th><th>Valor</th><th>Pagado</th><th>Pendiente</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (c of estudiantesFiltrados; track c.id; let i = $index) {
+                <tr>
+                  <td>
+                    <div class="tm-per">
+                      <span class="tm-avatar" [style.background]="color(i)">{{ iniciales(nombreEstudiante(c)) }}</span>
+                      <div><b>{{ nombreEstudiante(c) }}</b><span>{{ c.estudiante_id?.tipo_documento }} {{ c.estudiante_id?.numero_documento }}</span></div>
+                    </div>
+                  </td>
+                  <td>{{ c.estudiante_id?.grado || '—' }}</td>
+                  <td><b class="hp-colegio">{{ nombreAcudiente(c) || '—' }}</b><span class="hp-sub">{{ c.cliente_id?.celular || '' }}</span></td>
+                  <td>$ {{ (c.monto || 0) | number:'1.0-0':'es-CO' }}</td>
+                  <td>$ {{ pagado(c) | number:'1.0-0':'es-CO' }}</td>
+                  <td [class.hp-pend]="pendiente(c) > 0">$ {{ pendiente(c) | number:'1.0-0':'es-CO' }}</td>
+                  <td><span class="tm-estado" [class.tm-ok]="estaPagada(c)" [class.tm-pend]="!estaPagada(c)">{{ estaPagada(c) ? 'Pagada' : (c.estado || 'Pendiente') | titlecase }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+      <div class="hp-pie">
+        <span class="tm-sub">{{ estudiantesFiltrados.length }} de {{ estudiantes.length }} estudiante(s)</span>
+        <button type="button" class="tm-btn" (click)="cerrarDetalle()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
