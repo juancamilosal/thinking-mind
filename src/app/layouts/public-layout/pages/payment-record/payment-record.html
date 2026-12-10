@@ -384,50 +384,42 @@
                     <div class="pr-campo">
                       <label for="studentSchool">Colegio *</label>
                       <div class="relative">
-                        <input
-                          type="text"
-                          id="studentSchool"
-                          formControlName="schoolSearchTerm"
-                          (input)="onSchoolSearch($event)"
-                          #schoolSearchInput
-                          (focus)="onSchoolSearchFocus()"
-                          (blur)="alSalirDelColegio()"
-                          placeholder="Buscar colegio..."
-                          class="pr-inp"
-                          autocomplete="off">
-                      </div>
+                        <!-- Selector de colegio: muestra el colegio elegido; la búsqueda ocurre dentro del panel -->
+                        <button type="button" id="studentSchool" class="pr-inp pr-selector" [class.pr-selector-vacio]="!paymentForm.get('schoolSearchTerm')?.value" (mousedown)="$event.preventDefault(); abrirPanelColegio()" (click)="$event.detail === 0 && abrirPanelColegio()">
+                          <svg class="pr-selector-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>
+                          <span>{{ paymentForm.get('schoolSearchTerm')?.value || 'Selecciona el colegio' }}</span>
+                          <svg class="pr-selector-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                        </button>
 
-                      @if (buscandoColegio && !paymentForm.get('studentSchool')?.value && paymentForm.get('schoolSearchTerm')?.value && !isSchoolSelected && (filteredSchools.length > 0 || isLoadingSchools)) {
-                        <div class="pr-lista"
-                             (touchstart)="onResultsTouchStart()" (mousedown)="onResultsTouchStart()"
-                             [ngStyle]="{ '-webkit-overflow-scrolling': 'touch' }">
-                          @if (isLoadingSchools) {
-                            <div class="pr-lista-msj">
-                              <span class="pr-girando" style="position:static;transform:none"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"></circle><path fill="currentColor" opacity=".75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
-                              Buscando colegios...
+                        @if (panelColegio) {
+                          <div class="pr-panel-fondo" (click)="cerrarPanelColegio()"></div>
+                          <div class="pr-panel" (touchstart)="$event.stopPropagation()">
+                            <div class="pr-panel-buscar">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                              <input type="text" #schoolSearchInput [value]="textoColegio" (input)="buscarEnPanelColegio($event)" (keydown.escape)="cerrarPanelColegio()" placeholder="Escribe el nombre del colegio" autocomplete="off">
                             </div>
-                          }
-
-                          @if (!isLoadingSchools) {
-                            @for (school of filteredSchools; track school.id) {
-                              <div
-                                (click)="selectSchool(school); $event.stopPropagation()"
-                                class="pr-lista-item">
-                                {{ school.nombre }}
-                                @if (school.ciudad) {
-                                  <span>- {{ school.ciudad }}</span>
+                            <div class="pr-panel-lista">
+                              @if (textoColegio.trim().length < 2) {
+                                <div class="pr-lista-msj">Escribe al menos 2 letras para buscar</div>
+                              } @else if (isLoadingSchools) {
+                                <div class="pr-lista-msj">
+                                  <span class="pr-girando" style="position:static;transform:none"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"></circle><path fill="currentColor" opacity=".75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
+                                  Buscando colegios...
+                                </div>
+                              } @else {
+                                @for (school of filteredSchools; track school.id) {
+                                  <button type="button" class="pr-lista-item pr-panel-item" (click)="elegirColegio(school)">
+                                    {{ school.nombre }}
+                                    @if (school.ciudad) { <span>- {{ school.ciudad }}</span> }
+                                  </button>
+                                } @empty {
+                                  <div class="pr-lista-msj">No encontramos colegios con «{{ textoColegio.trim() }}»</div>
                                 }
-                              </div>
-                            }
-                          }
-                        </div>
-                      }
-
-                      @if (buscandoColegio && !paymentForm.get('studentSchool')?.value && (paymentForm.get('schoolSearchTerm')?.value || '').trim().length >= 2 && !isSchoolSelected && !isLoadingSchools && filteredSchools.length === 0) {
-                        <div class="pr-lista">
-                          <div class="pr-lista-msj">Colegio no encontrado</div>
-                        </div>
-                      }
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
 
                       @if (paymentForm.get('studentSchool')?.touched && paymentForm.get('studentSchool')?.errors?.['required']) {
                         <p class="pr-error"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>El colegio es obligatorio</p>

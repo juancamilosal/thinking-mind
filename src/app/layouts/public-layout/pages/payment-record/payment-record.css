@@ -177,3 +177,17 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pr-par, .pr-par2 { grid-template-columns: minmax(0, 1fr); }
   .pr-par2 > .pr-resumen, .pr-par2 > .tm-tarjeta:not(.pr-resumen) { grid-column: auto; grid-row: auto; }
 }
+
+/* Selector de colegio */
+.pr-selector { display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+.pr-selector span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-selector-vacio span { color: #94a3b8; }
+.pr-selector-ico { width: 18px; height: 18px; color: var(--tm-gris); flex-shrink: 0; }
+.pr-selector-flecha { width: 16px; height: 16px; color: #64748B; flex-shrink: 0; }
+.pr-panel-fondo { position: fixed; inset: 0; z-index: 55; }
+.pr-panel { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 6px); min-width: 280px; background: #fff; border: 1px solid var(--tm-borde); border-radius: 14px; box-shadow: 0 24px 48px -20px rgba(15, 23, 42, .4); overflow: hidden; }
+.pr-panel-buscar { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #EEF2F7; }
+.pr-panel-buscar svg { width: 17px; height: 17px; color: var(--tm-gris); flex-shrink: 0; }
+.pr-panel-buscar input { flex: 1; min-width: 0; border: 0; outline: none; font-size: 14px; font-family: inherit; background: transparent; color: var(--tm-noche); }
+.pr-panel-lista { max-height: 15rem; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.pr-panel-item { display: block; width: 100%; text-align: left; background: #fff; border-left: 0; border-right: 0; border-top: 0; font-family: inherit; color: var(--tm-noche); }

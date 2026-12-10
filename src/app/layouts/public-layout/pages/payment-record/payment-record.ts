@@ -45,8 +45,9 @@ export class PaymentRecord implements OnInit {
   selectedColegioCurso: any = null;
   schools: School[] = [];
   filteredSchools: School[] = [];
-  /** Solo se muestran resultados / «no encontrado» cuando la persona está escribiendo en el buscador de colegio. */
-  buscandoColegio = false;
+  /** Selector de colegio: panel abierto y texto que se busca dentro de él. */
+  panelColegio = false;
+  textoColegio = '';
   grado: Grupo[] = []; // Nueva propiedad para los grupos
   grados: any[] = []; // Nueva propiedad para los grados
   readonly openProgramSchoolId = 'dfdc71c9-20ab-4981-865f-f5e93fa3efc7';
@@ -465,7 +466,6 @@ export class PaymentRecord implements OnInit {
       }
     }
 
-    this.buscandoColegio = false;
     // Si tenemos el nombre del colegio directamente, usarlo
     if (schoolName) {
       this.paymentForm.get('schoolSearchTerm')?.setValue(schoolName);
@@ -834,16 +834,40 @@ export class PaymentRecord implements OnInit {
   }
 
 
-  /** Al salir del buscador de colegio se cierra la lista (con un respiro para que alcance a registrar el clic en un resultado). */
-  alSalirDelColegio(): void {
-    setTimeout(() => { this.buscandoColegio = false; this.cdRef.detectChanges(); }, 250);
+  abrirPanelColegio(): void {
+    this.panelColegio = true;
+    this.textoColegio = '';
+    this.filteredSchools = [];
+    this.isLoadingSchools = false;
+    this.cdRef.detectChanges();
+    setTimeout(() => this.schoolSearchInputRef?.nativeElement?.focus(), 30);
+  }
+
+  cerrarPanelColegio(): void {
+    this.panelColegio = false;
+    this.paymentForm.get('studentSchool')?.markAsTouched();
+  }
+
+  buscarEnPanelColegio(event: Event): void {
+    this.textoColegio = ((event.target as HTMLInputElement).value || '').toString();
+    const texto = this.textoColegio.trim();
+    if (texto.length < 2) {
+      this.filteredSchools = [];
+      this.isLoadingSchools = false;
+      return;
+    }
+    this.searchSchools(texto);
+  }
+
+  elegirColegio(school: School): void {
+    this.panelColegio = false;
+    this.selectSchool(school);
   }
 
   onSchoolSearch(event: any): void {
     const searchTerm = (event.target.value || '').toString();
     this.paymentForm.get('schoolSearchTerm')?.setValue(searchTerm);
     this.isSchoolSelected = false; // Reset cuando el usuario empieza a escribir
-    this.buscandoColegio = true;
 
     // Limpiar el valor del colegio seleccionado cuando el usuario empieza a escribir
     this.paymentForm.get('studentSchool')?.setValue('');
@@ -930,7 +954,6 @@ export class PaymentRecord implements OnInit {
     // NO limpiar el grado al cambiar de colegio
     this.filteredSchools = [];
     this.isSchoolSelected = true;
-    this.buscandoColegio = false;
     this.cdRef.detectChanges();
     // Al seleccionar colegio, cerrar el teclado del input de búsqueda en móvil
     try {
