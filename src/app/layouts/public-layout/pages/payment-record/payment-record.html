@@ -607,25 +607,34 @@
               }
             </div>
 
+            @if (!registeredCourses.length) {
+              <div class="tm-tarjeta pr-cursos-vacio">No hay programas vigentes: los programas registrados ya finalizaron.</div>
+            }
             <div class="pr-cursos">
               @for (courseData of registeredCourses; track courseData.id) {
-                <article class="pr-curso" [style.--pr-color]="colorAvatar($index)"
+                <article class="pr-curso" [style.--pr-color]="colorEstudiante(courseData.studentName)"
                          [class.pr-curso-pagado]="courseData.status === 'PAGADA'">
                   <div class="pr-curso-cab">
                     <span class="pr-curso-ini">{{ iniciales(courseData.studentName) }}</span>
                     <div class="pr-curso-nom">
-                      <div class="pr-curso-etis">
-                        @if (courseData.isInscription) { <span class="pr-insc">Inscripción</span> }
-                        <span class="tm-estado"
-                              [ngClass]="{
-                                'tm-ok': courseData.status === 'PAGADA',
-                                'tm-mal': courseData.status === 'RECHAZADA' || courseData.status === 'RECHAZADO',
-                                'tm-pend': courseData.status !== 'PAGADA' && courseData.status !== 'RECHAZADA' && courseData.status !== 'RECHAZADO'
-                              }">{{ courseData.status === 'PAGADA' ? 'Pagado' : (courseData.status | titlecase) }}</span>
-                      </div>
-                      <h3>{{ courseData.courseName }}</h3>
-                      <span>{{ courseData.studentName }} · {{ courseData.studentDocumentType }} {{ courseData.studentDocumentNumber }}</span>
+                      <span class="pr-mini">Estudiante</span>
+                      <h3>{{ courseData.studentName }}</h3>
                     </div>
+                    <span class="tm-estado pr-curso-estado"
+                          [ngClass]="{
+                            'tm-ok': courseData.status === 'PAGADA',
+                            'tm-mal': courseData.status === 'RECHAZADA' || courseData.status === 'RECHAZADO',
+                            'tm-pend': courseData.status !== 'PAGADA' && courseData.status !== 'RECHAZADA' && courseData.status !== 'RECHAZADO'
+                          }">{{ courseData.status === 'PAGADA' ? 'Pagado' : (courseData.status | titlecase) }}</span>
+                  </div>
+
+                  <div class="pr-curso-prog">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.42A12.08 12.08 0 0119 14.9c0 .7-.06 1.38-.16 2.05A11.95 11.95 0 0112 20.06a11.95 11.95 0 01-6.84-3.11A12.1 12.1 0 015 14.9c0-1.5.27-2.93.84-4.32L12 14z"/></svg>
+                    <div>
+                      <span class="pr-mini">Programa registrado</span>
+                      <b>{{ courseData.courseName }}</b>
+                    </div>
+                    @if (courseData.isInscription) { <span class="pr-insc">Inscripción</span> }
                   </div>
 
                   <div class="pr-curso-saldo">

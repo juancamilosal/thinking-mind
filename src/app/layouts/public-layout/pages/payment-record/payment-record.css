@@ -110,10 +110,15 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
 .pr-curso-cab { display: flex; align-items: flex-start; gap: 12px; }
 .pr-curso-ini { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; background: var(--pr-color); flex-shrink: 0; }
 .pr-curso-nom { min-width: 0; flex: 1; }
-.pr-curso-nom h3 { font-size: 16px; font-weight: 700; line-height: 1.3; margin-top: 4px; color: var(--tm-noche); }
-.pr-curso-nom > span { display: block; font-size: 12.5px; color: var(--tm-gris); margin-top: 2px; }
-.pr-curso-etis { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.pr-curso-etis .pr-insc { margin-bottom: 0; }
+.pr-curso-nom h3 { font-size: 19px; font-weight: 700; line-height: 1.25; color: var(--tm-noche); letter-spacing: -.01em; }
+.pr-curso-nom .pr-mini { display: block; text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-weight: 700; }
+.pr-curso-cab { align-items: center; }
+.pr-curso-estado { flex-shrink: 0; align-self: flex-start; }
+.pr-curso-prog { display: flex; align-items: center; gap: 10px; border: 1px solid var(--tm-borde); border-left: 4px solid var(--pr-color); border-radius: 12px; padding: 10px 12px; }
+.pr-curso-prog svg { width: 20px; height: 20px; color: var(--pr-color); flex-shrink: 0; }
+.pr-curso-prog > div { min-width: 0; flex: 1; }
+.pr-curso-prog b { display: block; font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.pr-curso-prog .pr-insc { margin-bottom: 0; flex-shrink: 0; }
 .pr-curso-saldo { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; background: #F8FAFC; border-radius: 14px; padding: 12px 14px 10px; }
 .pr-curso-saldo b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: #B91C1C; line-height: 1.2; }
 .pr-curso-saldo b.pr-ok { color: #047857; }
@@ -254,3 +259,4 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pr-curso-cifras b { margin-top: 0; }
   .pr-curso-saldo b { font-size: 22px; }
 }
+.pr-cursos-vacio { padding: 22px; text-align: center; color: var(--tm-gris); font-size: 14px; }

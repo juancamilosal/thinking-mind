@@ -591,17 +591,15 @@ export class PaymentRecord implements OnInit {
     this.registeredCourses = [];
     if (client.cuentas_cobrar && client.estudiantes) {
       client.cuentas_cobrar.forEach((cuenta: any, index: number) => {
-        // No mostrar programas cuya fecha de finalización ya pasó
-        if (cuenta.fecha_finalizacion) {
-          const endDate = new Date(cuenta.fecha_finalizacion);
-          if (!isNaN(endDate.getTime())) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            endDate.setHours(0, 0, 0, 0);
-            if (endDate < today) {
-              return;
-            }
-          }
+        // No mostrar programas archivados (edición terminada) ni cuya fecha de finalización ya pasó
+        if (cuenta.fecha_archivado) {
+          return;
+        }
+        // Se compara solo la fecha (AAAA-MM-DD) contra el día de hoy en Colombia: el último día aún se muestra
+        const fin = String(cuenta.fecha_finalizacion || '').slice(0, 10);
+        const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        if (/^\d{4}-\d{2}-\d{2}$/.test(fin) && fin < hoy) {
+          return;
         }
 
         const student = client.estudiantes.find((est: any) => est.id === cuenta.estudiante_id.id);
@@ -795,6 +793,13 @@ export class PaymentRecord implements OnInit {
 
   colorAvatar(indice: number): string {
     return this.coloresAvatar[indice % this.coloresAvatar.length];
+  }
+
+  /** Mismo color para todas las tarjetas de un mismo estudiante. */
+  colorEstudiante(nombre: string | null | undefined): string {
+    const nombres = Array.from(new Set((this.registeredCourses || []).map((c: any) => c.studentName)));
+    const i = nombres.indexOf(nombre);
+    return this.colorAvatar(i >= 0 ? i : 0);
   }
 
   iniciales(nombre: string | null | undefined): string {
