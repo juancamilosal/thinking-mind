@@ -13,53 +13,19 @@
   </header>
 
   @if (!showConfirmation) {
-    @if (!showRegisteredCourses) {
-      <!-- Encabezado -->
-      <section class="pr-hero">
-        <div class="pr-hero-eti">Portal de inscripciones y pagos</div>
-        <h1>Inscribe a tu hijo y paga su programa <span>en pocos minutos.</span></h1>
-        <p>Un proceso simple, seguro y transparente. Consulta tu estado de cuenta cuando lo necesites.</p>
-      </section>
-
-      <!-- Tres ventajas -->
-      <div class="pr-feat">
-        <div class="tm-tarjeta">
-          <span class="pr-feat-ico" style="background:#F0FDFA;color:#0D9488">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-          </span>
-          <div><b>Inscripción segura</b><span class="pr-feat-txt">Tu información viaja protegida y encriptada de principio a fin.</span></div>
-        </div>
-        <div class="tm-tarjeta">
-          <span class="pr-feat-ico" style="background:#EFF6FF;color:#2563EB">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          </span>
-          <div><b>Proceso ágil</b><span class="pr-feat-txt">Inscríbete y paga el programa en pocos minutos.</span></div>
-        </div>
-        <div class="tm-tarjeta">
-          <span class="pr-feat-ico" style="background:#FEF2F2;color:#DC2626">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-          </span>
-          <div><b>Consultas 24/7</b><span class="pr-feat-txt">Revisa tu estado de cuenta y tus pagos cuando quieras.</span></div>
-        </div>
-      </div>
-    }
-
     <main class="pr-cuerpo">
       <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()" class="pr-flujo">
 
         <!-- Inicio: documento del acudiente + ayuda -->
         <div class="pr-inicio" [class.pr-solo]="showRegisteredCourses">
-          <div class="tm-tarjeta" id="pr-documento">
-            <div class="tm-tarjeta-cab">
-              <div class="pr-sec">
-                <span class="pr-sec-n">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21v-1a6 6 0 0112 0v1m4-11v6m3-3h-6"/></svg>
-                </span>
-                <div>
-                  <h3>Empecemos con tu documento</h3>
-                  <span class="tm-sub">Documento del acudiente. Si ya te inscribiste, verás tus programas y pagos.</span>
-                </div>
-              </div>
+          @if (!showRegisteredCourses) {
+            <div class="pr-bienv"><h1>Inscribe a tu hijo y paga su programa</h1><p>Solo necesitas el documento del acudiente para empezar.</p></div>
+          }
+          <div class="tm-tarjeta pr-doc" id="pr-documento">
+            <div class="pr-doc-cab">
+              <span class="pr-paso1">Paso 1 · Empieza aquí</span>
+              <h2 class="pr-doc-tit">Ingresa el documento del acudiente</h2>
+              <p class="pr-doc-txt">Es la persona responsable del pago. <b>Si ya te inscribiste</b>, verás tus programas y pagos. <b>Si es tu primera vez</b>, te pediremos los datos en el siguiente paso.</p>
             </div>
             <div class="pr-form">
               <!-- Tipo de Documento del Acudiente -->
@@ -118,20 +84,13 @@
                   Continuar
                 </button>
               </div>
-              <div class="pr-full pr-mini" style="text-align:center">¿Es tu primera vez? Te pediremos los datos en el siguiente paso.</div>
             </div>
           </div>
 
           @if (!showRegisteredCourses) {
-            <div class="tm-tarjeta">
-              <div class="tm-tarjeta-cab"><h3>¿Cómo inscribirte y consultar tus pagos?</h3></div>
-              <ul class="pr-ayuda">
-                <li><span class="pr-ayuda-n">1</span><div><b>Ingresa tu documento</b><div class="pr-mini">Con el documento del acudiente buscamos si ya estás registrado.</div></div></li>
-                <li><span class="pr-ayuda-n">2</span><div><b>Completa los datos</b><div class="pr-mini">Acudiente, estudiante y programa. Los campos con (*) son obligatorios.</div></div></li>
-                <li><span class="pr-ayuda-n">3</span><div><b>Paga en línea</b><div class="pr-mini">Pago seguro con Wompi.</div></div></li>
-                <li><span class="pr-ayuda-n">4</span><div><b>Consulta cuando quieras</b><div class="pr-mini">Tu estado de cuenta siempre disponible con tu documento.</div></div></li>
-              </ul>
-            </div>
+            <figure class="pr-banner">
+              <img src="assets/images/Mesa%20de%20trabajo%202.png" alt="SABE · Thinking Mind">
+            </figure>
           }
         </div>
 
@@ -211,7 +170,7 @@
         }
 
         <!-- Pasos (inscripción) -->
-        @if (!showRegisteredCourses || showAddCourseForm) {
+        @if ((!showRegisteredCourses && mostrarDatos) || showAddCourseForm) {
           <div class="pr-pasos">
             <div class="pr-paso" [class.ok]="paymentForm.get('guardianDocumentType')?.valid && paymentForm.get('guardianDocumentNumber')?.valid">
               <i>
@@ -229,7 +188,7 @@
         }
 
         <!-- Datos (acudiente, estudiante, programa) + resumen -->
-        <div class="pr-datos" id="pr-datos" [class.pr-solo]="showRegisteredCourses && !showAddCourseForm">
+        <div class="pr-datos" id="pr-datos" [class.pr-solo]="showRegisteredCourses && !showAddCourseForm" [class.pr-oculto]="!mostrarDatos && !showRegisteredCourses">
           <div class="pr-col">
             <!-- Información del Acudiente -->
             <div class="tm-tarjeta">

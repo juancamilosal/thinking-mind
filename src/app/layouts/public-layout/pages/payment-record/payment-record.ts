@@ -54,6 +54,8 @@ export class PaymentRecord implements OnInit {
   isSchoolSelected = false;
   showConfirmation = false;
   isSearchingClient = false;
+  /** El resto del formulario aparece cuando el acudiente ya ingresó su documento. */
+  mostrarDatos = false;
   @ViewChild('schoolSearchInput') schoolSearchInputRef?: ElementRef<HTMLInputElement>;
 
   showRegisteredCourses = false;
@@ -337,6 +339,7 @@ export class PaymentRecord implements OnInit {
     const documentNumber = this.paymentForm.get('guardianDocumentNumber')?.value;
 
     if (documentType && documentNumber && documentNumber.length >= 6) {
+      this.mostrarDatos = true;
       this.searchClientPayment(documentType, documentNumber);
     } else {
       this.clearGuardianFields();
@@ -745,9 +748,15 @@ export class PaymentRecord implements OnInit {
 
   /** «Continuar»: al salir del campo se hace la búsqueda de siempre; aquí solo se desplaza al siguiente bloque. */
   irASiguientePaso(): void {
+    const tipo = this.paymentForm.get('guardianDocumentType');
+    const num = this.paymentForm.get('guardianDocumentNumber');
+    if (!tipo?.valid || !num?.valid) { tipo?.markAsTouched(); num?.markAsTouched(); return; }
+    this.mostrarDatos = true;
     if (typeof document === 'undefined') return;
-    const destino = document.getElementById(this.showRegisteredCourses ? 'pr-estado' : 'pr-datos');
-    destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => {
+      const destino = document.getElementById(this.showRegisteredCourses ? 'pr-estado' : 'pr-datos');
+      destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
   }
 
   private capitalizeText(text: string): string {

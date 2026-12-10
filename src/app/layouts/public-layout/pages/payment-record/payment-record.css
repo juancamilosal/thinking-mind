@@ -11,29 +11,27 @@
 .pr-top nav { margin-left: auto; display: flex; gap: 12px; align-items: center; }
 .pr-top nav .tm-btn { padding: 9px 16px; }
 
-/* Encabezado oscuro */
-.pr-hero { position: relative; overflow: hidden; color: #fff; padding: 56px 48px 120px;
-  background: radial-gradient(90% 80% at 0% 0%, #134e4a 0%, transparent 55%),
-              radial-gradient(70% 80% at 100% 100%, #7f1d1d 0%, transparent 55%),
-              radial-gradient(60% 70% at 65% 20%, #1e3a8a 0%, transparent 60%), #0b1220; }
-.pr-hero-eti { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #5EEAD4; font-weight: 600; }
-.pr-hero h1 { font-size: 40px; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; max-width: 620px; margin-top: 8px; color: #fff; }
-.pr-hero h1 span { background: linear-gradient(90deg, #5EEAD4, #93C5FD, #FCA5A5); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.pr-hero p { color: #cbd5e1; font-size: 16px; margin-top: 14px; max-width: 560px; line-height: 1.6; }
-
-/* Tres ventajas */
-.pr-feat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: -80px 48px 0; position: relative; }
-.pr-feat .tm-tarjeta { padding: 20px; display: flex; gap: 14px; align-items: flex-start; box-shadow: 0 20px 40px -24px rgba(15, 23, 42, .35); }
-.pr-feat-ico { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.pr-feat-ico svg { width: 22px; height: 22px; }
-.pr-feat b { display: block; font-size: 15px; font-weight: 600; }
-.pr-feat span.pr-feat-txt { font-size: 13px; color: var(--tm-gris); line-height: 1.5; }
-
 /* Cuerpo */
 .pr-cuerpo { padding: 28px 48px 64px; max-width: 1440px; margin: 0 auto; }
 .pr-flujo { display: flex; flex-direction: column; gap: 16px; }
-.pr-inicio { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
-.pr-inicio.pr-solo { grid-template-columns: minmax(0, 1fr); }
+.pr-inicio { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "bienv bienv" "banner doc"; gap: 20px; align-items: stretch; }
+.pr-inicio.pr-solo { grid-template-areas: "doc"; }
+.pr-bienv { grid-area: bienv; }
+.pr-bienv h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.pr-bienv p { color: var(--tm-gris); font-size: 15px; margin-top: 6px; }
+.pr-banner { grid-area: banner; margin: 0; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 48px -28px rgba(15, 23, 42, .45); background: #e2e8f0; }
+.pr-banner img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 3 / 2; }
+.pr-doc { grid-area: doc; border: 2px solid var(--tm-azul); box-shadow: 0 0 0 6px rgba(37, 99, 235, .08), 0 24px 48px -28px rgba(15, 23, 42, .45); display: flex; flex-direction: column; justify-content: center; }
+.pr-doc-cab { padding: 24px 24px 4px; }
+.pr-paso1 { display: inline-flex; align-items: center; gap: 6px; background: var(--tm-azul); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 5px 12px; }
+.pr-doc-tit { font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin-top: 12px; line-height: 1.25; }
+.pr-doc-txt { font-size: 14px; color: var(--tm-gris); margin-top: 6px; line-height: 1.55; }
+.pr-doc-txt b { color: var(--tm-noche); font-weight: 600; }
+.pr-doc .pr-form { padding: 18px 24px 24px; grid-template-columns: 1fr; }
+.pr-doc .pr-inp { padding: 13px 14px; font-size: 15px; }
+.pr-doc .pr-btn-ancho { padding: 15px 18px; font-size: 15px; }
+.pr-oculto { display: none !important; }
+.pr-inicio.pr-solo { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
 .pr-datos { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .pr-datos.pr-solo { grid-template-columns: minmax(0, 1fr); }
 .pr-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -143,17 +141,17 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
 }
 @media (max-width: 900px) {
   .pr-inicio, .pr-cursos { grid-template-columns: minmax(0, 1fr); }
+  .pr-inicio { grid-template-areas: "bienv" "doc" "banner"; }
 }
 @media (max-width: 760px) {
   .pr-top { padding: 0 16px; height: 60px; }
   .pr-top img { height: 26px; }
   .pr-top nav .pr-oculto-cel { display: none; }
   .pr-top nav .tm-btn { padding: 7px 12px; font-size: 12.5px; }
-  .pr-hero { padding: 30px 18px 90px; }
-  .pr-hero h1 { font-size: 26px; }
-  .pr-hero p { font-size: 14px; }
-  .pr-feat { grid-template-columns: 1fr; margin: -64px 14px 0; gap: 10px; }
   .pr-cuerpo { padding: 20px 14px 40px; }
+  .pr-bienv h1 { font-size: 23px; }
+  .pr-doc-cab { padding: 20px 18px 4px; }
+  .pr-doc .pr-form { padding: 16px 18px 20px; }
   .pr-form, .pr-opciones, .pr-resumen-hist { grid-template-columns: 1fr; }
   .pr-resumen-hist { grid-template-columns: 1fr 1fr; }
   .pr-paso b { display: none; }
