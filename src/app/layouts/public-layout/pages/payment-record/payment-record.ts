@@ -341,7 +341,6 @@ export class PaymentRecord implements OnInit {
     const documentNumber = this.paymentForm.get('guardianDocumentNumber')?.value;
 
     if (documentType && documentNumber && documentNumber.length >= 6) {
-      this.mostrarDatos = true;
       this.searchClientPayment(documentType, documentNumber);
     } else {
       this.clearGuardianFields();
@@ -351,7 +350,12 @@ export class PaymentRecord implements OnInit {
 
   private searchClientPayment(documentType: string, documentNumber: string): void {
     this.isSearchingClient = true;
-    this.clientService.searchClientPayment(documentType, documentNumber).subscribe(data => {
+    // Mientras se consulta no se muestra ningún formulario: así no aparece uno y luego cambia por otro
+    this.mostrarDatos = false;
+    this.clientService.searchClientPayment(documentType, documentNumber).subscribe({ error: () => {
+      this.isSearchingClient = false;
+      this.mostrarResultadoConsulta();
+    }, next: data => {
       this.isSearchingClient = false;
       this.cliente = data.data;
       if (data.data.length > 0) {
@@ -368,9 +372,6 @@ export class PaymentRecord implements OnInit {
         if (client.cuentas_cobrar && client.cuentas_cobrar.length > 0) {
           this.prepareRegisteredCoursesTable(client);
           this.showRegisteredCourses = true;
-          if (typeof document !== 'undefined') {
-            setTimeout(() => document.getElementById('pr-estado')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
-          }
         } else {
           this.registeredCourses = [];
           this.showRegisteredCourses = false;
@@ -383,7 +384,19 @@ export class PaymentRecord implements OnInit {
         // Acudiente nuevo: se diligencia el formulario, no hay bloqueo
         this.isGuardianDataIncomplete = false;
       }
-    });
+      this.mostrarResultadoConsulta();
+    }});
+  }
+
+  /** Muestra lo que corresponde según la consulta (programas o formularios) y lleva la vista hasta allí. */
+  private mostrarResultadoConsulta(): void {
+    this.mostrarDatos = true;
+    this.cdRef.detectChanges();
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      const destino = document.getElementById(this.showRegisteredCourses ? 'pr-estado' : 'pr-datos');
+      destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
   }
 
   private searchStudentIfReady(): void {
@@ -757,12 +770,9 @@ export class PaymentRecord implements OnInit {
     const tipo = this.paymentForm.get('guardianDocumentType');
     const num = this.paymentForm.get('guardianDocumentNumber');
     if (!tipo?.valid || !num?.valid) { tipo?.markAsTouched(); num?.markAsTouched(); return; }
-    this.mostrarDatos = true;
-    if (typeof document === 'undefined') return;
-    setTimeout(() => {
-      const destino = document.getElementById(this.showRegisteredCourses ? 'pr-estado' : 'pr-datos');
-      destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
+    // Si la consulta está en curso, al terminar se muestra el resultado
+    if (this.isSearchingClient) return;
+    this.mostrarResultadoConsulta();
   }
 
   private capitalizeText(text: string): string {
