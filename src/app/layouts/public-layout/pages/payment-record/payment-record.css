@@ -223,3 +223,8 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pr-top { gap: 10px; }
   .pr-top img { height: 24px; }
 }
+
+/* Estudiante registrado con otro acudiente */
+.pr-bloqueo { grid-column: 1 / -1; display: flex; gap: 10px; align-items: flex-start; background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; border-radius: 12px; padding: 11px 13px; font-size: 13px; line-height: 1.45; }
+.pr-bloqueo svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+.pr-bloqueo b { font-weight: 700; }

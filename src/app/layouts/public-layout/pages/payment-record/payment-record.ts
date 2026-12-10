@@ -89,6 +89,8 @@ export class PaymentRecord implements OnInit {
   notificationData: NotificationData | null = null;
   // true cuando el acudiente existe pero tiene datos incompletos (bloquea pago y registro)
   isGuardianDataIncomplete: boolean = false;
+  /** Estudiante ya registrado con otro acudiente: solo su acudiente actual lo puede inscribir. */
+  bloqueoAcudiente: { estudiante: string; acudiente: string } | null = null;
   // Exchange rates (consumidas sin mostrar)
   usdToCop: number | null = null;
   eurToCop: number | null = null;
@@ -256,6 +258,14 @@ export class PaymentRecord implements OnInit {
 
 
   onSubmit(): void {
+    if (this.student?.length && this.revisarAcudiente(this.student[0])) {
+      this.mostrarBloqueoAcudiente();
+      return;
+    }
+    if (this.paymentForm.valid && this.isDuplicateEnrollment()) {
+      this.showDuplicateEnrollmentNotification();
+      return;
+    }
     if (this.paymentForm.valid) {
       this.showConfirmation = true;
       this.cdRef.detectChanges();
@@ -359,6 +369,8 @@ export class PaymentRecord implements OnInit {
     }, next: data => {
       this.isSearchingClient = false;
       this.cliente = data.data;
+      // Si ya hay un estudiante cargado, se revisa de nuevo contra el acudiente consultado
+      setTimeout(() => { if (this.student?.length) { this.revisarAcudiente(this.student[0]); this.cdRef.detectChanges(); } });
       if (data.data.length > 0) {
         const client = data.data[0];
         this.clientData = client;
@@ -410,6 +422,8 @@ export class PaymentRecord implements OnInit {
   }
 
   private searchStudentPayment(documentType: string, documentNumber: string): void {
+    this.bloqueoAcudiente = null;
+    this.student = [];
     this.studentService.searchStudentPayment(documentType, documentNumber).subscribe((data: any) => {
       const responseData = data.data;
       const estudiantes: any[] = Array.isArray(responseData)
@@ -420,8 +434,51 @@ export class PaymentRecord implements OnInit {
         const studentData = estudiantes[0];
         this.student = [studentData];
         this.fillStudentFields(studentData);
+        if (this.revisarAcudiente(studentData)) this.mostrarBloqueoAcudiente();
       }
+      this.cdRef.detectChanges();
     });
+  }
+
+  /**
+   * Un estudiante que ya tiene acudiente solo lo puede inscribir ese mismo acudiente.
+   * Devuelve true (y deja el bloqueo listo) si quien registra es otra persona.
+   */
+  private revisarAcudiente(estudiante: any): boolean {
+    this.bloqueoAcudiente = null;
+    const acudiente = estudiante?.acudiente;
+    if (!acudiente) return false;
+    const esObjeto = typeof acudiente === 'object';
+    const idActual = esObjeto ? acudiente.id : acudiente;
+    // Mismo acudiente (ya registrado): puede inscribirlo
+    if (idActual && this.clientData?.id && idActual === this.clientData.id) return false;
+    if (esObjeto) {
+      const doc = (v: any) => String(v ?? '').replace(/\D/g, '');
+      const docIngresado = doc(this.paymentForm.get('guardianDocumentNumber')?.value);
+      if (docIngresado && doc(acudiente.numero_documento) === docIngresado) return false;
+    }
+    return this.fijarBloqueo(estudiante, esObjeto ? acudiente : null);
+  }
+
+  private fijarBloqueo(estudiante: any, acudiente: any): boolean {
+    const nombre = (o: any) => `${o?.nombre || ''} ${o?.apellido || ''}`.replace(/\s+/g, ' ').trim();
+    this.bloqueoAcudiente = {
+      estudiante: nombre(estudiante) || 'este estudiante',
+      acudiente: nombre(acudiente) || 'otro acudiente'
+    };
+    return true;
+  }
+
+  private mostrarBloqueoAcudiente(): void {
+    if (!this.bloqueoAcudiente) return;
+    this.notificationData = {
+      title: 'No es posible inscribir al estudiante',
+      message: `El estudiante ${this.bloqueoAcudiente.estudiante} se encuentra registrado con el acudiente ${this.bloqueoAcudiente.acudiente}. ` +
+        'Por este motivo, solo su acudiente actual puede realizar la inscripción. Si requiere actualizar esta información, comuníquese con la administración.',
+      type: 'error'
+    };
+    this.showNotification = true;
+    this.cdRef.detectChanges();
   }
 
   private fillGuardianFields(client: any): void {
@@ -1484,6 +1541,13 @@ export class PaymentRecord implements OnInit {
       next: (data: any) => {
         const estudiantes: any[] = data?.data?.estudiante || [];
         this.studentId = estudiantes.length > 0 ? (estudiantes[0].id || null) : null;
+        // Se revisa de nuevo con los datos más recientes antes de crear la cuenta
+        if (estudiantes.length > 0 && this.revisarAcudiente(estudiantes[0])) {
+          this.isSubmitting = false;
+          this.showConfirmation = false;
+          this.mostrarBloqueoAcudiente();
+          return;
+        }
         this.proceedWithAccountCreation();
       },
       error: () => {
@@ -1696,7 +1760,6 @@ export class PaymentRecord implements OnInit {
     }
 
     const selectedCourseId = this.paymentForm.get('selectedCourse')?.value;
-    const selectedSchoolId = this.paymentForm.get('studentSchool')?.value;
     const selectedStudentDoc = this.paymentForm.get('studentDocumentNumber')?.value;
     const currentYear = new Date().getFullYear();
 
@@ -1719,23 +1782,12 @@ export class PaymentRecord implements OnInit {
 
       // Check if it's the same student (by document number)
       const accountStudentDoc = cuenta.estudiante_id?.numero_documento;
-      if (accountStudentDoc !== selectedStudentDoc) {
+      if (String(accountStudentDoc ?? '').trim() !== String(selectedStudentDoc ?? '').trim()) {
         return false;
       }
 
-      // Get school ID from student data or account
-      let accountSchoolId = null;
-      if (cuenta.estudiante_id && typeof cuenta.estudiante_id === 'object') {
-        // Try different possible school field names
-        accountSchoolId = cuenta.estudiante_id.colegio_id || cuenta.estudiante_id.colegio;
-        // If colegio_id is an object, get its id
-        if (typeof accountSchoolId === 'object' && accountSchoolId?.id) {
-          accountSchoolId = accountSchoolId.id;
-        }
-      }
-
-      // Check if school IDs match
-      if (accountSchoolId !== selectedSchoolId) {
+      // Cuentas archivadas (edición terminada) o devueltas no impiden una nueva inscripción
+      if (cuenta.fecha_archivado || String(cuenta.estado || '').toUpperCase() === 'DEVOLUCION') {
         return false;
       }
 
@@ -1781,9 +1833,12 @@ export class PaymentRecord implements OnInit {
 
   // Show notification for duplicate enrollment
   private showDuplicateEnrollmentNotification(): void {
+    const estudiante = `${this.paymentForm.get('studentFirstName')?.value || ''} ${this.paymentForm.get('studentLastName')?.value || ''}`.replace(/\s+/g, ' ').trim();
+    const programa = this.nombreProgramaSeleccionado;
     this.notificationData = {
-      title: 'Estudiante ya registrado',
-      message: 'El estudiante ya está registrado en este programa para el año actual.',
+      title: 'Estudiante ya inscrito en este programa',
+      message: `El estudiante${estudiante ? ' ' + estudiante : ''} ya se encuentra inscrito en ${programa ? 'el programa ' + programa : 'este programa'}. ` +
+        'No es posible registrarlo nuevamente en el mismo programa. Puede consultar su estado en «Programas registrados».',
       type: 'error'
     };
     this.showNotification = true;

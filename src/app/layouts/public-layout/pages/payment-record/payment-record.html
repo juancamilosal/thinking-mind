@@ -340,6 +340,13 @@
                     }
                   </div>
 
+                  @if (bloqueoAcudiente) {
+                    <div class="pr-bloqueo" role="alert">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+                      <p>El estudiante <b>{{ bloqueoAcudiente.estudiante }}</b> se encuentra registrado con el acudiente <b>{{ bloqueoAcudiente.acudiente }}</b>. Solo su acudiente actual puede inscribirlo.</p>
+                    </div>
+                  }
+
                   <!-- Nombre del Estudiante -->
                   <div class="pr-campo">
                     <label for="studentFirstName">Nombre *</label>
