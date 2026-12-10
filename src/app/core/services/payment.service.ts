@@ -13,6 +13,7 @@ export class PaymentService {
   private manualPayment: string = environment.manual_payment;
   private total: string =  environment.total_payment;
   private recordatorioPagi: string = environment.recordatorio_pagi;
+  private pagoAgrupadoUrl: string = environment.pago_agrupado;
 
   constructor(private http: HttpClient) {}
 
@@ -77,5 +78,15 @@ export class PaymentService {
 
   recordatorioPago(payload: any): Observable<any> {
     return this.http.post<any>(this.recordatorioPagi, payload);
+  }
+
+  /** Cuentas pendientes de un acudiente que pueden pagarse juntas en un solo pago Wompi. */
+  consultarPagoAgrupado(clienteId: string): Observable<any> {
+    return this.http.post<any>(this.pagoAgrupadoUrl, { accion: 'consultar', cliente_id: clienteId });
+  }
+
+  /** Crea el pago agrupado con el valor que va a cada cuenta; devuelve su id para la referencia de Wompi. */
+  crearPagoAgrupado(clienteId: string, cuentas: { id: string; valor: number }[]): Observable<any> {
+    return this.http.post<any>(this.pagoAgrupadoUrl, { accion: 'crear', cliente_id: clienteId, cuentas });
   }
 }

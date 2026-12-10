@@ -96,6 +96,12 @@
               </div>
               @if (!showAddCourseForm) {
                 <div class="tm-acciones">
+                  @if (cuentasPendientes >= 2 && clientData?.id) {
+                    <button type="button" class="tm-btn tm-btn-prim" [disabled]="isGuardianDataIncomplete" (click)="showPagoVarias = true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h4M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
+                      Pagar varias cuentas
+                    </button>
+                  }
                   <button type="button" class="tm-btn" [disabled]="isGuardianDataIncomplete" (click)="showAddCourseFormView()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
                     Registrar otro programa
@@ -794,6 +800,21 @@
       </div>
     </div>
   </div>
+}
+
+<!-- Modal: pagar varias cuentas en un solo pago -->
+@if (showPagoVarias && clientData?.id) {
+  <app-pago-varias-cuentas
+    class="print:hidden"
+    [clienteId]="clientData.id"
+    [cliente]="{
+      nombre: (clientData.nombre || '') + ' ' + (clientData.apellido || ''),
+      email: clientData.email || paymentForm.get('guardianEmail')?.value,
+      celular: clientData.celular || paymentForm.get('guardianPhoneNumber')?.value,
+      tipoDocumento: paymentForm.get('guardianDocumentType')?.value,
+      numeroDocumento: paymentForm.get('guardianDocumentNumber')?.value
+    }"
+    (cerrar)="showPagoVarias = false" />
 }
 
 <!-- Modal de Pago -->

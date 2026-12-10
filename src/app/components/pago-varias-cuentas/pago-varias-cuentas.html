@@ -1,0 +1,76 @@
+<div class="pv-fondo" (click)="!enviando && cerrar.emit()">
+  <div class="pv-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pv-titulo">
+    <div class="pv-cab">
+      <div>
+        <div class="pv-mini">Un solo pago con Wompi</div>
+        <h3 id="pv-titulo">Pagar varias cuentas</h3>
+        <div class="pv-mini">El valor se reparte primero en las inscripciones y luego en los programas que finalizan antes.</div>
+      </div>
+      <button type="button" class="tm-btn tm-btn-icono" (click)="cerrar.emit()" [disabled]="enviando" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="pv-cuerpo">
+      @if (cargando) {
+        <p class="pv-vacio">Consultando cuentas pendientes…</p>
+      } @else if (errorCarga) {
+        <p class="pv-error">{{ errorCarga }}</p>
+      } @else if (!cuentas.length) {
+        <p class="pv-vacio">No tiene cuentas con saldo pendiente.</p>
+      } @else {
+        <label class="pv-eti" for="pv-total">¿Cuánto quieres pagar en total?</label>
+        <div class="pv-total-fila">
+          <input id="pv-total" class="pv-inp pv-inp-total" type="text" inputmode="numeric"
+                 [value]="formato(total)" (change)="onTotal($event)" placeholder="$ 0" />
+          <button type="button" class="pv-opcion" [class.on]="total === totalPendiente" (click)="fijarTotal(totalPendiente)">
+            <span>Pagar todo</span><b>{{ formato(totalPendiente) }}</b>
+          </button>
+        </div>
+
+        <div class="pv-eti pv-eti-lista">Así se reparte · puedes ajustar cada valor</div>
+        <div class="pv-lista">
+          @for (c of cuentas; track c.id; let i = $index) {
+            <div class="pv-cuenta" [class.pv-con-valor]="valores[i] > 0">
+              <div class="pv-info">
+                @if (c.es_inscripcion) { <span class="pv-insc">Inscripción</span> }
+                <b>{{ c.programa }}</b>
+                <span>{{ c.estudiante }}@if (c.fecha_finalizacion) { · finaliza {{ fecha(c.fecha_finalizacion) }} }</span>
+                <span class="pv-saldo">Saldo pendiente {{ formato(c.pendiente) }}</span>
+                @if (bloqueada(i)) {
+                  <span class="pv-nota">Requiere pagar completa la inscripción</span>
+                } @else if (valores[i] > 0 && valores[i] >= c.pendiente) {
+                  <span class="pv-ok">Queda pagada</span>
+                }
+              </div>
+              <input class="pv-inp pv-inp-valor" type="text" inputmode="numeric" [attr.aria-label]="'Valor para ' + c.programa"
+                     [value]="formato(valores[i])" (change)="onValor(i, $event)" placeholder="$ 0" />
+            </div>
+          }
+        </div>
+
+        @for (e of errores; track e) {
+          <p class="pv-error">{{ e }}</p>
+        }
+        @if (errorEnvio) {
+          <p class="pv-error">{{ errorEnvio }}</p>
+        }
+
+        <div class="pv-resumen">
+          <span>Total a pagar · {{ cuentasConPago }} {{ cuentasConPago === 1 ? 'cuenta' : 'cuentas' }}</span>
+          <b>{{ formato(total) || '$ 0' }}</b>
+        </div>
+        <p class="pv-mini">Cada cuenta recibe su propio pago con el mismo número de transacción de Wompi.</p>
+      }
+    </div>
+
+    <div class="pv-pie">
+      <button type="button" class="tm-btn" (click)="cerrar.emit()" [disabled]="enviando">Cancelar</button>
+      @if (cuentas.length) {
+        <button type="button" class="tm-btn tm-btn-prim" (click)="pagar()" [disabled]="!puedePagar">
+          {{ enviando ? 'Preparando pago…' : 'Pagar ' + (formato(total) || '$ 0') + ' con Wompi' }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

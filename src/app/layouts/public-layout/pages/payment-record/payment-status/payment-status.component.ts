@@ -24,6 +24,7 @@ export class PaymentStatusComponent implements OnInit {
   };
 
   paymentInfo: PaymentModel | null = null;
+  pagosTransaccion: any[] = [];
   loading: boolean = true;
   error: string = '';
 
@@ -52,6 +53,10 @@ export class PaymentStatusComponent implements OnInit {
       next: (response) => {
         if (response.data && response.data.length > 0) {
           this.paymentInfo = response.data[0];
+          // Solo las partes del mismo pago (no las copias hechas por traslado de fondos)
+          const partes = response.data.filter((p: any) =>
+            p.estado === this.paymentInfo?.estado && p.metodo_pago !== 'TRASLADO DE FONDOS');
+          this.pagosTransaccion = partes.length ? partes : [response.data[0]];
           this.populateTransactionData();
         } else {
           this.error = 'No se encontró información del pago';
@@ -74,12 +79,20 @@ export class PaymentStatusComponent implements OnInit {
         reference: this.paymentInfo.id || '',
         paymentMethod: this.formatPaymentMethod(this.paymentInfo.metodo_pago || 'PSE'),
         status: this.paymentInfo.estado || 'APROBADA',
-        course: this.paymentInfo.cuenta_cobrar_id?.curso_id?.nombre || 'Programa no especificado',
+        course: this.nombresProgramas() || 'Programa no especificado',
         transactionDate: this.formatDate(this.paymentInfo.fecha_pago),
-        amount: this.paymentInfo.valor || 0,
+        // Un pago agrupado deja un pago por cuenta con el mismo número de transacción: se muestra el total
+        amount: this.pagosTransaccion.reduce((a: number, p: any) => a + (Number(p.valor) || 0), 0) || this.paymentInfo.valor || 0,
         payerName: this.paymentInfo.pagador || ''
       };
     }
+  }
+
+  private nombresProgramas(): string {
+    const nombres = this.pagosTransaccion
+      .map((p: any) => p.cuenta_cobrar_id?.curso_id?.nombre)
+      .filter((n: any) => !!n);
+    return Array.from(new Set(nombres)).join(', ');
   }
 
   formatPaymentMethod(method: string): string {

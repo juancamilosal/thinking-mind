@@ -23,13 +23,14 @@ import { AccountReceivable, PaymentModel } from '../../../../core/models/Account
 import { Grupo } from '../../../../core/models/School';
 import { environment } from '../../../../../environments/environment';
 import * as CryptoJS from 'crypto-js';
+import { PagoVariasCuentasComponent } from '../../../../components/pago-varias-cuentas/pago-varias-cuentas';
 
 declare var WidgetCheckout: any;
 
 @Component({
   selector: 'app-payment-record',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, NotificationModalComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, NotificationModalComponent, PagoVariasCuentasComponent],
   templateUrl: './payment-record.html',
   styleUrl: './payment-record.css'
 })
@@ -1842,6 +1843,13 @@ export class PaymentRecord implements OnInit {
       type: 'error'
     };
     this.showNotification = true;
+  }
+
+  showPagoVarias = false;
+
+  /** Cuentas con saldo pendiente: con dos o más se ofrece pagarlas en un solo pago. */
+  get cuentasPendientes(): number {
+    return (this.registeredCourses || []).filter((c: any) => c.status === 'PENDIENTE' && Number(c.pendingBalanceNumber) > 0).length;
   }
 
   onPayCourse(courseData: any): void {
