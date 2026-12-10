@@ -103,11 +103,12 @@
 /* ---------- Celular ---------- */
 @media (max-width: 760px) {
   .tm-login {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     background: linear-gradient(#0F172A 0 210px, var(--tm-fondo, #F4F6FB) 210px);
   }
-  .tm-login-marca { padding: 26px 20px 40px; }
+  .tm-login-marca { padding: 26px 20px 40px; min-width: 0; }
+  .tm-login-lado { min-width: 0; }
   .tm-login-logo { width: 190px; padding: 10px 16px; }
   .tm-login-marca h2 { font-size: 26px; margin-top: 22px; }
   .tm-login-texto, .tm-login-temas, .tm-login-anillo { display: none; }

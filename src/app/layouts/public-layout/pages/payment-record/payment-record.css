@@ -214,3 +214,12 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pc-prog { flex-wrap: wrap; }
   .pc-prog-precio { text-align: left; width: 100%; }
 }
+
+/* Barra superior en celulares pequeños */
+.pr-txt-corto { display: none; }
+@media (max-width: 420px) {
+  .pr-txt-largo { display: none; }
+  .pr-txt-corto { display: inline; }
+  .pr-top { gap: 10px; }
+  .pr-top img { height: 24px; }
+}

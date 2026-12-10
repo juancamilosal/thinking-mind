@@ -4,7 +4,8 @@
 .tm-filtro-num { width: 130px; }
 .tm-separador { flex: 0 0 1px; align-self: stretch; background: var(--tm-borde); margin: 0 4px; }
 @media (max-width: 760px) {
-  .tm-filtro-num { flex: 1; width: auto; min-width: 0; }
+  .tm-busqueda-colegio { flex-basis: 100%; min-width: 0; }
+  .tm-filtro-num { flex: 1 1 120px; width: auto; min-width: 0; }
   .tm-separador { display: none; }
 }
 .tm-tarjeta > .tm-tabla-cont:last-child { border-radius: 0 0 18px 18px; }
