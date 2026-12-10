@@ -49,6 +49,12 @@
             <div class="cxc-mini mt-1.5">
               {{ getPaymentProgressRounded() }} % pagado · {{ formatCurrency(getTotalPaid()) }} de {{ formatCurrency(finalAmount) }}
             </div>
+            @if (getSaldoFavor() > 0) {
+              <div class="cxc-favor">Saldo a favor: <b>{{ formatCurrency(getSaldoFavor()) }}</b></div>
+            }
+            @if (esTrasladada) {
+              <div class="cxc-favor cxc-favor-tr">Los fondos de esta cuenta se trasladaron a otra cuenta. Vea el detalle en "Traslados de fondos".</div>
+            }
           </div>
 
           <div class="tm-dato"><span>Acudiente</span><b>{{ getClientFullName() }}</b></div>
@@ -168,7 +174,7 @@
                 <div class="tm-dato"><span>Valor final con descuento</span><b>{{ formatCurrency(finalAmount) }}</b></div>
               }
               <div class="tm-dato"><span>Total pagado</span><b class="cxc-al-dia">{{ formatCurrency(account.saldo || 0) }}</b></div>
-              <div class="tm-dato border-b-0"><span>Saldo pendiente</span><b [class.cxc-debe]="getRemainingBalance() > 0">{{ formatCurrency(getRemainingBalance()) }}</b></div>
+              <div class="tm-dato border-b-0"><span>Saldo pendiente</span><b [class.cxc-debe]="getRemainingBalanceDisplay() > 0">{{ formatCurrency(getRemainingBalanceDisplay()) }}</b></div>
             </div>
           </div>
 
@@ -192,7 +198,17 @@
               <div class="cxc-form-pago">
                 <h4>Registrar nuevo pago</h4>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
+                  <div [class.md:col-span-3]="newPaymentMethod === METODO_TRASLADO" [style.order]="newPaymentMethod === METODO_TRASLADO ? -1 : null">
+                    <label class="cxc-etiqueta">Método de pago</label>
+                    <select class="tm-campo w-full" [(ngModel)]="newPaymentMethod">
+                      <option value="">Seleccionar método</option>
+                      @for (paymentMethod of PAYMENT_METHOD; track paymentMethod.value) {
+                        <option [value]="paymentMethod.value">{{ paymentMethod.name }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (newPaymentMethod !== METODO_TRASLADO) {
+                  <div style="order:-2">
                     <label class="cxc-etiqueta">Monto del pago</label>
                     <div class="cxc-campo-prefijo">
                       <span>$</span>
@@ -202,15 +218,6 @@
                              (input)="onPaymentAmountChange($event)"
                              placeholder="0">
                     </div>
-                  </div>
-                  <div>
-                    <label class="cxc-etiqueta">Método de pago</label>
-                    <select class="tm-campo w-full" [(ngModel)]="newPaymentMethod">
-                      <option value="">Seleccionar método</option>
-                      @for (paymentMethod of PAYMENT_METHOD; track paymentMethod.value) {
-                        <option [value]="paymentMethod.value">{{ paymentMethod.name }}</option>
-                      }
-                    </select>
                   </div>
                   <div>
                     <label class="cxc-etiqueta">Nombre del pagador</label>
@@ -228,7 +235,21 @@
                               rows="3"
                               placeholder="Observaciones"></textarea>
                   </div>
+                  }
                 </div>
+
+                @if (newPaymentMethod === METODO_TRASLADO) {
+                  <div class="cxc-traslado">
+                    <app-traslado-fondos
+                      modo="todos"
+                      [cuenta]="account"
+                      [pagos]="pagosAprobados"
+                      [bloqueo]="bloqueoTraslado"
+                      (cerrar)="toggleAddPaymentForm()"
+                      (trasladado)="onTrasladoRealizado()">
+                    </app-traslado-fondos>
+                  </div>
+                } @else {
 
                 <!-- Comprobante (solo para TRANSFERENCIA) -->
                 @if (newPaymentMethod === 'TRANSFERENCIA') {
@@ -275,6 +296,7 @@
                     }
                   </button>
                 </div>
+                }
               </div>
             }
 
@@ -297,12 +319,12 @@
                     <tr class="cursor-pointer" (click)="viewPaymentDetail(payment)">
                       <td>
                         <div class="cxc-celda">
-                          <b [class.cxc-debe]="payment.estado === 'DEVOLUCION'">{{ getPaymentLabel(payment, i) }}</b>
+                          <b [class.cxc-debe]="payment.estado === 'DEVOLUCION'" [class.cxc-tachado]="payment.estado === 'TRASLADADO'">{{ getPaymentLabel(payment, i) }}</b>
                           <span>{{ formatDate(payment.fecha_pago) }}</span>
                         </div>
                       </td>
                       <td class="tm-num">
-                        <b [class.cxc-debe]="payment.estado === 'DEVOLUCION'">{{ formatCurrency(payment.valor) }}</b>
+                        <b [class.cxc-debe]="payment.estado === 'DEVOLUCION'" [class.cxc-tachado]="payment.estado === 'TRASLADADO'">{{ formatCurrency(payment.valor) }}</b>
                       </td>
                       <td>{{ formatPaymentMethod(payment.metodo_pago) }}</td>
                       <td><span class="tm-estado" [ngClass]="getPaymentEstadoClass(payment)">{{ payment.estado }}</span></td>
@@ -323,6 +345,11 @@
                             <span class="tm-btn tm-btn-icono cxc-sin" title="Sin comprobante">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/><path d="M3 3l18 18"/></svg>
                             </span>
+                          }
+                          @if (payment.estado === 'PAGADO') {
+                            <button type="button" class="tm-btn tm-btn-icono" title="Trasladar este pago a otra cuenta" aria-label="Trasladar este pago a otra cuenta" (click)="abrirTrasladoPago(payment)">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>
+                            </button>
                           }
                           <button type="button" class="tm-btn tm-btn-icono" title="Ver observaciones" (click)="openPaymentObservations(payment, $event)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h11a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14z"/></svg>
@@ -364,6 +391,33 @@
               </div>
             }
           </div>
+
+          <!-- Historial de traslados de fondos -->
+          @if (movimientosTraslado.length) {
+            <div class="tm-tarjeta">
+              <div class="tm-tarjeta-cab">
+                <h3>Traslados de fondos</h3>
+                <span class="tm-sub ml-auto">{{ movimientosTraslado.length }} {{ movimientosTraslado.length === 1 ? 'movimiento' : 'movimientos' }}</span>
+              </div>
+              <ul class="cxc-traslados">
+                @for (m of movimientosTraslado; track m.pago.id) {
+                  <li>
+                    <span class="cxc-tr-ico" [class.cxc-tr-sale]="m.tipo === 'enviado'">
+                      @if (m.tipo === 'enviado') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+                      } @else {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7L7 17M15 17H7V9"/></svg>
+                      }
+                    </span>
+                    <div class="cxc-tr-txt">
+                      <b>{{ m.tipo === 'enviado' ? 'Trasladado' : 'Recibido' }} · {{ formatCurrency(m.pago.valor) }}</b>
+                      <span>{{ notaTraslado(m.pago) }}</span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
 
           <!-- Observaciones -->
           <div class="tm-tarjeta tm-tarjeta-cuerpo">
@@ -501,4 +555,19 @@
       <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
     </div>
   }
+}
+
+<!-- Traslado de un pago específico -->
+@if (pagoATrasladar && account) {
+  <div class="cxc-tr-fondo">
+    <div class="cxc-tr-modal" role="dialog" aria-modal="true" aria-label="Trasladar pago">
+      <app-traslado-fondos
+        modo="uno"
+        [cuenta]="account"
+        [pagos]="[pagoATrasladar]"
+        (cerrar)="pagoATrasladar = null"
+        (trasladado)="onTrasladoRealizado()">
+      </app-traslado-fondos>
+    </div>
+  </div>
 }

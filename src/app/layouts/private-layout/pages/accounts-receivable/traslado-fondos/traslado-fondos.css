@@ -1,0 +1,57 @@
+.tf { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tf-cab { display: flex; align-items: flex-start; gap: 12px; }
+.tf-ico { width: 38px; height: 38px; border-radius: 11px; background: #EEF2FF; color: #4F46E5; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.tf-ico svg { width: 19px; height: 19px; }
+.tf-cab-txt { flex: 1; min-width: 0; }
+.tf-cab-txt h4 { font-size: 15px; font-weight: 600; color: #0F172A; }
+.tf-cab-txt p { font-size: 12.5px; color: #64748B; margin-top: 2px; }
+.tf-x { flex-shrink: 0; padding: 0; }
+.tf-x svg { flex-shrink: 0; }
+
+.tf-monto { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; }
+.tf-monto div { display: flex; flex-direction: column; }
+.tf-monto span { font-size: 12px; color: #64748B; }
+.tf-monto b { font-size: 18px; font-weight: 700; color: #0F172A; }
+.tf-monto small { font-size: 12px; color: #475569; }
+
+.tf-buscar { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+.tf-buscar label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; font-weight: 600; color: #334155; min-width: 0; }
+.tf-buscar .tm-campo { width: 100%; }
+.tf-buscar .tm-btn { height: 38px; justify-content: center; }
+
+.tf-cliente { font-size: 13px; color: #334155; }
+.tf-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tf-lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #E2E8F0; border-radius: 12px; padding: 11px 13px; }
+.tf-cuenta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tf-cuenta b { font-size: 13.5px; font-weight: 600; color: #0F172A; }
+.tf-cuenta span { font-size: 12px; color: #64748B; overflow-wrap: anywhere; }
+.tf-cifras em { font-style: normal; font-weight: 600; color: #B45309; }
+.tf-lista .tm-btn { flex-shrink: 0; }
+
+.tf-aviso { border: 1px solid #E2E8F0; background: #F8FAFC; border-radius: 12px; padding: 11px 13px; font-size: 12.5px; color: #475569; }
+.tf-aviso-mal { border-color: #FECACA; background: #FEF2F2; color: #B91C1C; }
+.tf-aviso-favor { border-color: #BFDBFE; background: #EFF6FF; color: #1E40AF; }
+.tf-aviso-ok { border-color: #A7F3D0; background: #ECFDF5; color: #047857; }
+.tf-pie { display: flex; justify-content: flex-end; }
+
+.tf-giro { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: tf-giro .8s linear infinite; display: inline-block; }
+@keyframes tf-giro { to { transform: rotate(360deg); } }
+
+.tf-fondo { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .45); backdrop-filter: blur(2px); }
+.tf-modal { background: #fff; border-radius: 18px; width: 100%; max-width: 470px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 22px; box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .35); display: flex; flex-direction: column; gap: 14px; }
+.tf-modal h3 { font-size: 17px; font-weight: 700; color: #0F172A; }
+.tf-conf-txt { font-size: 13.5px; color: #334155; line-height: 1.5; }
+.tf-res { border: 1px solid #E2E8F0; border-radius: 12px; padding: 4px 14px; }
+.tf-res div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed #E2E8F0; font-size: 13px; color: #475569; }
+.tf-res div:last-child { border-bottom: 0; }
+.tf-res b { color: #0F172A; white-space: nowrap; }
+.tf-res-fin b { color: #047857; }
+.tf-nota { font-size: 12.5px; color: #64748B; }
+.tf-modal-pie { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 640px) {
+  .tf-buscar { grid-template-columns: 1fr; }
+  .tf-lista li { flex-direction: column; align-items: stretch; }
+  .tf-lista .tm-btn { justify-content: center; }
+  .tf-modal-pie .tm-btn { flex: 1; justify-content: center; }
+}

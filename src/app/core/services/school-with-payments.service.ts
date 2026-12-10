@@ -36,7 +36,9 @@ export class SchoolWithPaymentsService {
       // Filtrar solo cuentas de curso (no inscripción)
       'filter[es_inscripcion][_eq]': 'FALSE',
       // Las cuentas archivadas (estudiante o edición archivada) no se muestran en los listados activos
-      'filter[fecha_archivado][_null]': 'true'
+      'filter[fecha_archivado][_null]': 'true',
+      // Las cuentas cuyos fondos se trasladaron a otra cuenta tampoco (el estudiante quedó inscrito en la cuenta destino)
+      'filter[estado][_neq]': 'FONDOS TRASLADADOS'
     };
 
     if (schoolId && schoolId.trim()) {

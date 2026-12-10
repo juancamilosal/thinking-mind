@@ -10,10 +10,12 @@ import {AccountReceivableService} from '../../../../../core/services/account-rec
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { StorageServices } from '../../../../../core/services/storage.services';
+import { TrasladoFondosComponent } from '../traslado-fondos/traslado-fondos';
+import { ESTADO_PAGO_TRASLADADO, ESTADO_TRASLADADA, METODO_TRASLADO } from '../../../../../core/services/traslado-fondos.service';
 
 @Component({
   selector: 'app-account-receivable-detail',
-  imports: [CommonModule, FormsModule, PaymentDetailComponent],
+  imports: [CommonModule, FormsModule, PaymentDetailComponent, TrasladoFondosComponent],
   templateUrl: './account-receivable-detail.html',
   styleUrl: './account-receivable-detail.css',
   standalone: true,
@@ -25,6 +27,57 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   @Output() llamarFuncion = new EventEmitter<void>();
   @Output() addPayment = new EventEmitter<PaymentModel>();
   isLoading = false;
+  readonly METODO_TRASLADO = METODO_TRASLADO;
+  /** Pago que se está trasladando desde el historial (traslado de un pago específico). */
+  pagoATrasladar: PaymentModel | null = null;
+
+  /** Pagos aprobados: son los que se pueden trasladar. */
+  get pagosAprobados(): PaymentModel[] {
+    return this.payments.filter(p => p.estado === 'PAGADO');
+  }
+
+  /** Con devoluciones no se traslada todo de una vez (el valor devuelto ya salió de la cuenta). */
+  get bloqueoTraslado(): string {
+    return this.payments.some(p => p.estado === 'DEVOLUCION')
+      ? 'Esta cuenta tiene devoluciones registradas, por eso no se pueden trasladar todos los pagos de una vez. Traslade los pagos uno a uno desde el historial.'
+      : '';
+  }
+
+  /** Pagos trasladados a otra cuenta y pagos recibidos por traslado: forman el historial de traslados. */
+  get movimientosTraslado(): { pago: PaymentModel; tipo: 'enviado' | 'recibido' }[] {
+    return this.payments
+      .filter(p => p.estado === ESTADO_PAGO_TRASLADADO || p.metodo_pago === METODO_TRASLADO)
+      .map(p => ({ pago: p, tipo: p.estado === ESTADO_PAGO_TRASLADADO ? 'enviado' as const : 'recibido' as const }));
+  }
+
+  /** Última nota de traslado guardada en las observaciones del pago. */
+  notaTraslado(p: PaymentModel): string {
+    const lineas = String(p.observaciones || '').split('\n').map(l => l.trim()).filter(Boolean);
+    return [...lineas].reverse().find(l => /^Traslad/.test(l)) || lineas[lineas.length - 1] || '';
+  }
+
+  /** Lo que se pagó de más (por ejemplo, después de recibir un traslado mayor al saldo pendiente). */
+  getSaldoFavor(): number {
+    const v = this.getTotalPaid() - this.finalAmount;
+    return v > 0 ? v : 0;
+  }
+
+  get esTrasladada(): boolean {
+    return (this.account?.estado || '').toUpperCase() === ESTADO_TRASLADADA;
+  }
+
+  abrirTrasladoPago(p: PaymentModel): void {
+    this.pagoATrasladar = p;
+    this.cdr.detectChanges();
+  }
+
+  onTrasladoRealizado(): void {
+    this.pagoATrasladar = null;
+    this.showAddPaymentForm = false;
+    this.resetPaymentForm();
+    this.refreshAccountData();
+    this.llamarFuncion.emit();
+  }
 
   ngOnInit() {
     if (this.account) {
@@ -680,6 +733,8 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   }
 
   canDeletePayment(payment: PaymentModel): boolean {
+    // Un pago trasladado ya está registrado en la otra cuenta: borrarlo descuadraría los saldos
+    if (payment.estado === ESTADO_PAGO_TRASLADADO) return false;
     const allowedMethods = ['EFECTIVO', 'TRANSFERENCIA', 'DATÁFONO', 'CHEQUE'];
 
     // Permitir eliminar si es un método permitido O si es TRANSACCIÓN y estado DEVOLUCION
@@ -1142,6 +1197,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   }
 
   getRemainingBalanceDisplay(): number {
+    if (this.esTrasladada) return 0;
     const pendiente = this.getRemainingBalance();
     return pendiente > 0 ? pendiente : 0;
   }
@@ -1156,6 +1212,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   }
 
   getDeadlineText(): string {
+    if (this.esTrasladada) return 'Fondos trasladados';
     const raw = this.account?.fecha_finalizacion;
     if (!raw) return 'Sin fecha límite';
     if (this.getRemainingBalance() <= 0) return 'Cuenta al día';
@@ -1178,6 +1235,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'Abonada' : 'Pendiente';
       case 'DEVOLUCION': return 'Devolución';
       case 'SALDO_0': return 'Saldo 0';
+      case ESTADO_TRASLADADA: return 'Traslado de fondos';
       default: return this.account?.estado || 'N/A';
     }
   }
@@ -1188,6 +1246,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       case 'PAGADA': return 'tm-ok';
       case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'tm-info' : 'tm-pend';
       case 'DEVOLUCION': return 'tm-mal';
+      case ESTADO_TRASLADADA: return 'cxc-trasladada';
       default: return 'tm-neu';
     }
   }
@@ -1196,6 +1255,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     const estado = (payment?.estado || '').toUpperCase();
     if (estado === 'PAGADO') return 'tm-ok';
     if (estado === 'RECHAZADA' || estado === 'RECHAZADO' || estado === 'DEVOLUCION') return 'tm-mal';
+    if (estado === ESTADO_PAGO_TRASLADADO) return 'cxc-trasladada';
     return 'tm-pend';
   }
 
@@ -1207,7 +1267,10 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   }
 
   getPaymentLabel(payment: PaymentModel, index: number): string {
-    return payment.estado === 'DEVOLUCION' ? 'Devolución' : `Pago ${index + 1}`;
+    if (payment.estado === 'DEVOLUCION') return 'Devolución';
+    if (payment.estado === ESTADO_PAGO_TRASLADADO) return 'Pago trasladado';
+    if (payment.metodo_pago === METODO_TRASLADO) return 'Traslado recibido';
+    return `Pago ${index + 1}`;
   }
 
   getDiscountAmount(): number {

@@ -1,0 +1,134 @@
+<div class="tf">
+  <div class="tf-cab">
+    <span class="tf-ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>
+    </span>
+    <div class="tf-cab-txt">
+      <h4>Traslado de fondos</h4>
+      @if (modo === 'todos') {
+        <p>Todos los pagos de esta cuenta pueden trasladarse a otra cuenta por cobrar. Busque al acudiente de la cuenta que recibirá los fondos.</p>
+      } @else {
+        <p>Este pago se trasladará a otra cuenta por cobrar. Busque al acudiente de la cuenta que lo recibirá.</p>
+      }
+    </div>
+    @if (modo === 'uno') {
+      <button type="button" class="tm-btn tm-btn-icono tf-x" (click)="cerrar.emit()" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    }
+  </div>
+
+  <div class="tf-monto">
+    <div>
+      <span>{{ modo === 'todos' ? 'Fondos a trasladar' : 'Pago a trasladar' }}</span>
+      <b>{{ moneda(total) }}</b>
+    </div>
+    <small>
+      @if (modo === 'todos') {
+        {{ pagos.length }} {{ pagos.length === 1 ? 'pago aprobado' : 'pagos aprobados' }}
+      } @else if (pagos[0]) {
+        {{ pagos[0].metodo_pago }} · {{ fecha(pagos[0].fecha_pago) }} · {{ pagos[0].pagador || 'N/A' }}
+      }
+    </small>
+  </div>
+
+  @if (bloqueo) {
+    <div class="tf-aviso tf-aviso-mal">{{ bloqueo }}</div>
+  } @else if (!pagos.length) {
+    <div class="tf-aviso">Esta cuenta no tiene pagos aprobados para trasladar.</div>
+  } @else {
+    <form class="tf-buscar" (ngSubmit)="buscar()">
+      <label>
+        <span>Tipo de documento del acudiente</span>
+        <select class="tm-campo" [(ngModel)]="tipo" name="tipo" (change)="limpiar()">
+          @for (t of tipos; track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+        </select>
+      </label>
+      <label>
+        <span>Número de documento</span>
+        <input class="tm-campo" [(ngModel)]="numero" name="numero" inputmode="numeric" maxlength="15" placeholder="Ej: 52000111" (input)="limpiar()">
+      </label>
+      <button type="submit" class="tm-btn tm-btn-prim" [disabled]="!numeroValido || buscando">
+        @if (buscando) { <span class="tf-giro"></span> Buscando… } @else { Buscar cuentas }
+      </button>
+    </form>
+
+    @if (errorBusqueda) { <div class="tf-aviso tf-aviso-mal">{{ errorBusqueda }}</div> }
+
+    @if (buscado) {
+      @if (!cliente) {
+        <div class="tf-aviso">No existe un acudiente con el documento <b>{{ tipo }} {{ numero }}</b>.</div>
+      } @else {
+        <div class="tf-cliente">Cuentas pendientes de <b>{{ cliente.nombre }}</b> · {{ cliente.documento }}</div>
+        @if (!cuentas.length) {
+          <div class="tf-aviso">Este acudiente no tiene otras cuentas por cobrar pendientes.</div>
+        } @else {
+          <ul class="tf-lista">
+            @for (c of cuentas; track c.id) {
+              <li>
+                <div class="tf-cuenta">
+                  <b>{{ c.estudiante || 'Estudiante' }}</b>
+                  <span>{{ c.curso }}@if (c.edicion_programa) { · {{ c.edicion_programa }} } · {{ tipoCuenta(c) }}</span>
+                  <span class="tf-cifras">Valor {{ moneda(c.valorFinal) }} · Abonado {{ moneda(c.saldo) }} · <em>Pendiente {{ moneda(c.pendiente) }}</em></span>
+                </div>
+                <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="elegir(c)">Trasladar</button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  }
+
+  @if (modo === 'todos') {
+    <div class="tf-pie">
+      <button type="button" class="tm-btn" (click)="cerrar.emit()">Cancelar</button>
+    </div>
+  }
+</div>
+
+<!-- Confirmación -->
+@if (elegida && resumen) {
+  <div class="tf-fondo" (click)="cancelarConfirmacion()">
+    <div class="tf-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="tf-conf-tit">
+      <h3 id="tf-conf-tit">¿Confirmar el traslado?</h3>
+      <p class="tf-conf-txt">
+        Se {{ resumen.pagos === 1 ? 'trasladará 1 pago' : 'trasladarán ' + resumen.pagos + ' pagos' }} por <b>{{ moneda(resumen.total) }}</b>
+        a la cuenta de <b>{{ elegida.estudiante }}</b> ({{ elegida.curso }}{{ elegida.edicion_programa ? ' ' + elegida.edicion_programa : '' }}) de {{ cliente?.nombre }}.
+      </p>
+
+      <div class="tf-res">
+        <div><span>Saldo pendiente de esa cuenta</span><b>{{ moneda(resumen.pendienteAntes) }}</b></div>
+        <div><span>Valor a trasladar</span><b>{{ moneda(resumen.total) }}</b></div>
+        <div class="tf-res-fin">
+          <span>Saldo pendiente después del traslado</span>
+          <b>{{ moneda(resumen.pendienteAntes > resumen.total ? resumen.pendienteAntes - resumen.total : 0) }}</b>
+        </div>
+      </div>
+
+      @if (resumen.saldoFavor > 0) {
+        <div class="tf-aviso tf-aviso-favor">
+          El valor a trasladar es mayor que el saldo pendiente de esa cuenta. La cuenta quedará <b>pagada</b> y con un
+          <b>saldo a favor de {{ moneda(resumen.saldoFavor) }}</b>.
+        </div>
+      } @else if (resumen.quedaPagada) {
+        <div class="tf-aviso tf-aviso-ok">Con este traslado la cuenta queda <b>pagada</b>.</div>
+      }
+
+      <p class="tf-nota">
+        @if (modo === 'todos') {
+          Esta cuenta quedará en estado <b>Traslado de fondos</b>. En su historial quedará a quién se trasladó, la fecha, la hora y quién lo hizo.
+        } @else {
+          El pago quedará como <b>trasladado</b> en esta cuenta, con la fecha, la hora y quién lo hizo.
+        }
+      </p>
+
+      <div class="tf-modal-pie">
+        <button type="button" class="tm-btn" (click)="cancelarConfirmacion()" [disabled]="trasladando">Cancelar</button>
+        <button type="button" class="tm-btn tm-btn-prim" (click)="confirmar()" [disabled]="trasladando">
+          @if (trasladando) { <span class="tf-giro"></span> Trasladando… } @else { Confirmar traslado }
+        </button>
+      </div>
+    </div>
+  </div>
+}

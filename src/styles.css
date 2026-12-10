@@ -156,6 +156,7 @@ button.btn-warning {
   .tm-estado::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .tm-ok { background: #ECFDF5; color: #047857; } .tm-pend { background: #FFFBEB; color: #B45309; } .tm-mal { background: #FEF2F2; color: #B91C1C; }
   .tm-info { background: #EFF6FF; color: #1D4ED8; } .tm-neu { background: #F1F5F9; color: #475569; }
+  .tm-trasladada { background: #EEF2FF; color: #4338CA; }
   .tm-pag { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; color: var(--tm-gris); font-size: 12.5px; border-top: 1px solid var(--tm-borde); flex-wrap: wrap; }
   .tm-pag .tm-pag-bot { display: flex; gap: 6px; }
   .tm-pag .tm-pag-bot button, .tm-pag .tm-pag-bot span { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--tm-borde); display: inline-flex; align-items: center; justify-content: center; color: #334155; font-weight: 600; background: #fff; font-size: 12.5px; }

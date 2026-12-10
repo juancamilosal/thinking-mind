@@ -1786,8 +1786,8 @@ export class PaymentRecord implements OnInit {
         return false;
       }
 
-      // Cuentas archivadas (edición terminada) o devueltas no impiden una nueva inscripción
-      if (cuenta.fecha_archivado || String(cuenta.estado || '').toUpperCase() === 'DEVOLUCION') {
+      // Cuentas archivadas (edición terminada), devueltas o con fondos trasladados no impiden una nueva inscripción
+      if (cuenta.fecha_archivado || ['DEVOLUCION', 'FONDOS TRASLADADOS'].includes(String(cuenta.estado || '').toUpperCase())) {
         return false;
       }
 

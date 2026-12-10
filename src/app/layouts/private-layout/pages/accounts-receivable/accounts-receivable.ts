@@ -303,6 +303,7 @@ export class AccountsReceivable implements OnInit {
     { value: 'ABONADO', label: 'Abonadas' },
     { value: 'PAGADA', label: 'Pagadas' },
     { value: 'DEVOLUCION', label: 'Devolución' },
+    { value: 'FONDOS TRASLADADOS', label: 'Traslado de fondos' },
     { value: 'SALDO_0', label: 'Saldo 0' }
   ];
   private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
@@ -387,6 +388,8 @@ export class AccountsReceivable implements OnInit {
         return (Number(account?.saldo) || 0) > 0 ? 'tm-info' : 'tm-pend';
       case 'DEVOLUCION':
         return 'tm-mal';
+      case 'FONDOS TRASLADADOS':
+        return 'tm-trasladada';
       default:
         return 'tm-neu';
     }
@@ -438,6 +441,8 @@ export class AccountsReceivable implements OnInit {
         return 'Pagada';
       case 'DEVOLUCION':
         return 'Devolución';
+      case 'FONDOS TRASLADADOS':
+        return 'Traslado de fondos';
       case 'SALDO_0':
         return 'Saldo 0';
       default:

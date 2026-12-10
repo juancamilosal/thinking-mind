@@ -257,6 +257,7 @@ export class EdicionesArchivadasService {
           }
           g.ids.push(c.id);
           if (EdicionesArchivadasService.esInscripcion(c)) continue;
+          if (String(c.estado || '').toUpperCase() === 'FONDOS TRASLADADOS') continue;
           g.inscritos++;
           const estado = String(c.estado || '').toUpperCase();
           if (estado === 'PAGADA') g.pagados++;
