@@ -93,6 +93,9 @@ export class ColegioCursosComponent implements OnInit {
       schoolSearchTerm: [null]
     });
 
+    // La vista debe reflejar de inmediato cada cambio del formulario (casillas que muestran u ocultan secciones)
+    this.fechaFinalizacionForm.valueChanges.subscribe(() => this.cdr.detectChanges());
+
     // Escuchar cambios en el checkbox de programa independiente
     this.fechaFinalizacionForm.get('programa_independiente')?.valueChanges.subscribe(value => {
       const colegioControl = this.fechaFinalizacionForm.get('colegio_id');
