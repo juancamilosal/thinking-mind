@@ -39,6 +39,7 @@ export class ProgramaTarjetaComponent {
   @Output() addColegio = new EventEmitter<void>();
   @Output() editColegioCurso = new EventEmitter<any>();
   @Output() deleteColegioCurso = new EventEmitter<any>();
+  @Output() archivarColegioCurso = new EventEmitter<any>();
 
   showColegiosModal = false;
   imagenFallo = false;
@@ -135,6 +136,11 @@ export class ProgramaTarjetaComponent {
   onAddColegio() { this.addColegio.emit(); }
   onEditColegioCurso(colegioCurso: any) { this.editColegioCurso.emit(colegioCurso); }
   onDeleteColegioCurso(colegioCurso: any) { this.deleteColegioCurso.emit(colegioCurso); }
+  onArchivarColegioCurso(colegioCurso: any) { this.archivarColegioCurso.emit(colegioCurso); }
+
+  textoEdicion(edicion: any): string {
+    return edicion === null || edicion === undefined || String(edicion).trim() === '' ? 'Sin edición' : `Edición ${String(edicion).trim()}`;
+  }
 
   openColegiosModal() { this.showColegiosModal = true; }
   closeColegiosModal() { this.showColegiosModal = false; }

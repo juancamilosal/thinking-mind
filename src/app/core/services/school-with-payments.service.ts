@@ -7,6 +7,7 @@ import { expand, reduce, tap } from 'rxjs/operators';
 import { ResponseAPI } from '../models/ResponseAPI';
 import { AccountReceivable } from '../models/AccountReceivable';
 import { environment } from '../../../environments/environment';
+import { EdicionesArchivadasService } from './ediciones-archivadas.service';
 
 @Injectable({
   providedIn: 'root'
@@ -14,7 +15,7 @@ import { environment } from '../../../environments/environment';
 export class SchoolWithPaymentsService {
   private apiUrl: string = environment.accountsReceivable;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private archivadas: EdicionesArchivadasService) {}
 
   private buildAccountsWithPaymentsParams(
     page: number,
@@ -128,10 +129,21 @@ export class SchoolWithPaymentsService {
     onlyWithSaldo: boolean = false,
     editionFilter?: string
   ): Observable<ResponseAPI<AccountReceivable[]>> {
-    return this.fetchAccountsWithPaymentsPage(page, limit, searchTerm, yearFilter, sortByInscription, undefined, onlyWithSaldo, editionFilter);
+    // Los estudiantes de ediciones archivadas no aparecen en los listados activos
+    return this.fetchAccountsWithPaymentsPage(page, limit, searchTerm, yearFilter, sortByInscription, undefined, onlyWithSaldo, editionFilter).pipe(this.archivadas.sinArchivadas());
   }
 
   getAccountsWithPaymentsAll(
+    searchTerm?: string,
+    yearFilter?: string,
+    sortByInscription: boolean = false,
+    onlyWithSaldo: boolean = false,
+    editionFilter?: string
+  ): Observable<ResponseAPI<AccountReceivable[]>> {
+    return this.getAccountsWithPaymentsAllCompleto(searchTerm, yearFilter, sortByInscription, onlyWithSaldo, editionFilter).pipe(this.archivadas.sinArchivadas());
+  }
+
+  private getAccountsWithPaymentsAllCompleto(
     searchTerm?: string,
     yearFilter?: string,
     sortByInscription: boolean = false,
@@ -200,10 +212,22 @@ export class SchoolWithPaymentsService {
     editionFilter?: string,
     onlyActivePrograms: boolean = false
   ): Observable<ResponseAPI<AccountReceivable[]>> {
-    return this.fetchAccountsWithPaymentsPage(page, limit, undefined, yearFilter, sortByInscription, schoolId, onlyWithSaldo, editionFilter, onlyActivePrograms);
+    return this.fetchAccountsWithPaymentsPage(page, limit, undefined, yearFilter, sortByInscription, schoolId, onlyWithSaldo, editionFilter, onlyActivePrograms).pipe(this.archivadas.sinArchivadas());
   }
 
   getAccountsWithPaymentsBySchoolAll(
+    schoolId: string,
+    searchTerm?: string,
+    yearFilter?: string,
+    sortByInscription: boolean = false,
+    onlyWithSaldo: boolean = false,
+    editionFilter?: string,
+    onlyActivePrograms: boolean = false
+  ): Observable<ResponseAPI<AccountReceivable[]>> {
+    return this.getAccountsWithPaymentsBySchoolAllCompleto(schoolId, searchTerm, yearFilter, sortByInscription, onlyWithSaldo, editionFilter, onlyActivePrograms).pipe(this.archivadas.sinArchivadas());
+  }
+
+  private getAccountsWithPaymentsBySchoolAllCompleto(
     schoolId: string,
     searchTerm?: string,
     yearFilter?: string,

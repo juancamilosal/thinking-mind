@@ -1,0 +1,75 @@
+<div class="ae-fondo" (click)="!guardando && cerrar.emit()">
+  <div class="ae-modal" (click)="$event.stopPropagation()">
+    <div class="ae-cab">
+      <span class="ae-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+      </span>
+      <div>
+        <h3>Archivar edición y abrir la siguiente</h3>
+        <p class="tm-sub">{{ course?.nombre }} · {{ colegioCurso?.colegio_id?.nombre || 'Sin colegio' }}</p>
+      </div>
+    </div>
+
+    <div class="ae-cuerpo">
+      <span class="ae-eti">Edición que se archiva</span>
+      <div class="ae-actual">
+        <div>
+          <b>{{ edicionActual }}</b>
+          <span>
+            @if (colegioCurso?.fecha_creacion) { Desde {{ colegioCurso.fecha_creacion | date:'dd/MM/yyyy' }} · }
+            @if (colegioCurso?.fecha_finalizacion) { Finaliza {{ colegioCurso.fecha_finalizacion | date:'dd/MM/yyyy' }} } @else { Sin fecha de finalización }
+          </span>
+        </div>
+        @if (cargando) {
+          <span class="ae-mini">Contando estudiantes…</span>
+        } @else if (resumen) {
+          <div class="ae-cifras">
+            <div><b>{{ resumen.inscritos }}</b><span>Inscritos</span></div>
+            <div><b class="ae-ok">{{ resumen.pagados }}</b><span>Pagados</span></div>
+            <div><b [class.ae-pend]="resumen.conSaldo > 0">{{ resumen.conSaldo }}</b><span>Con saldo</span></div>
+          </div>
+        }
+      </div>
+      @if (errorResumen) {
+        <p class="ae-error">No se pudo consultar los estudiantes de esta edición. Cierra e intenta de nuevo.</p>
+      }
+      @if (resumen && resumen.conSaldo > 0) {
+        <p class="ae-aviso">Hay {{ resumen.conSaldo }} estudiante(s) con saldo pendiente. Sus cuentas siguen en Cuentas por cobrar y se pueden seguir pagando.</p>
+      }
+
+      <span class="ae-eti" style="margin-top:18px">Nueva edición</span>
+      <div class="ae-form">
+        <label>Número de edición *
+          <input type="text" class="ae-inp" [(ngModel)]="nuevaEdicion" name="nuevaEdicion" maxlength="20">
+        </label>
+        <label>Fecha de finalización *
+          <input type="date" class="ae-inp" [(ngModel)]="nuevaFecha" name="nuevaFecha" [min]="hoy">
+        </label>
+        <label>Precio del programa
+          <input type="number" class="ae-inp" [(ngModel)]="nuevoPrecio" name="nuevoPrecio" min="0">
+        </label>
+        @if (tieneInscripcion) {
+          <label>Precio de inscripción
+            <input type="number" class="ae-inp" [(ngModel)]="nuevoPrecioInscripcion" name="nuevoPrecioInscripcion" min="0">
+          </label>
+        }
+      </div>
+      @if (nuevaEdicion.trim() && nuevaEdicion.trim() === (colegioCurso?.edicion ?? '').toString().trim()) {
+        <p class="ae-error">La nueva edición debe tener un número distinto a la actual.</p>
+      }
+
+      <p class="ae-nota">
+        Los estudiantes de <b>{{ edicionActual }}</b> dejarán de verse en los listados de Colegios y quedarán en el historial.
+        Las nuevas inscripciones quedarán en la <b>Edición {{ nuevaEdicion.trim() || '—' }}</b>, en su propia lista.
+      </p>
+      @if (error) { <p class="ae-error">{{ error }}</p> }
+    </div>
+
+    <div class="ae-pie">
+      <button type="button" class="tm-btn" (click)="cerrar.emit()" [disabled]="guardando">Cancelar</button>
+      <button type="button" class="tm-btn tm-btn-prim" (click)="confirmar()" [disabled]="!puedeGuardar">
+        {{ guardando ? 'Archivando…' : 'Archivar y abrir Edición ' + (nuevaEdicion.trim() || '') }}
+      </button>
+    </div>
+  </div>
+</div>

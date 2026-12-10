@@ -79,6 +79,7 @@
               (addColegio)="showColegioFormForCourse(course)"
               (editColegioCurso)="editColegioCurso($event)"
               (deleteColegioCurso)="deleteColegioCurso($event)"
+              (archivarColegioCurso)="abrirArchivar(course, $event)"
             />
           }
         </div>
@@ -307,4 +308,13 @@
     (goBack)="closeColegioForm()"
     (colegioAdded)="onColegioAdded()">
   </app-form-colegio-cursos>
+}
+
+@if (archivar) {
+  <app-archivar-edicion
+    [course]="archivar.course"
+    [colegioCurso]="archivar.colegioCurso"
+    (cerrar)="cerrarArchivar()"
+    (archivado)="onEdicionArchivada($event)">
+  </app-archivar-edicion>
 }

@@ -15,6 +15,7 @@ import { ConfirmationService } from '../../../../core/services/confirmation.serv
 declare var gapi: any;
 declare var google: any;
 
+import { ArchivarEdicionComponent } from './archivar-edicion/archivar-edicion';
 @Component({
   selector: 'app-courses',
   standalone: true,
@@ -25,7 +26,8 @@ declare var google: any;
     CourseInfoComponent,
     ProgramaTarjetaComponent,
     FormCourse,
-    ColegioCursosComponent
+    ColegioCursosComponent,
+    ArchivarEdicionComponent
   ],
   templateUrl: './courses.html',
   styleUrls: ['./programas.css']
@@ -37,6 +39,8 @@ export class Courses {
   showCourseInfo = false;
   showDetail = false;
   showColegioForm = false;
+  /** Programa y colegio cuya edición se va a archivar. */
+  archivar: { course: Course; colegioCurso: any } | null = null;
   editMode = false;
   selectedCourse: Course | null = null;
   courses: Course[] = [];
@@ -325,6 +329,24 @@ export class Courses {
     this.selectedCourse = course;
     this.showColegioForm = true;
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.cdr.detectChanges();
+  }
+
+  abrirArchivar(course: Course, colegioCurso: any) {
+    this.archivar = { course, colegioCurso };
+    this.cdr.detectChanges();
+  }
+
+  cerrarArchivar() {
+    this.archivar = null;
+    this.cdr.detectChanges();
+  }
+
+  onEdicionArchivada(nueva: string) {
+    const colegio = this.archivar?.colegioCurso?.colegio_id?.nombre || 'el colegio';
+    this.archivar = null;
+    this.notificationService.showSuccess('Edición archivada', `Se abrió la Edición ${nueva} en ${colegio}. Las nuevas inscripciones quedarán en su propia lista.`);
+    this.getCourse(this.searchTerm || undefined);
     this.cdr.detectChanges();
   }
 
