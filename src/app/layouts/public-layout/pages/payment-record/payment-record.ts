@@ -834,6 +834,11 @@ export class PaymentRecord implements OnInit {
   }
 
 
+  /** Al salir del buscador de colegio se cierra la lista (con un respiro para que alcance a registrar el clic en un resultado). */
+  alSalirDelColegio(): void {
+    setTimeout(() => { this.buscandoColegio = false; this.cdRef.detectChanges(); }, 250);
+  }
+
   onSchoolSearch(event: any): void {
     const searchTerm = (event.target.value || '').toString();
     this.paymentForm.get('schoolSearchTerm')?.setValue(searchTerm);
