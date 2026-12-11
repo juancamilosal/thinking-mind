@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { UserService } from '../../../../../core/services/user.service';
 import { SchoolService } from '../../../../../core/services/school.service';
@@ -14,6 +14,14 @@ import {Roles} from '../../../../../core/const/Roles';
   imports: [ReactiveFormsModule],
   templateUrl: './form-user.html',
   styles: [`
+    .fu-temporal { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px dashed var(--tm-borde); border-radius: 14px; background: #F8FAFC; margin-bottom: 14px; }
+    .fu-temporal-txt { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--tm-gris); }
+    .fu-temporal-txt b { color: var(--tm-noche); font-size: 13.5px; }
+    .fu-clave { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: #ECFDF5; border: 1px solid #A7F3D0; margin-bottom: 14px; }
+    .fu-clave > div { flex: 1; display: flex; flex-direction: column; }
+    .fu-clave-eti { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #047857; }
+    .fu-clave code { font-size: 22px; font-weight: 700; letter-spacing: .04em; color: #064E3B; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .fu-clave p { flex-basis: 100%; margin: 0; font-size: 12.5px; color: #047857; }
     .tm-form { display: flex; flex-direction: column; gap: 16px; }
     .tm-form .tm-campo { width: 100%; padding: 10px 12px; font-size: 13.5px; }
     .tm-form .tm-campo.tm-campo-error { border-color: #FCA5A5; }
@@ -73,12 +81,16 @@ export class FormUser implements OnInit {
   /** En edición, la cuenta solo se muestra y se guarda si se pudo leer (no todos los roles tienen permiso). */
   cuentaDisponible = true;
   private searchTimeout: any;
+  /** Clave temporal generada aquí: al guardar, el usuario deberá crear la suya al entrar. */
+  claveTemporal: string | null = null;
+  claveCopiada = false;
 
   constructor(
     private fb: FormBuilder,
     private userService: UserService,
     private schoolService: SchoolService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private cdr: ChangeDetectorRef
   ) {
     this.initializeForm();
   }
@@ -311,6 +323,7 @@ export class FormUser implements OnInit {
       password: this.userForm.get('password')?.value,
       role: this.selectedRole?.id
     };
+    if (this.usaClaveTemporal) userData.debe_cambiar_clave = true;
 
     // Solo agregar colegio_id si se seleccionó uno
     const schoolId = this.userForm.get('schoolId')?.value;
@@ -328,7 +341,7 @@ export class FormUser implements OnInit {
 
     this.userService.createUser(userData).subscribe({
       next: (response) => {
-        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} creado exitosamente`);
+        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} creado exitosamente.${this.avisoClave()}`);
         this.userCreated.emit(response.data);
         this.resetForm();
         this.isSubmitting = false;
@@ -378,6 +391,7 @@ export class FormUser implements OnInit {
     const password = this.userForm.get('password')?.value?.trim();
     if (password) {
       userData.password = password;
+      if (this.usaClaveTemporal) userData.debe_cambiar_clave = true;
     }
 
     // Solo agregar valor_hora si se proporcionó (para docentes)
@@ -398,7 +412,7 @@ export class FormUser implements OnInit {
 
     this.userService.updateUser(this.userData.id, userData).subscribe({
       next: (response) => {
-        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} actualizado exitosamente`);
+        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} actualizado exitosamente.${this.avisoClave()}`);
         this.userUpdated.emit(response.data);
         this.isSubmitting = false;
       },
@@ -444,6 +458,36 @@ export class FormUser implements OnInit {
     this.cancel.emit();
   }
 
+  /** Clave fácil de dictar (sin 0/O ni 1/l/I), por ejemplo «KmPa-4827». */
+  generarClaveTemporal(): void {
+    const letras = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz';
+    const numeros = '23456789';
+    const elegir = (texto: string, n: number) =>
+      Array.from(crypto.getRandomValues(new Uint32Array(n)), (v) => texto[v % texto.length]).join('');
+    const clave = `${elegir(letras, 4)}-${elegir(numeros, 4)}`;
+    this.claveTemporal = clave;
+    this.claveCopiada = false;
+    this.userForm.patchValue({ password: clave, confirmPassword: clave });
+    this.userForm.get('password')?.markAsTouched();
+    this.userForm.get('confirmPassword')?.markAsTouched();
+    this.cdr.detectChanges();
+  }
+
+  copiarClaveTemporal(): void {
+    if (!this.claveTemporal) return;
+    const listo = () => { this.claveCopiada = true; this.cdr.detectChanges(); };
+    navigator.clipboard?.writeText(this.claveTemporal).then(listo).catch(() => {});
+  }
+
+  /** La clave del formulario sigue siendo la temporal generada (no la cambiaron a mano). */
+  private get usaClaveTemporal(): boolean {
+    return !!this.claveTemporal && this.userForm.get('password')?.value === this.claveTemporal;
+  }
+
+  private avisoClave(): string {
+    return this.usaClaveTemporal ? ` Clave temporal: ${this.claveTemporal}` : '';
+  }
+
   togglePasswordVisibility(): void {
     this.showPassword = !this.showPassword;
   }
@@ -481,6 +525,7 @@ export class FormUser implements OnInit {
 
   private resetForm(): void {
     this.userForm.reset();
+    this.claveTemporal = null;
     this.isSchoolSelected = false;
     this.filteredSchools = this.schools;
     this.errorMessage = '';

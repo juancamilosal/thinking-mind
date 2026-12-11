@@ -131,6 +131,26 @@
       }
     </div>
     <div class="tm-tarjeta-cuerpo">
+      <div class="fu-temporal">
+        <div class="fu-temporal-txt">
+          <b>Clave temporal</b>
+          <span>Genera una clave para entregarle al usuario. Al entrar, el sistema le pedirá crear su propia contraseña.</span>
+        </div>
+        <button type="button" class="tm-btn tm-btn-sm" (click)="generarClaveTemporal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          {{ claveTemporal ? 'Generar otra' : 'Generar clave temporal' }}
+        </button>
+      </div>
+      @if (claveTemporal && userForm.get('password')?.value === claveTemporal) {
+        <div class="fu-clave">
+          <div>
+            <span class="fu-clave-eti">Clave temporal</span>
+            <code>{{ claveTemporal }}</code>
+          </div>
+          <button type="button" class="tm-btn tm-btn-sm" (click)="copiarClaveTemporal()">{{ claveCopiada ? '✓ Copiada' : 'Copiar' }}</button>
+          <p>Cópiala y entrégasela al usuario. Se aplica al {{ editMode ? 'guardar los cambios' : 'crear el usuario' }}.</p>
+        </div>
+      }
       <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4">
         <div>
           <label for="password" class="tm-etq">Contraseña <i>*</i></label>

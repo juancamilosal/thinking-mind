@@ -17,7 +17,8 @@ import { ListSchool } from './layouts/private-layout/pages/list-schools/list.sch
 import { StudentsSchool } from './layouts/private-layout/pages/students-school/students-school';
 import { Dashboard } from './layouts/private-layout/pages/dashboard/dashboard';
 import { Users } from './layouts/private-layout/pages/users/users';
-import { authGuard } from './core/guards/auth.guard';
+import { authGuard, claveTemporalGuard } from './core/guards/auth.guard';
+import { CambiarClave } from './layouts/private-layout/pages/cambiar-clave/cambiar-clave';
 import { ShirtColor } from './layouts/private-layout/pages/list-schools/shirt-colors/shirt.color';
 import { ColegioCursosComponent } from './layouts/private-layout/pages/courses/form-colegio-cursos/form-colegio-cursos';
 import { ListMeet } from './layouts/private-layout/pages/ayo/list-meet/list-meet';
@@ -66,6 +67,7 @@ export const routes: Routes = [
     path: 'private',
     component: PrivateLayout,
     canActivate: [authGuard],
+    canActivateChild: [claveTemporalGuard],
     children: [
       {
         path: '',
@@ -212,6 +214,11 @@ export const routes: Routes = [
         path: 'payroll-admin',
         title: 'Thinking Mind | Administración de Nómina',
         component: PayrollAdmin
+      },
+      {
+        path: 'cambiar-clave',
+        title: 'Thinking Mind | Cambiar contraseña',
+        component: CambiarClave
       },
       {
         path: '**',

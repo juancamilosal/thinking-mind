@@ -68,7 +68,7 @@ export class Login implements OnInit {
             this.isLoading = false;
             // Iniciar el servicio de renovación automática de tokens después del login exitoso
             this.tokenRefreshService.startTokenRefreshService();
-            this.router.navigateByUrl('/private');
+            this.router.navigateByUrl(userResponse?.data?.debe_cambiar_clave === true ? '/private/cambiar-clave' : '/private');
           },
           error: (userError) => {
             this.isLoading = false;

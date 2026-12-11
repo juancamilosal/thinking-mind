@@ -31,6 +31,10 @@ import { TokenRefreshService } from '../../core/services/token-refresh.service';
             </button>
             @if (abierto) {
               <div class="tm-menu-usuario">
+                <button type="button" class="tm-menu-clave" (click)="abierto = false; cambiarClave()">
+                  <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Cambiar contraseña
+                </button>
                 <button type="button" (click)="salir()">
                   <svg viewBox="0 0 24 24"><path d="M15 17l5-5-5-5M20 12H9M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   Cerrar sesión
@@ -57,9 +61,10 @@ import { TokenRefreshService } from '../../core/services/token-refresh.service';
     .tm-nombre b { display: block; font-size: 13.5px; color: #0F172A; font-weight: 600; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tm-nombre small { display: block; font-size: 12px; color: #64748B; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tm-flecha { color: #94A3B8; transition: transform .2s; } .tm-flecha.girada { transform: rotate(180deg); }
-    .tm-menu-usuario { position: absolute; right: 0; top: calc(100% + 6px); width: 200px; background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 16px 40px -16px rgba(15,23,42,.35); padding: 6px; z-index: 60; }
-    .tm-menu-usuario button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 10px; border: 0; background: none; color: #B91C1C; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+    .tm-menu-usuario { position: absolute; right: 0; top: calc(100% + 6px); width: 220px; background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 16px 40px -16px rgba(15,23,42,.35); padding: 6px; z-index: 60; }
+    .tm-menu-usuario button { display: flex; align-items: center; gap: 10px; width: 100%; white-space: nowrap; text-align: left; padding: 9px 12px; border-radius: 10px; border: 0; background: none; color: #B91C1C; font-weight: 600; font-size: 13.5px; cursor: pointer; }
     .tm-menu-usuario button:hover { background: #FEF2F2; }
+    .tm-menu-usuario button.tm-menu-clave { color: #0F172A; } .tm-menu-usuario button.tm-menu-clave:hover { background: #F1F5F9; }
     @media (max-width: 767px) {
       .tm-barra-sup { height: 60px; padding: 0 14px; gap: 10px; }
       .tm-hamb { display: inline-flex; } .tm-logo-cel { display: block; }
@@ -101,6 +106,10 @@ export class TmHeaderComponent implements OnInit {
 
   @HostListener('document:click', ['$event'])
   fuera(e: Event): void { if (this.abierto && !this.el.nativeElement.querySelector('[data-menu-usuario]')?.contains(e.target as Node)) this.abierto = false; }
+
+  cambiarClave(): void {
+    this.router.navigate(['/private/cambiar-clave']);
+  }
 
   salir(): void {
     this.token.stopTokenRefreshService();
