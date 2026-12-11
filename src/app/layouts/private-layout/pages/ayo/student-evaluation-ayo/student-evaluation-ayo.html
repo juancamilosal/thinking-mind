@@ -1,408 +1,235 @@
-<div class="min-h-full bg-gradient-to-br from-gray-50 to-gray-100 p-6">
-    <!-- Header -->
-    <div class="mb-8 flex items-center justify-between">
+<div class="tm-pagina">
+    <!-- Título -->
+    <div class="tm-migas">AYO 2.0 / <b>Calificación estudiantes</b></div>
+    <div class="tm-titulo">
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">Evaluación Estudiante AYO</h1>
-            <p class="text-gray-600 mt-2">
-                {{ state === 'list' ? 'Seleccione un estudiante para ver sus calificaciones.' : 'Detalle de calificaciones del estudiante.' }}
-            </p>
+            <h1>Calificación estudiantes</h1>
+            <p>{{ state === 'list' ? 'Seleccione un estudiante para ver sus calificaciones y asistencia.' : 'Detalle de calificaciones del estudiante.' }}</p>
         </div>
-        <button (click)="goBack()" class="flex items-center px-4 py-2 bg-white text-gray-700 rounded-lg border border-gray-200 shadow-sm hover:bg-gray-50 transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
-            </svg>
-            Regresar
-        </button>
+        <div class="tm-acciones">
+            <button type="button" class="tm-btn" (click)="goBack()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7 7l-7-7 7-7"/></svg>
+                Regresar
+            </button>
+        </div>
     </div>
 
-    <!-- LIST VIEW -->
-    <div *ngIf="state === 'list'">
-        <!-- Filter for Student List -->
-        <div class="mb-6 bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex items-center">
-            <div class="relative w-full max-w-md">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
-                    </svg>
-                </div>
-                <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" placeholder="Buscar por nombre o correo..." class="focus:ring-green-500 focus:border-green-500 block w-full pl-10 sm:text-sm border-gray-300 rounded-md py-2">
-            </div>
+    <!-- LISTA DE ESTUDIANTES -->
+    <div *ngIf="state === 'list'" class="tm-tarjeta">
+        <div class="tm-filtros">
+            <label class="tm-buscador">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()" placeholder="Buscar por nombre o correo…">
+            </label>
         </div>
 
-        <!-- Loading State -->
-        <div *ngIf="isLoading" class="flex justify-center items-center h-64">
-            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+        <div *ngIf="isLoading" class="ev-cargando"><span class="ev-giro"></span> Cargando estudiantes…</div>
+
+        <div *ngIf="!isLoading && students.length === 0" class="tm-vacio">
+            <b class="ev-vacio-tit">No hay estudiantes registrados</b>
+            No se encontraron estudiantes con el rol AYO.
         </div>
 
-        <!-- Empty State -->
-        <div *ngIf="!isLoading && students.length === 0" class="text-center py-12 bg-white rounded-xl shadow-sm">
-            <img src="assets/icons/users.png" class="w-24 h-24 mx-auto mb-4 opacity-50" alt="Sin estudiantes">
-            <h3 class="text-xl font-medium text-gray-900">No hay estudiantes registrados</h3>
-            <p class="text-gray-500 mt-2">No se encontraron estudiantes con el rol AYO.</p>
-        </div>
-
-        <!-- Students Table -->
-        <div *ngIf="!isLoading && students.length > 0" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+        <ng-container *ngIf="!isLoading && students.length > 0">
+            <div class="tm-tabla-cont">
+                <table class="tm-tabla tm-tabla-cel ev-tabla-est">
+                    <thead>
                         <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estudiante</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Correo</th>
-                            <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                            <th>Estudiante</th>
+                            <th>Correo</th>
+                            <th class="tm-num">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <tr *ngFor="let student of filteredStudents" class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div class="flex-shrink-0 h-10 w-10">
-                                        <div class="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-lg uppercase overflow-hidden shadow-inner">
-                                            <img *ngIf="student.avatar" [src]="student.avatar" class="h-full w-full object-cover" alt="Avatar">
-                                            <span *ngIf="!student.avatar">{{ student.studentName.charAt(0) }}</span>
-                                        </div>
-                                    </div>
-                                    <div class="ml-4">
-                                        <div class="text-sm font-medium text-gray-900">{{ student.studentName }}</div>
-                                    </div>
+                    <tbody>
+                        <tr *ngFor="let student of filteredStudents">
+                            <td>
+                                <div class="tm-per">
+                                    <span class="tm-avatar ev-avatar">
+                                        <img *ngIf="student.avatar" [src]="student.avatar" alt="">
+                                        <ng-container *ngIf="!student.avatar">{{ student.studentName.charAt(0) }}</ng-container>
+                                    </span>
+                                    <div><b>{{ student.studentName }}</b></div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-gray-500">{{ student.studentEmail }}</div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                <button (click)="selectStudent(student)" class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors">
-                                    Ver Calificaciones
-                                </button>
+                            <td class="ev-correo">{{ student.studentEmail }}</td>
+                            <td class="tm-num ev-td-accion">
+                                <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="selectStudent(student)">Ver calificaciones</button>
                             </td>
                         </tr>
-                        <!-- No results state -->
                         <tr *ngIf="filteredStudents.length === 0">
-                            <td colspan="3" class="px-6 py-10 text-center text-gray-500">
-                                No se encontraron estudiantes que coincidan con "{{ searchTerm }}"
-                            </td>
+                            <td colspan="3" class="tm-vacio">No se encontraron estudiantes que coincidan con "{{ searchTerm }}"</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <!-- Paginación -->
-            <div *ngIf="filteredStudents.length > 0" class="bg-gray-50 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-200">
-                <div class="flex items-center gap-4">
-                    <p class="text-sm text-gray-600">
-                        Mostrando
-                        <span class="font-semibold text-gray-900">{{ (currentPage - 1) * itemsPerPage + 1 }}</span>
-                        a
-                        <span class="font-semibold text-gray-900">{{ Math.min(currentPage * itemsPerPage, totalItems) }}</span>
-                        de
-                        <span class="font-semibold text-gray-900">{{ totalItems }}</span>
-                        estudiantes
-                    </p>
-                    <div class="flex items-center gap-2">
-                        <label for="itemsPerPage" class="text-sm font-medium text-gray-700">Mostrar:</label>
-                        <select
-                            id="itemsPerPage"
-                            [value]="itemsPerPage"
-                            (change)="onItemsPerPageChange($event)"
-                            class="border-gray-300 rounded-md text-sm py-1.5 pl-2 pr-8 focus:ring-green-500 focus:border-green-500">
+            <div *ngIf="filteredStudents.length > 0" class="tm-pag">
+                <div class="ev-pag-info">
+                    <span>Mostrando <b>{{ (currentPage - 1) * itemsPerPage + 1 }}</b>–<b>{{ Math.min(currentPage * itemsPerPage, totalItems) }}</b> de <b>{{ totalItems }}</b> estudiantes</span>
+                    <label class="ev-pag-mostrar">Mostrar
+                        <select class="tm-campo ev-pag-sel" [value]="itemsPerPage" (change)="onItemsPerPageChange($event)">
                             <option *ngFor="let option of itemsPerPageOptions" [value]="option">{{ option }}</option>
                         </select>
-                    </div>
+                    </label>
                 </div>
-
-                <div *ngIf="totalPages > 1" class="flex items-center gap-1">
-                    <button
-                        (click)="goToPreviousPage()"
-                        [disabled]="currentPage === 1"
-                        class="px-3 py-1.5 rounded-md text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                        </svg>
-                    </button>
-                    <button
-                        *ngFor="let page of getPageNumbers()"
-                        (click)="goToPage(page)"
-                        [class.bg-green-600]="page === currentPage"
-                        [class.text-white]="page === currentPage"
-                        [class.text-gray-700]="page !== currentPage"
-                        [class.hover:bg-gray-100]="page !== currentPage"
-                        class="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 transition-colors">
-                        {{ page }}
-                    </button>
-                    <button
-                        (click)="goToNextPage()"
-                        [disabled]="currentPage === totalPages"
-                        class="px-3 py-1.5 rounded-md text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                    </button>
+                <div *ngIf="totalPages > 1" class="tm-pag-bot">
+                    <button type="button" (click)="goToPreviousPage()" [disabled]="currentPage === 1" aria-label="Anterior">‹</button>
+                    <button type="button" *ngFor="let page of getPageNumbers()" (click)="goToPage(page)" [class.on]="page === currentPage">{{ page }}</button>
+                    <button type="button" (click)="goToNextPage()" [disabled]="currentPage === totalPages" aria-label="Siguiente">›</button>
                 </div>
             </div>
-        </div>
+        </ng-container>
     </div>
 
-    <!-- DETAIL VIEW -->
-    <div *ngIf="state === 'detail' && selectedStudent" class="fade-in">
-        
-        <!-- Student Header Card -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6 flex flex-col md:flex-row items-center md:items-start gap-6">
-             <div class="h-24 w-24 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold text-3xl uppercase overflow-hidden flex-shrink-0 shadow-inner">
-                 <img *ngIf="selectedStudent.avatar" [src]="selectedStudent.avatar" class="h-full w-full object-cover" alt="Avatar">
-                 <span *ngIf="!selectedStudent.avatar">{{ selectedStudent.studentName.charAt(0) }}</span>
+    <!-- DETALLE DEL ESTUDIANTE -->
+    <div *ngIf="state === 'detail' && selectedStudent">
+        <div class="tm-tarjeta ev-perfil">
+            <span class="tm-avatar ev-avatar-grande">
+                <img *ngIf="selectedStudent.avatar" [src]="selectedStudent.avatar" alt="">
+                <ng-container *ngIf="!selectedStudent.avatar">{{ selectedStudent.studentName.charAt(0) }}</ng-container>
+            </span>
+            <div class="ev-perfil-txt">
+                <b>{{ selectedStudent.studentName }}</b>
+                <span>{{ selectedStudent.studentEmail }}</span>
             </div>
-            <div class="flex-1 text-center md:text-left">
-                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                    <div>
-                        <h2 class="text-2xl font-bold text-gray-900">{{ selectedStudent.studentName }}</h2>
-                        <p class="text-gray-500 mb-4">{{ selectedStudent.studentEmail }}</p>
-                    </div>
-                    <button (click)="openAddRatingModal()" [disabled]="isCheckingCredits" class="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors flex-shrink-0 disabled:opacity-70 disabled:cursor-not-allowed">
-                        <ng-container *ngIf="isCheckingCredits; else addRatingLabel">
-                            <svg class="animate-spin w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                            </svg>
-                            Verificando créditos...
-                        </ng-container>
-                        <ng-template #addRatingLabel>
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                            </svg>
-                            Agregar Calificación
-                        </ng-template>
-                    </button>
-                </div>
-                
-                <div *ngIf="!isLoadingDetail && selectedStudent.totalEvaluations > 0" class="flex flex-wrap gap-4 justify-center md:justify-start">
-                    <div class="bg-green-50 px-4 py-2 rounded-lg">
-                        <span class="text-xs text-green-500 uppercase font-bold block">Promedio Calificación</span>
-                        <div class="flex items-center gap-1">
-                            <span class="text-2xl font-bold text-green-700">{{ selectedStudent.averageRating | number:'1.1-1' }}</span>
-                            <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="bg-gray-50 px-4 py-2 rounded-lg">
-                        <span class="text-xs text-gray-500 uppercase font-bold block">Registros</span>
-                        <span class="text-2xl font-bold text-gray-700">{{ selectedStudent.totalEvaluations }}</span>
-                    </div>
-                    <div class="bg-gray-50 px-4 py-2 rounded-lg">
-                        <span class="text-xs text-gray-500 uppercase font-bold block">Último Registro</span>
-                        <span class="text-lg font-bold text-gray-700 mt-1">{{ selectedStudent.lastEvaluationDate | date:'mediumDate' }}</span>
-                    </div>
-                </div>
+            <button type="button" class="tm-btn tm-btn-prim ev-perfil-btn" (click)="openAddRatingModal()" [disabled]="isCheckingCredits">
+                <ng-container *ngIf="isCheckingCredits; else addRatingLabel">
+                    <span class="ev-giro ev-giro-blanco"></span>
+                    Verificando créditos…
+                </ng-container>
+                <ng-template #addRatingLabel>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                    Agregar calificación
+                </ng-template>
+            </button>
+        </div>
+
+        <div *ngIf="!isLoadingDetail && selectedStudent.totalEvaluations > 0" class="tm-kpis ev-kpis">
+            <div class="tm-kpi tm-kpi-naranja">
+                <div class="tm-kpi-eti">Promedio calificación</div>
+                <div class="tm-kpi-val">{{ selectedStudent.averageRating | number:'1.1-1' }} <span class="ev-estrella">★</span></div>
+                <div class="tm-kpi-sub">Sobre 5 estrellas</div>
+            </div>
+            <div class="tm-kpi tm-kpi-azul">
+                <div class="tm-kpi-eti">Registros</div>
+                <div class="tm-kpi-val">{{ selectedStudent.totalEvaluations }}</div>
+                <div class="tm-kpi-sub">Clases registradas</div>
+            </div>
+            <div class="tm-kpi tm-kpi-verde">
+                <div class="tm-kpi-eti">Último registro</div>
+                <div class="tm-kpi-val ev-kpi-fecha">{{ selectedStudent.lastEvaluationDate | date:'mediumDate' }}</div>
+                <div class="tm-kpi-sub">Fecha del último registro</div>
             </div>
         </div>
 
-        <!-- Detail Loading State -->
-        <div *ngIf="isLoadingDetail" class="flex justify-center items-center h-64 bg-white rounded-xl shadow-sm">
-            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
-        </div>
+        <div *ngIf="isLoadingDetail" class="tm-tarjeta ev-cargando"><span class="ev-giro"></span> Cargando calificaciones…</div>
 
-        <!-- Detail Content -->
         <div *ngIf="!isLoadingDetail">
-            <!-- Empty State for Detail -->
-            <div *ngIf="selectedStudent.totalEvaluations === 0" class="text-center py-12 bg-white rounded-xl shadow-sm">
-                <img src="assets/icons/evaluacion.png" class="w-24 h-24 mx-auto mb-4 opacity-50" alt="Sin registros">
-                <h3 class="text-xl font-medium text-gray-900">Este estudiante aún no tiene registros de asistencia</h3>
-                <p class="text-gray-500 mt-2">Los datos aparecerán cuando se registren asistencias.</p>
+            <div *ngIf="selectedStudent.totalEvaluations === 0" class="tm-tarjeta tm-vacio">
+                <b class="ev-vacio-tit">Este estudiante aún no tiene registros de asistencia</b>
+                Los datos aparecerán cuando se registren asistencias.
             </div>
 
-            <!-- Filters Section -->
-            <div *ngIf="selectedStudent.totalEvaluations > 0" class="mt-8 mb-6">
-                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 max-w-6xl mx-auto">
-                        <!-- Date Start -->
-                        <div>
-                            <label for="dateStart" class="block text-sm font-medium text-gray-700 mb-2">Desde</label>
-                            <input type="date" id="dateStart" [(ngModel)]="filterDateStart" (change)="applyFilters()" class="block w-full text-base border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 py-3 px-4 bg-gray-50 hover:bg-white transition-colors">
-                        </div>
-                        <!-- Date End -->
-                        <div>
-                            <label for="dateEnd" class="block text-sm font-medium text-gray-700 mb-2">Hasta</label>
-                            <input type="date" id="dateEnd" [(ngModel)]="filterDateEnd" (change)="applyFilters()" class="block w-full text-base border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 py-3 px-4 bg-gray-50 hover:bg-white transition-colors">
-                        </div>
-                        <!-- Program -->
-                        <div>
-                            <label for="program" class="block text-sm font-medium text-gray-700 mb-2">Programa</label>
-                            <div class="relative">
-                                <select id="program" [(ngModel)]="filterProgram" (change)="applyFilters()" class="block w-full text-base border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 py-3 px-4 bg-gray-50 hover:bg-white transition-colors appearance-none">
-                                    <option value="">Todos los programas</option>
-                                    <option *ngFor="let prog of uniquePrograms" [value]="prog">{{ prog }}</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-700">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                    </svg>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Criterion -->
-                        <div>
-                            <label for="criterion" class="block text-sm font-medium text-gray-700 mb-2">Criterio</label>
-                            <div class="relative">
-                                <select id="criterion" [(ngModel)]="filterCriterion" (change)="applyFilters()" class="block w-full text-base border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 py-3 px-4 bg-gray-50 hover:bg-white transition-colors appearance-none">
-                                    <option value="">Todos los criterios</option>
-                                    <option *ngFor="let crit of uniqueCriteria" [value]="crit">{{ crit }}</option>
-                                </select>
-                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-700">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                    </svg>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <div *ngIf="selectedStudent.totalEvaluations > 0" class="tm-tarjeta">
+                <div class="tm-tarjeta-cab"><h3>Historial de asistencia</h3></div>
 
-            <!-- Attendance History -->
-            <div *ngIf="selectedStudent.totalEvaluations > 0" class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 overflow-hidden">
-                <div class="mb-6">
-                    <h2 class="text-lg font-bold text-gray-900">Historial de Asistencia</h2>
-                </div>
-                
-                <div *ngIf="isLoadingAttendance" class="flex justify-center items-center py-8">
-                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
+                <!-- Filtros -->
+                <div class="tm-filtros ev-filtros">
+                    <label class="ev-filtro">
+                        <span>Desde</span>
+                        <input type="date" class="tm-campo" [(ngModel)]="filterDateStart" (change)="applyFilters()">
+                    </label>
+                    <label class="ev-filtro">
+                        <span>Hasta</span>
+                        <input type="date" class="tm-campo" [(ngModel)]="filterDateEnd" (change)="applyFilters()">
+                    </label>
+                    <label class="ev-filtro">
+                        <span>Programa</span>
+                        <select class="tm-campo" [(ngModel)]="filterProgram" (change)="applyFilters()">
+                            <option value="">Todos los programas</option>
+                            <option *ngFor="let prog of uniquePrograms" [value]="prog">{{ prog }}</option>
+                        </select>
+                    </label>
+                    <label class="ev-filtro">
+                        <span>Criterio</span>
+                        <select class="tm-campo" [(ngModel)]="filterCriterion" (change)="applyFilters()">
+                            <option value="">Todos los criterios</option>
+                            <option *ngFor="let crit of uniqueCriteria" [value]="crit">{{ crit }}</option>
+                        </select>
+                    </label>
                 </div>
 
-                <div *ngIf="!isLoadingAttendance && attendanceRecords.length === 0" class="text-center py-8 text-gray-500">
-                    No hay registros de asistencia disponibles.
+                <div *ngIf="isLoadingAttendance" class="ev-cargando"><span class="ev-giro"></span> Cargando asistencia…</div>
+
+                <div *ngIf="!isLoadingAttendance && attendanceRecords.length === 0" class="tm-vacio">
+                    No hay registros de asistencia con los filtros seleccionados.
                 </div>
 
-                <div *ngIf="!isLoadingAttendance && attendanceRecords.length > 0" class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
+                <div *ngIf="!isLoadingAttendance && attendanceRecords.length > 0" class="tm-tabla-cont">
+                    <table class="tm-tabla tm-tabla-cel ev-tabla-asis">
+                        <thead>
                             <tr>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Programa / Nivel</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Criterio</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Asistencia</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Calificación</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Observaciones</th>
-                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acción</th>
+                                <th>Fecha</th>
+                                <th>Programa / Nivel</th>
+                                <th>Criterio</th>
+                                <th>Asistencia</th>
+                                <th>Calificación</th>
+                                <th>Observaciones</th>
+                                <th class="tm-num">Acción</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr *ngFor="let record of attendanceRecords" class="hover:bg-gray-50 transition-colors">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                    {{ record.fecha | date:'mediumDate' }}
+                        <tbody>
+                            <tr *ngFor="let record of attendanceRecords">
+                                <td class="ev-fecha">{{ record.fecha | date:'mediumDate' }}</td>
+                                <td>
+                                    <b *ngIf="record.programa_ayo_id?.id_nivel?.nivel" class="ev-nivel">{{ record.programa_ayo_id.id_nivel.nivel }}</b>
+                                    <span *ngIf="!record.programa_ayo_id" class="ev-tenue">No asignado</span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                    <div class="font-medium text-gray-900" *ngIf="record.programa_ayo_id?.id_nivel?.nivel">
-                                        {{ record.programa_ayo_id.id_nivel.nivel }}
-                                    </div>
-                                    <div class="text-xs text-gray-500" *ngIf="!record.programa_ayo_id">
-                                        No asignado
-                                    </div>
+                                <td>
+                                    <span *ngIf="record.criterio_evaluacion_estudiante_id" class="ev-crit">{{ record.criterio_evaluacion_estudiante_id.nombre }}</span>
+                                    <span *ngIf="!record.criterio_evaluacion_estudiante_id" class="ev-tenue">—</span>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                    <span *ngIf="record.criterio_evaluacion_estudiante_id" class="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium">
-                                        {{ record.criterio_evaluacion_estudiante_id.nombre }}
+                                <td>
+                                    <span class="tm-estado" [class.tm-ok]="record.asiste" [class.tm-mal]="!record.asiste">{{ record.asiste ? 'Presente' : 'Ausente' }}</span>
+                                </td>
+                                <td>
+                                    <span class="ev-estrellas" *ngIf="record.calificacion > 0; else noRating">
+                                        <img *ngFor="let star of getStarsArray(record.calificacion)" src="assets/icons/estrella.png" alt="★">
                                     </span>
-                                    <span *ngIf="!record.criterio_evaluacion_estudiante_id" class="text-gray-400 text-xs">
-                                        -
-                                    </span>
+                                    <ng-template #noRating><span class="ev-tenue">—</span></ng-template>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                    <span [class]="record.asiste ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full">
-                                        {{ record.asiste ? 'Presente' : 'Ausente' }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-medium">
-                                    <div class="flex items-center gap-1" *ngIf="record.calificacion > 0; else noRating">
-                                        <img *ngFor="let star of getStarsArray(record.calificacion)" src="assets/icons/estrella.png" alt="Star" class="w-5 h-5">
-                                    </div>
-                                    <ng-template #noRating>
-                                        <span class="text-gray-400 text-xs">-</span>
-                                    </ng-template>
-                                </td>
-                                <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate cursor-pointer hover:text-green-600 hover:underline" 
+                                <td class="ev-obs"
+                                    [class.ev-obs-link]="record.observaciones"
                                     (click)="record.observaciones ? openObservationModal(record.observaciones) : null"
                                     [title]="record.observaciones ? 'Clic para ver completo' : ''">
-                                    {{ record.observaciones || '-' }}
+                                    {{ record.observaciones || '—' }}
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    <button
-                                            type="button"
-                                            class="px-3 py-2 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                <td class="tm-num ev-td-accion">
+                                    <button type="button" class="tm-btn tm-btn-sm tm-btn-peligro"
                                             (click)="$event.stopPropagation(); deleteAttendanceRecord(record)"
                                             [disabled]="deletingAttendanceId === (record.id + '')">
-                                        <span *ngIf="deletingAttendanceId === (record.id + '')" class="inline-flex items-center gap-2">
-                                            <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                                            </svg>
-                                            Eliminando...
-                                        </span>
-                                        <span *ngIf="deletingAttendanceId !== (record.id + '')">Eliminar</span>
+                                        <ng-container *ngIf="deletingAttendanceId === (record.id + '')"><span class="ev-giro"></span> Eliminando…</ng-container>
+                                        <ng-container *ngIf="deletingAttendanceId !== (record.id + '')">Eliminar</ng-container>
                                     </button>
-                                </td>
-                            </tr>
-                            <!-- No results state for detail filter -->
-                            <tr *ngIf="attendanceRecords.length === 0">
-                                <td colspan="7" class="px-6 py-10 text-center text-gray-500">
-                                    No se encontraron registros con los filtros seleccionados.
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <!-- Paginación del historial de asistencia -->
-                <div *ngIf="!isLoadingAttendance && attendanceRecords.length > 0" class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 mt-4 border-t border-gray-200">
-                    <div class="flex items-center gap-4">
-                        <p class="text-sm text-gray-600">
-                            Mostrando
-                            <span class="font-semibold text-gray-900">{{ (attendanceCurrentPage - 1) * attendanceItemsPerPage + 1 }}</span>
-                            a
-                            <span class="font-semibold text-gray-900">{{ Math.min(attendanceCurrentPage * attendanceItemsPerPage, attendanceTotalItems) }}</span>
-                            de
-                            <span class="font-semibold text-gray-900">{{ attendanceTotalItems }}</span>
-                            registros
-                        </p>
-                        <div class="flex items-center gap-2">
-                            <label for="attendanceItemsPerPage" class="text-sm font-medium text-gray-700">Mostrar:</label>
-                            <select
-                                id="attendanceItemsPerPage"
-                                [value]="attendanceItemsPerPage"
-                                (change)="onAttendanceItemsPerPageChange($event)"
-                                class="border-gray-300 rounded-md text-sm py-1.5 pl-2 pr-8 focus:ring-green-500 focus:border-green-500">
+                <div *ngIf="!isLoadingAttendance && attendanceRecords.length > 0" class="tm-pag">
+                    <div class="ev-pag-info">
+                        <span>Mostrando <b>{{ (attendanceCurrentPage - 1) * attendanceItemsPerPage + 1 }}</b>–<b>{{ Math.min(attendanceCurrentPage * attendanceItemsPerPage, attendanceTotalItems) }}</b> de <b>{{ attendanceTotalItems }}</b> registros</span>
+                        <label class="ev-pag-mostrar">Mostrar
+                            <select class="tm-campo ev-pag-sel" [value]="attendanceItemsPerPage" (change)="onAttendanceItemsPerPageChange($event)">
                                 <option *ngFor="let option of attendanceItemsPerPageOptions" [value]="option">{{ option }}</option>
                             </select>
-                        </div>
+                        </label>
                     </div>
-
-                    <div *ngIf="attendanceTotalPages > 1" class="flex items-center gap-1">
-                        <button
-                            (click)="goToPreviousAttendancePage()"
-                            [disabled]="attendanceCurrentPage === 1"
-                            class="px-3 py-1.5 rounded-md text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                            </svg>
-                        </button>
-                        <button
-                            *ngFor="let page of getAttendancePageNumbers()"
-                            (click)="goToAttendancePage(page)"
-                            [class.bg-green-600]="page === attendanceCurrentPage"
-                            [class.text-white]="page === attendanceCurrentPage"
-                            [class.text-gray-700]="page !== attendanceCurrentPage"
-                            [class.hover:bg-gray-100]="page !== attendanceCurrentPage"
-                            class="px-3 py-1.5 rounded-md text-sm font-medium border border-gray-300 transition-colors">
-                            {{ page }}
-                        </button>
-                        <button
-                            (click)="goToNextAttendancePage()"
-                            [disabled]="attendanceCurrentPage === attendanceTotalPages"
-                            class="px-3 py-1.5 rounded-md text-sm font-medium text-gray-600 border border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                            </svg>
-                        </button>
+                    <div *ngIf="attendanceTotalPages > 1" class="tm-pag-bot">
+                        <button type="button" (click)="goToPreviousAttendancePage()" [disabled]="attendanceCurrentPage === 1" aria-label="Anterior">‹</button>
+                        <button type="button" *ngFor="let page of getAttendancePageNumbers()" (click)="goToAttendancePage(page)" [class.on]="page === attendanceCurrentPage">{{ page }}</button>
+                        <button type="button" (click)="goToNextAttendancePage()" [disabled]="attendanceCurrentPage === attendanceTotalPages" aria-label="Siguiente">›</button>
                     </div>
                 </div>
             </div>
@@ -411,215 +238,106 @@
 </div>
 
 <!-- Modal de Observación -->
-<div *ngIf="isObservationModalOpen" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-        <!-- Background overlay -->
-        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" (click)="closeObservationModal()"></div>
-
-        <!-- This element is to trick the browser into centering the modal contents. -->
-        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
-        <!-- Modal panel -->
-        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full">
-            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <div class="sm:flex sm:items-start">
-                    <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
-                        <svg class="h-6 w-6 text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
-                        </svg>
-                    </div>
-                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
-                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
-                            Observación Completa
-                        </h3>
-                        <div class="mt-4 bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto border border-gray-100">
-                            <p class="text-sm text-gray-600 whitespace-pre-wrap">{{ selectedObservation }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                <button type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-green-600 text-base font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 sm:ml-3 sm:w-auto sm:text-sm" (click)="closeObservationModal()">
-                    Cerrar
-                </button>
-            </div>
+<div *ngIf="isObservationModalOpen" class="ev-fondo-modal" role="dialog" aria-modal="true" (click)="closeObservationModal()">
+    <div class="ev-modal ev-modal-sm" (click)="$event.stopPropagation()">
+        <div class="ev-modal-cab">
+            <h3>Observación completa</h3>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeObservationModal()" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="ev-modal-cuerpo">
+            <p class="ev-obs-completa">{{ selectedObservation }}</p>
+        </div>
+        <div class="ev-modal-pie">
+            <button type="button" class="tm-btn tm-btn-prim" (click)="closeObservationModal()">Cerrar</button>
         </div>
     </div>
 </div>
 
 <!-- Modal Agregar Calificación -->
-<div *ngIf="showAddRatingModal && selectedStudent" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" (click)="closeAddRatingModal()">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" (click)="$event.stopPropagation()">
-
-        <!-- Modal Header -->
-        <div class="bg-gradient-to-r from-green-600 to-emerald-600 text-white p-6 rounded-t-2xl">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="bg-white/20 p-2 rounded-lg">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-xl font-bold">Agregar Calificación</h3>
-                        <p class="text-sm opacity-90">Califica el desempeño y registra la asistencia del estudiante</p>
-                    </div>
-                </div>
-                <button (click)="closeAddRatingModal()" class="text-white/80 hover:text-white transition-colors">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
+<div *ngIf="showAddRatingModal && selectedStudent" class="ev-fondo-modal" (click)="closeAddRatingModal()">
+    <div class="ev-modal" (click)="$event.stopPropagation()">
+        <div class="ev-modal-cab">
+            <div>
+                <h3>Agregar calificación</h3>
+                <p>Califica el desempeño y registra la asistencia del estudiante.</p>
             </div>
-        </div>
-
-        <!-- Modal Body -->
-        <div class="p-6 space-y-6">
-            <div class="border border-gray-200 rounded-xl p-5 bg-gray-50">
-                <!-- Student Name and Attendance -->
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center gap-3">
-                        <div class="bg-green-100 text-green-600 rounded-full w-10 h-10 flex items-center justify-center font-bold uppercase">
-                            {{ selectedStudent.studentName.charAt(0) }}
-                        </div>
-                        <h4 class="text-lg font-semibold text-gray-800">{{ selectedStudent.studentName }}</h4>
-                    </div>
-
-                    <!-- Attendance Switch -->
-                    <div class="flex items-center gap-2">
-                        <label class="text-sm font-medium text-gray-700">Asistió:</label>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" [(ngModel)]="newRating.attended" class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
-                        </label>
-                        <span class="text-sm font-medium" [class.text-green-600]="newRating.attended" [class.text-gray-500]="!newRating.attended">
-                            {{ newRating.attended ? 'Sí' : 'No' }}
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Fecha de la calificación -->
-                <div class="mb-4">
-                    <label for="ratingDate" class="block text-sm font-medium text-gray-700 mb-2">Fecha</label>
-                    <input
-                        type="date"
-                        id="ratingDate"
-                        [(ngModel)]="newRating.fecha"
-                        class="block w-full text-base border-gray-300 rounded-lg shadow-sm focus:ring-green-500 focus:border-green-500 py-2.5 px-4 bg-white">
-                </div>
-
-                <!-- Program (read-only, the one the student already has assigned) -->
-                <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Programa</label>
-                    <div *ngIf="studentProgram; else noProgram" class="flex items-center gap-2 px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-800">
-                        <svg class="w-5 h-5 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
-                        <span class="text-base font-medium">{{ getProgramLabel(studentProgram) }}</span>
-                    </div>
-                    <ng-template #noProgram>
-                        <p class="text-sm text-gray-500 px-4 py-3 bg-gray-100 border border-gray-200 rounded-lg">
-                            El estudiante no tiene un programa asignado. El registro se guardará sin programa.
-                        </p>
-                    </ng-template>
-                </div>
-
-                <!-- Star Rating (only show if attended) -->
-                <ng-container *ngIf="newRating.attended; else absentBlock">
-                    <div class="mb-4">
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Calificación</label>
-                        <div class="flex gap-2">
-                            <button
-                                *ngFor="let star of getRatingArray()"
-                                type="button"
-                                (click)="setNewRating(star)"
-                                class="transition-all duration-200 transform hover:scale-110"
-                                [class.text-yellow-400]="star <= newRating.rating"
-                                [class.text-gray-300]="star > newRating.rating">
-                                <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </svg>
-                            </button>
-                        </div>
-                        <ng-container *ngIf="newRating.rating > 0">
-                            <p class="text-base font-bold text-green-600 mt-2 flex items-center gap-1">
-                                {{ getRatingLabel(newRating.rating) }}
-                            </p>
-
-                            <!-- Criteria Selection -->
-                            <div class="mt-4">
-                                <label class="block text-sm font-medium text-gray-700 mb-2">Criterio de Evaluación</label>
-                                <div class="space-y-2">
-                                    <ng-container *ngFor="let criteria of evaluationCriteria">
-                                        <label *ngIf="criteria.calificacion === newRating.rating"
-                                               class="flex items-start gap-2 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
-                                               [class.border-green-500]="newRating.selectedCriteriaId === criteria.id"
-                                               [class.bg-green-50]="newRating.selectedCriteriaId === criteria.id">
-                                            <input type="radio"
-                                                   name="new_rating_criteria"
-                                                   [value]="criteria.id"
-                                                   [(ngModel)]="newRating.selectedCriteriaId"
-                                                   class="mt-1 text-green-600 focus:ring-green-500 border-gray-300">
-                                            <div class="text-sm">
-                                                <span class="text-gray-900 block mt-1">{{ criteria.criterio }}</span>
-                                            </div>
-                                        </label>
-                                    </ng-container>
-                                </div>
-                            </div>
-                        </ng-container>
-                    </div>
-
-                    <!-- Comment Box -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Comentarios (opcional)
-                            <span class="text-gray-500 font-normal">- máximo 250 caracteres</span>
-                        </label>
-                        <textarea
-                            [(ngModel)]="newRating.comment"
-                            [maxlength]="maxCommentLength"
-                            rows="3"
-                            placeholder="Escribe tus observaciones sobre el estudiante..."
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none transition-all"></textarea>
-                        <div class="flex justify-end mt-1">
-                            <span class="text-xs text-gray-500">
-                                {{ newRating.comment.length }} / {{ maxCommentLength }}
-                            </span>
-                        </div>
-                    </div>
-                </ng-container>
-                <ng-template #absentBlock>
-                    <div class="text-center py-4 text-gray-500">
-                        <p class="text-sm">Estudiante marcado como ausente</p>
-                    </div>
-                </ng-template>
-            </div>
-        </div>
-
-        <!-- Modal Footer -->
-        <div class="bg-gray-50 p-6 rounded-b-2xl flex justify-end gap-3 border-t border-gray-200">
-            <button
-                (click)="closeAddRatingModal()"
-                type="button"
-                class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
-                Cancelar
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeAddRatingModal()" aria-label="Cerrar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
-            <button
-                (click)="submitNewRating()"
-                [disabled]="isSavingRating"
-                type="button"
-                class="px-6 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all font-medium shadow-md hover:shadow-lg disabled:opacity-70 disabled:cursor-not-allowed flex items-center gap-2">
-                <ng-container *ngIf="isSavingRating; else saveLabel">
-                    <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span>Guardando...</span>
-                </ng-container>
-                <ng-template #saveLabel>
-                    <span>Guardar Calificación</span>
+        </div>
+
+        <div class="ev-modal-cuerpo">
+            <!-- Estudiante y asistencia -->
+            <div class="ev-modal-est">
+                <div class="tm-per">
+                    <span class="tm-avatar ev-avatar">{{ selectedStudent.studentName.charAt(0) }}</span>
+                    <div><b>{{ selectedStudent.studentName }}</b></div>
+                </div>
+                <label class="ev-switch">
+                    <span>Asistió</span>
+                    <input type="checkbox" [(ngModel)]="newRating.attended">
+                    <i></i>
+                    <b [class.ev-si]="newRating.attended">{{ newRating.attended ? 'Sí' : 'No' }}</b>
+                </label>
+            </div>
+
+            <label class="ev-campo">
+                <span>Fecha</span>
+                <input type="date" class="tm-campo" [(ngModel)]="newRating.fecha">
+            </label>
+
+            <div class="ev-campo">
+                <span>Programa</span>
+                <div *ngIf="studentProgram; else noProgram" class="ev-programa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <b>{{ getProgramLabel(studentProgram) }}</b>
+                </div>
+                <ng-template #noProgram>
+                    <p class="ev-aviso">El estudiante no tiene un programa asignado. El registro se guardará sin programa.</p>
                 </ng-template>
+            </div>
+
+            <ng-container *ngIf="newRating.attended; else absentBlock">
+                <div class="ev-campo">
+                    <span>Calificación</span>
+                    <div class="ev-estrellas-sel">
+                        <button *ngFor="let star of getRatingArray()" type="button" (click)="setNewRating(star)" [class.on]="star <= newRating.rating" [attr.aria-label]="star + ' estrellas'">
+                            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        </button>
+                    </div>
+                    <ng-container *ngIf="newRating.rating > 0">
+                        <b class="ev-nota">{{ getRatingLabel(newRating.rating) }}</b>
+
+                        <div class="ev-campo ev-criterios-sel">
+                            <span>Criterio de evaluación</span>
+                            <ng-container *ngFor="let criteria of evaluationCriteria">
+                                <label *ngIf="criteria.calificacion === newRating.rating" class="ev-opcion" [class.on]="newRating.selectedCriteriaId === criteria.id">
+                                    <input type="radio" name="new_rating_criteria" [value]="criteria.id" [(ngModel)]="newRating.selectedCriteriaId">
+                                    <span>{{ criteria.criterio }}</span>
+                                </label>
+                            </ng-container>
+                        </div>
+                    </ng-container>
+                </div>
+
+                <label class="ev-campo">
+                    <span>Comentarios <small>(opcional, máximo 250 caracteres)</small></span>
+                    <textarea class="tm-campo ev-textarea" [(ngModel)]="newRating.comment" [maxlength]="maxCommentLength" rows="3" placeholder="Escribe tus observaciones sobre el estudiante…"></textarea>
+                    <small class="ev-contador">{{ newRating.comment.length }} / {{ maxCommentLength }}</small>
+                </label>
+            </ng-container>
+            <ng-template #absentBlock>
+                <p class="ev-aviso ev-ausente">Estudiante marcado como ausente.</p>
+            </ng-template>
+        </div>
+
+        <div class="ev-modal-pie">
+            <button type="button" class="tm-btn" (click)="closeAddRatingModal()">Cancelar</button>
+            <button type="button" class="tm-btn tm-btn-prim" (click)="submitNewRating()" [disabled]="isSavingRating">
+                <ng-container *ngIf="isSavingRating; else saveLabel"><span class="ev-giro ev-giro-blanco"></span> Guardando…</ng-container>
+                <ng-template #saveLabel>Guardar calificación</ng-template>
             </button>
         </div>
     </div>

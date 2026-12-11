@@ -29,7 +29,8 @@ interface StudentStat {
   selector: 'app-student-evaluation-ayo',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './student-evaluation-ayo.html'
+  templateUrl: './student-evaluation-ayo.html',
+  styleUrl: './student-evaluation-ayo.css'
 })
 export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
   isLoading = true;

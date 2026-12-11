@@ -27,7 +27,8 @@ interface CriterionAnalysis {
   selector: 'app-teacher-evaluation-ayo',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './teacher-evaluation-ayo.html'
+  templateUrl: './teacher-evaluation-ayo.html',
+  styleUrl: './teacher-evaluation-ayo.css'
 })
 export class TeacherEvaluationAyoComponent implements OnInit {
   isLoading = true;
