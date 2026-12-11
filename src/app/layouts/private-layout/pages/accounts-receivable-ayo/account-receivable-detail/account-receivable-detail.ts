@@ -173,7 +173,13 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     return totalPagado - totalDevoluciones;
   }
 
+  /** Casilla "Comisión": si está marcada se puede devolver el total pagado, sin descontar la tarifa de Wompi. */
+  incluirComision = false;
+
   getMaxRefundAvailable(): number {
+    if (this.incluirComision) {
+      return this.getTotalPaidAmount();
+    }
     const totalValorNeto = this.payments
       .filter(payment => payment.estado === 'PAGADO')
       .reduce((total, payment) => {
@@ -914,6 +920,7 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     this.refundAmountDisplay = '';
     this.refundFile = null;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
   }
 
   closeRefundModal() {
@@ -927,6 +934,7 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     this.refundFile = null;
     this.isProcessingRefund = false;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
   }
 
   onRefundAmountChange(event: any) {
@@ -952,6 +960,20 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
       this.refundAmount = 0;
       this.refundAmountDisplay = '';
     }
+  }
+
+  private textoMontoDevolucion(valor: number): string {
+    return new Intl.NumberFormat('es-CO').format(valor);
+  }
+
+  /** Al marcar o desmarcar "Comisión" cambia el máximo; el monto se ajusta a él. */
+  onComisionChange(): void {
+    const max = this.getMaxRefundAvailable();
+    if (this.returnTotalPaid || this.refundAmount > max) {
+      this.refundAmount = max > 0 ? max : 0;
+      this.refundAmountDisplay = this.refundAmount > 0 ? this.textoMontoDevolucion(this.refundAmount) : '';
+    }
+    this.cdr.detectChanges();
   }
 
   onRefundFileSelected(event: any) {

@@ -484,6 +484,21 @@
               <p class="cxc-mini mt-1">Máximo disponible: {{ formatCurrency(getMaxRefundAvailable()) }}</p>
             </div>
 
+            <!-- Comisión de Wompi: desmarcada se devuelve el valor neto; marcada, el total pagado -->
+            <label class="cxc-comision" for="incluirComision">
+              <input id="incluirComision"
+                     type="checkbox"
+                     [(ngModel)]="incluirComision"
+                     (change)="onComisionChange()"
+                     class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+              <span>
+                <b>Comisión</b>
+                <span class="cxc-mini">{{ incluirComision
+                  ? 'Se devuelve la totalidad pagada, sin descontar la comisión de Wompi (' + formatCurrency(getTotalPaidAmount()) + ').'
+                  : 'Márquela para devolver la totalidad pagada, sin descontar la comisión de Wompi.' }}</span>
+              </span>
+            </label>
+
             <!-- Devolver total pagado -->
             <label class="flex items-center gap-2 text-[13.5px] text-slate-800 cursor-pointer" for="returnTotalPaid">
               <input id="returnTotalPaid"

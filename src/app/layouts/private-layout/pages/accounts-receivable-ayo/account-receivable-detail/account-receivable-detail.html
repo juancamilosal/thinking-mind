@@ -458,6 +458,16 @@
                         <span class="font-bold">Saldo disponible para devolución: {{ formatCurrency(getMaxRefundAvailable()) }}</span>
                       </p>
                       
+                      <!-- Comisión de Wompi: desmarcada se devuelve el valor neto; marcada, el total pagado -->
+                      <div class="flex items-start mb-2">
+                        <input id="incluirComision" type="checkbox" [(ngModel)]="incluirComision" (change)="onComisionChange()"
+                               class="h-4 w-4 mt-0.5 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                        <label for="incluirComision" class="ml-2 block text-sm text-gray-900">
+                          <span class="font-semibold">Comisión</span>
+                          <span class="block text-xs text-gray-500">Márquela para devolver la totalidad pagada, sin descontar la comisión de Wompi.</span>
+                        </label>
+                      </div>
+
                       <!-- Checkbox devolver todo -->
                       <div class="flex items-center mb-2">
                         <input id="returnAll" type="checkbox" [(ngModel)]="returnTotalPaid" (change)="toggleReturnTotal()" 

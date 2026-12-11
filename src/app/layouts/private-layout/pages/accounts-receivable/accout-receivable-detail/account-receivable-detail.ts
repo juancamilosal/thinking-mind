@@ -221,7 +221,13 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     return totalPagado - totalDevoluciones;
   }
 
+  /** Casilla "Comisión": si está marcada se puede devolver el total pagado, sin descontar la tarifa de Wompi. */
+  incluirComision = false;
+
   getMaxRefundAvailable(): number {
+    if (this.incluirComision) {
+      return this.getTotalPaidAmount();
+    }
     const totalValorNeto = this.payments
       .filter(payment => payment.estado === 'PAGADO')
       .reduce((total, payment) => {
@@ -761,6 +767,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     this.refundAmount = 0;
     this.refundFile = null;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
     this.refundAmountDisplay = '';
     this.cdr.detectChanges();
   }
@@ -771,6 +778,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     this.refundAmountDisplay = '';
     this.refundFile = null;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
     this.isProcessingRefund = false;
     this.cdr.detectChanges();
   }
@@ -787,6 +795,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       this.refundAmount = 0;
       this.refundAmountDisplay = '';
     }
+    this.cdr.detectChanges();
   }
 
   onRefundAmountChange(event: any): void {
@@ -875,6 +884,20 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
 
     // Actualizar el valor del input
     event.target.value = this.newPaymentAmountDisplay;
+  }
+
+  private textoMontoDevolucion(valor: number): string {
+    return this.formatRefundNumber(valor);
+  }
+
+  /** Al marcar o desmarcar "Comisión" cambia el máximo; el monto se ajusta a él. */
+  onComisionChange(): void {
+    const max = this.getMaxRefundAvailable();
+    if (this.returnTotalPaid || this.refundAmount > max) {
+      this.refundAmount = max > 0 ? max : 0;
+      this.refundAmountDisplay = this.refundAmount > 0 ? this.textoMontoDevolucion(this.refundAmount) : '';
+    }
+    this.cdr.detectChanges();
   }
 
   onRefundFileSelected(event: any): void {
