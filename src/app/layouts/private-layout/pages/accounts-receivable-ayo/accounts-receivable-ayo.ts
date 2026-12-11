@@ -9,12 +9,12 @@ import {AccountReceivableService} from '../../../../core/services/account-receiv
 import {ConfirmationService} from '../../../../core/services/confirmation.service';
 import {NotificationService} from '../../../../core/services/notification.service';
 import { StorageServices } from '../../../../core/services/storage.services';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-accounts-receivable-ayo',
-  imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailAyoComponent, AppButtonComponent],
+  imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailAyoComponent],
   templateUrl: './accounts-receivable-ayo.html',
+  styleUrls: ['../accounts-receivable/accounts-receivable.css', './accounts-receivable-ayo.css'],
   standalone: true
 })
 export class AccountsReceivableAyo implements OnInit {
@@ -263,6 +263,83 @@ export class AccountsReceivableAyo implements OnInit {
       queryParamsHandling: 'merge'
     });
     this.applyFilters(); // Recargar para actualizar estados si hubo pagos
+  }
+
+  // Vista (diseño tm-*)
+  readonly estadoChips: { value: string; label: string }[] = [
+    { value: '', label: 'Todas' },
+    { value: 'PENDIENTE', label: 'Pendientes' },
+    { value: 'PAGADA', label: 'Pagadas' },
+    { value: 'DEVOLUCION', label: 'Devolución' },
+    { value: 'SALDO_0', label: 'Saldo 0' }
+  ];
+  private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  setEstadoFilter(value: string): void {
+    if (this.filters.estado === value) return;
+    this.filters.estado = value;
+    this.onFilterChange();
+  }
+
+  getFinalAmount(account: AccountReceivable): number {
+    const monto = Number(account?.monto) || 0;
+    const descuento = Number(account?.descuento) || 0;
+    return descuento > 0 ? monto * (1 - descuento / 100) : monto;
+  }
+
+  getPendingBalance(account: AccountReceivable): number {
+    const pendiente = this.getFinalAmount(account) - (Number(account?.saldo) || 0);
+    return pendiente > 0 ? Math.round(pendiente) : 0;
+  }
+
+  get totalPendientePagina(): number {
+    return (this.accounts || []).reduce((t, a) => t + this.getPendingBalance(a), 0);
+  }
+
+  get totalFacturadoPagina(): number {
+    return (this.accounts || []).reduce((t, a) => t + this.getFinalAmount(a), 0);
+  }
+
+  get porcentajeAbonadoPagina(): number {
+    const total = this.totalFacturadoPagina;
+    return total > 0 ? Math.round((this.totalAbonado / total) * 100) : 0;
+  }
+
+  getEstadoLabel(account: AccountReceivable): string {
+    const estado = (account?.estado || '').toUpperCase();
+    if (estado === 'PENDIENTE' && (Number(account?.saldo) || 0) > 0) {
+      return 'Abonada';
+    }
+    return this.getEstadoText(account?.estado);
+  }
+
+  getEstadoTmClass(account: AccountReceivable): string {
+    switch ((account?.estado || '').toUpperCase()) {
+      case 'PAGADA': return 'tm-ok';
+      case 'PENDIENTE': return (Number(account?.saldo) || 0) > 0 ? 'tm-info' : 'tm-pend';
+      case 'DEVOLUCION': return 'tm-mal';
+      case 'FONDOS TRASLADADOS': return 'tm-trasladada';
+      default: return 'tm-neu';
+    }
+  }
+
+  getInitials(name?: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '')).toUpperCase();
+  }
+
+  getAvatarColor(seed?: string): string {
+    const text = seed || '';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return this.avatarColors[hash % this.avatarColors.length];
+  }
+
+  formatNumber(value: number): string {
+    return new Intl.NumberFormat('es-CO').format(value || 0);
   }
 
   getEstadoClass(status: string): string {

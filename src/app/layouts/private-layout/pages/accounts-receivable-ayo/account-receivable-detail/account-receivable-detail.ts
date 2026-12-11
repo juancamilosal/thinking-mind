@@ -11,12 +11,12 @@ import { UserService } from '../../../../../core/services/user.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { StorageServices } from '../../../../../core/services/storage.services';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-account-receivable-detail-ayo',
-  imports: [CommonModule, FormsModule, PaymentDetailComponent, AppButtonComponent],
+  imports: [CommonModule, FormsModule, PaymentDetailComponent],
   templateUrl: './account-receivable-detail.html',
+  styleUrls: ['../../accounts-receivable/accout-receivable-detail/account-receivable-detail.css', './account-receivable-detail.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default
 })
@@ -574,6 +574,69 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     return normalized === 'TRUE' || normalized === 'SI' || normalized === 'YES' || normalized === 'Y' || normalized === '1';
   }
 
+  // Vista (diseño tm-*)
+  private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  getInitials(name?: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '')).toUpperCase();
+  }
+
+  getAvatarColor(seed?: string): string {
+    const text = seed || '';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return this.avatarColors[hash % this.avatarColors.length];
+  }
+
+  getClientFullName(): string {
+    const c = this.client;
+    const nombre = `${c?.nombre || ''} ${c?.apellido || ''}`.trim();
+    return nombre || 'N/A';
+  }
+
+  /** Saldo pendiente para mostrar (nunca negativo). */
+  getRemainingBalanceDisplay(): number {
+    const saldo = this.getRemainingBalance();
+    return saldo > 0 ? saldo : 0;
+  }
+
+  getPaymentProgressRounded(): number {
+    const p = this.getPaymentProgress();
+    return Number.isFinite(p) ? Math.round(p) : 0;
+  }
+
+  getApprovedPaymentsCount(): number {
+    return this.payments.filter(p => p.estado === 'PAGADO').length;
+  }
+
+  getPaymentEstadoClass(payment: PaymentModel): string {
+    switch (payment?.estado) {
+      case 'PAGADO': return 'tm-ok';
+      case 'DEVOLUCION': return 'tm-pend';
+      case 'RECHAZADO': case 'DECLINED': case 'ERROR': return 'tm-mal';
+      default: return 'tm-neu';
+    }
+  }
+
+  getPaymentEstadoLabel(payment: PaymentModel): string {
+    if (payment?.estado === 'PAGADO') return 'Aprobado';
+    if (payment?.estado === 'DEVOLUCION') return 'Devolución';
+    return payment?.estado || 'N/A';
+  }
+
+  getAccountEstadoClass(): string {
+    switch ((this.account?.estado || '').toUpperCase()) {
+      case 'PAGADA': return 'tm-ok';
+      case 'PENDIENTE': return (Number(this.account?.saldo) || 0) > 0 ? 'tm-info' : 'tm-pend';
+      case 'DEVOLUCION': return 'tm-mal';
+      default: return 'tm-neu';
+    }
+  }
+
   getStatusColor(): string {
     const progress = this.getPaymentProgress();
     if (progress >= 100) return 'text-green-600';
@@ -960,6 +1023,7 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
       this.refundAmount = 0;
       this.refundAmountDisplay = '';
     }
+    this.cdr.detectChanges();
   }
 
   private textoMontoDevolucion(valor: number): string {
