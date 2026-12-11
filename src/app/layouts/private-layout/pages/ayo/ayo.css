@@ -12,3 +12,64 @@
     transform: translateY(0);
   }
 }
+
+.ayo-sub { color: var(--tm-gris); font-size: 13.5px; margin-top: 4px; }
+.ayo-rejilla { display: grid; gap: 16px; margin-bottom: 26px; }
+.ayo-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ayo-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .ayo-tres { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ayo-dos { grid-template-columns: 1fr; } .ayo-rejilla { gap: 12px; margin-bottom: 20px; } }
+.ayo-seccion { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tm-gris); margin: 0 0 10px; }
+
+.ayo-ico { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ayo-ico-azul { background: #EFF6FF; color: #2563EB; }
+.ayo-ico-verde { background: #F0FDFA; color: #0D9488; }
+.ayo-ico-morado { background: #F5F3FF; color: #7C3AED; }
+.ayo-ico-naranja { background: #FFF7ED; color: #EA580C; }
+.ayo-cab-texto { flex: 1; min-width: 0; }
+.ayo-cab-texto h3 { font-size: 15px; font-weight: 700; margin: 0; }
+.ayo-cab-texto .tm-sub { display: block; }
+
+.ayo-precio-val { font-size: 32px; font-weight: 800; letter-spacing: -.02em; color: var(--tm-noche); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.ayo-mt { margin-top: 14px; }
+.ayo-cargando i { display: block; height: 30px; width: 60%; border-radius: 8px; background: #EEF2F7; margin-bottom: 10px; animation: ayoPulso 1.2s infinite; }
+.ayo-cargando i + i { height: 18px; width: 35%; }
+@keyframes ayoPulso { 50% { opacity: .5; } }
+
+.ayo-form { display: flex; flex-direction: column; gap: 12px; }
+.ayo-lbl { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: #334155; min-width: 0; }
+.ayo-lbl .tm-campo { width: 100%; font-size: 14px; }
+.ayo-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.ayo-check input { width: 16px; height: 16px; accent-color: var(--tm-azul); }
+.ayo-especial { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; background: #F8FAFC; border: 1px solid var(--tm-borde); }
+.ayo-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 420px) { .ayo-fechas { grid-template-columns: 1fr; } }
+.ayo-fin { justify-content: flex-end; }
+
+.ayo-accion { cursor: pointer; transition: border-color .15s, box-shadow .15s; display: flex; flex-direction: column; }
+.ayo-accion:hover { border-color: #BFDBFE; box-shadow: 0 10px 30px -18px rgba(37,99,235,.5); }
+.ayo-accion-cuerpo { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ayo-accion-cuerpo p { color: var(--tm-gris); font-size: 13.5px; margin: 0; }
+
+.ayo-idioma, .ayo-opcion { display: flex; align-items: center; gap: 14px; text-align: left; padding: 12px; cursor: pointer; width: 100%; font: inherit; color: inherit; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.ayo-idioma:hover, .ayo-opcion:hover { border-color: #BFDBFE; box-shadow: 0 10px 30px -18px rgba(37,99,235,.5); transform: translateY(-1px); }
+.ayo-opcion { padding: 16px; }
+.ayo-idioma-img { width: 110px; height: 84px; border-radius: 12px; overflow: hidden; flex-shrink: 0; background: #EEF2F7; }
+.ayo-idioma-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ayo-idioma-txt, .ayo-opcion-txt { flex: 1; min-width: 0; }
+.ayo-idioma-txt h3, .ayo-opcion-txt h3 { font-size: 16px; font-weight: 700; margin: 0 0 3px; }
+.ayo-idioma-txt p, .ayo-opcion-txt p { font-size: 13px; color: var(--tm-gris); margin: 0 0 6px; }
+.ayo-opcion-txt p { margin: 0; }
+.ayo-flecha { color: #94A3B8; flex-shrink: 0; }
+@media (max-width: 760px) { .ayo-idioma-img { width: 84px; height: 70px; } }
+
+.ayo-elegido { display: flex; align-items: center; gap: 16px; background: #fff; border: 1px solid var(--tm-borde); border-radius: 18px; padding: 12px; margin-bottom: 16px; }
+.ayo-elegido-img { width: 140px; height: 90px; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+.ayo-elegido-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ayo-elegido h3 { font-size: 18px; font-weight: 700; margin: 2px 0 6px; }
+.ayo-eti { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tm-gris); }
+@media (max-width: 760px) { .ayo-elegido-img { width: 90px; height: 64px; } }
+@media (max-width: 760px) {
+  .ayo-precio .tm-tarjeta-cab .tm-estado { order: 3; margin-left: 52px; }
+  .ayo-cab-texto { flex-basis: calc(100% - 52px); }
+}
