@@ -4,6 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DatosCaja, VentaCaja, WillGoService } from '../../../../../core/services/will-go.service';
 import { FechaWillGoPipe } from '../../../fecha.pipe';
 import { formatearNumero } from '../../../numero-miles.directive';
+import { DescargaExcelService } from '../../../../../core/services/descarga-excel.service';
 
 /** Excel guarda las fechas sin zona horaria: se pasa la hora local para que no salga en UTC. */
 const horaLocal = (iso: string) => { const d = new Date(iso); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds())); };
@@ -89,19 +90,27 @@ export class VentasTiendaComponent implements OnInit {
   ver = 50;
 
   private t = inject(TranslateService);
+  private descargaExcel = inject(DescargaExcelService);
   generando = false;
 
-  /** Informe en Excel de las ventas (las que se ven con el buscador y el filtro): resumen por país, productos y detalle. */
+  /**
+   * Informe en Excel de las ventas de la edición: resumen por país, productos y detalle.
+   * Pregunta si se descarga solo lo filtrado (buscador y país) o todas las ventas de la edición.
+   */
   async descargarExcel(): Promise<void> {
     if (!this.datos || this.generando) return;
+    const alcance = await this.descargaExcel.preguntar({ que: 'las ventas de esta edición', filtros: this.filtrosParaExcel() });
+    if (!alcance || !this.datos) return;
+    const filtrado = alcance === 'filtrado';
     this.generando = true;
     try {
       const ExcelJS: any = await import('exceljs');
       const Libro = ExcelJS.Workbook ?? ExcelJS.default?.Workbook;
       const libro = new Libro();
       const tr = (k: string) => this.t.instant('wg.pestanas.tienda.xls.' + k);
-      const ventas = this.filtradas;
-      const paises = this.datos.paises.filter((p) => !this.paisId || p.id === this.paisId);
+      // Las ventas de la edición ya están completas en memoria: el filtro se resuelve aquí.
+      const ventas = filtrado ? this.filtradas : this.datos.ventas;
+      const paises = this.datos.paises.filter((p) => !filtrado || !this.paisId || p.id === this.paisId);
       const encabezado = (hoja: any) => {
         const fila = hoja.getRow(1);
         fila.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -172,7 +181,7 @@ export class VentasTiendaComponent implements OnInit {
       const datos = await libro.xlsx.writeBuffer();
       const url = URL.createObjectURL(new Blob([datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       const a = document.createElement('a');
-      const pais = this.paisId ? ' - ' + (this.pais(this.paisId)?.nombre ?? '') : '';
+      const pais = filtrado && this.paisId ? ' - ' + (this.pais(this.paisId)?.nombre ?? '') : '';
       a.href = url;
       a.download = `GO-STORE ${this.datos.edicion.nombre}${pais} - ${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
@@ -182,6 +191,14 @@ export class VentasTiendaComponent implements OnInit {
     } finally {
       this.generando = false;
     }
+  }
+
+  /** Filtros aplicados, para mostrarlos en la ventana de descarga del Excel. */
+  private filtrosParaExcel(): string[] {
+    const f: string[] = [];
+    if (this.buscar.trim()) f.push(`Búsqueda: «${this.buscar.trim()}»`);
+    if (this.paisId) f.push(`País: ${this.pais(this.paisId)?.nombre ?? ''}`);
+    return f;
   }
 
   ngOnInit(): void {

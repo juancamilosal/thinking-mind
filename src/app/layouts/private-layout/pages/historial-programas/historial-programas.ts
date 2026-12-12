@@ -1,9 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 
 /** Historial de programas realizados: ediciones archivadas por colegio y sus estudiantes. */
 @Component({
@@ -35,6 +36,8 @@ export class HistorialProgramas implements OnInit {
   restaurando: string | null = null;
 
   private static readonly COLORES = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  private readonly descargaExcel = inject(DescargaExcelService);
 
   constructor(private archivadas: EdicionesArchivadasService, private cdr: ChangeDetectorRef, private notificationService: NotificationService) {}
 
@@ -152,6 +155,15 @@ export class HistorialProgramas implements OnInit {
 
   async descargarExcel(): Promise<void> {
     if (!this.seleccionada || this.descargando) return;
+    const q = this.buscaEstudiante.trim();
+    const alcance = await this.descargaExcel.preguntar({ que: 'los estudiantes', filtros: q ? [`Búsqueda: «${q}»`] : [] });
+    if (!alcance) return;
+    // Los estudiantes de la edición ya están completos en memoria; el filtro es la búsqueda.
+    const lista = alcance === 'filtrado' ? this.estudiantesFiltrados : this.estudiantes;
+    if (!lista.length) {
+      this.notificationService.showWarning('Sin datos', 'No hay estudiantes para descargar.');
+      return;
+    }
     this.descargando = true;
     this.cdr.detectChanges();
     try {
@@ -163,7 +175,7 @@ export class HistorialProgramas implements OnInit {
       hoja.addRow([]);
       const cab = hoja.addRow(['Estudiante', 'Documento', 'Colegio', 'Grado', 'Acudiente', 'Celular', 'Correo', 'Valor', 'Pagado', 'Pendiente', 'Estado']);
       cab.font = { bold: true };
-      for (const c of this.estudiantes) {
+      for (const c of lista) {
         hoja.addRow([
           this.nombreEstudiante(c),
           `${c.estudiante_id?.tipo_documento || ''} ${c.estudiante_id?.numero_documento || ''}`.trim(),

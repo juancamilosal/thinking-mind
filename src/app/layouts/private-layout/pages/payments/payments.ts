@@ -1,9 +1,10 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { PaymentService } from '../../../../core/services/payment.service';
 import { WompiTariffService, WompiTariff } from '../../../../core/services/wompi-tariff.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 import { ResponseAPI } from '../../../../core/models/ResponseAPI';
 import {PaymentModel} from '../../../../core/models/AccountReceivable';
 import { PaymentDetailComponent } from '../accounts-receivable/payment-detail/payment-detail';
@@ -50,6 +51,8 @@ export class Payments implements OnInit, OnDestroy {
   
   // Propiedad para el acordeón
   isAccordionOpen: boolean = false;
+
+  private readonly descargaExcel = inject(DescargaExcelService);
 
   constructor(
     private paymentService: PaymentService,
@@ -241,13 +244,24 @@ export class Payments implements OnInit, OnDestroy {
   }
 
   async downloadExcel(): Promise<void> {
-    if (!this.payments || this.payments.length === 0) {
-      this.notificationService.showWarning('Sin datos', 'No hay pagos para descargar.');
-      return;
-    }
+    const alcance = await this.descargaExcel.preguntar({ que: 'los pagos', filtros: this.filtrosParaExcel() });
+    if (!alcance) return;
 
     this.isDownloadingExcel = true;
     try {
+      const filtrado = alcance === 'filtrado';
+      const pagos = await this.descargaExcel.traerTodo<PaymentModel>((pagina, limite) => this.paymentService.getPayments(
+        pagina,
+        limite,
+        filtrado ? this.searchTerm.trim() || undefined : undefined,
+        filtrado ? this.startDate || undefined : undefined,
+        filtrado ? this.endDate || undefined : undefined
+      ));
+      if (pagos.length === 0) {
+        this.notificationService.showWarning('Sin datos', 'No hay pagos para descargar.');
+        return;
+      }
+
       let ExcelJS: any;
       let Workbook: any;
 
@@ -275,7 +289,7 @@ export class Payments implements OnInit, OnDestroy {
 
       worksheet.getRow(1).font = { bold: true };
 
-      for (const payment of this.payments) {
+      for (const payment of pagos as any[]) {
         const responsable = payment.responsable
           ? `${payment.responsable?.first_name || ''} ${payment.responsable?.last_name || ''}`.trim()
           : '';
@@ -346,6 +360,15 @@ export class Payments implements OnInit, OnDestroy {
 
   // ---- Apoyos visuales del rediseño (solo presentación) ----
   private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  /** Filtros aplicados, para mostrarlos en la ventana de descarga del Excel. */
+  private filtrosParaExcel(): string[] {
+    const f: string[] = [];
+    if (this.searchTerm.trim()) f.push(`Búsqueda: «${this.searchTerm.trim()}»`);
+    if (this.startDate) f.push(`Desde ${this.startDate}`);
+    if (this.endDate) f.push(`Hasta ${this.endDate}`);
+    return f;
+  }
 
   get hayFiltros(): boolean {
     return !!(this.searchTerm.trim() || this.startDate || this.endDate);

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { map, of } from 'rxjs';
 
 import { Router } from '@angular/router';
 import { SchoolService } from '../../../../core/services/school.service';
@@ -9,6 +10,7 @@ import { AccountReceivable } from '../../../../core/models/AccountReceivable';
 import { Student } from '../../../../core/models/Student';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
+import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 import { StudentDetail } from '../students/student-detail/student-detail';
 import { Client } from '../../../../core/models/Clients';
 import { Roles } from '../../../../core/const/Roles';
@@ -31,6 +33,7 @@ import {
 
 
 export class ListSchool implements OnInit {
+  private readonly descargaExcel = inject(DescargaExcelService);
   schoolsWithAccounts: SchoolWithAccounts[] = [];
   schoolsWithCourses: SchoolWithCourses[] = [];
   coursesWithSchools: CourseWithSchools[] = [];
@@ -1060,8 +1063,57 @@ export class ListSchool implements OnInit {
     }
   }
 
+  /** Filtros aplicados al listado de un colegio, para la ventana de descarga del Excel. */
+  private filtrosParaExcel(schoolData?: SchoolWithAccounts): string[] {
+    const f: string[] = [];
+    const edicion = (this.editionFilter || '').toString().trim();
+    const anio = (this.yearFilter || '').toString().trim();
+    if (edicion) f.push(`Edición ${edicion}`);
+    else if (schoolData?.edicionPrograma !== undefined) f.push(this.formatEdition(schoolData.edicionPrograma));
+    if (anio) f.push(`Año de inscripción ${anio}`);
+    return f;
+  }
+
+  /**
+   * Pregunta si se descarga lo filtrado o todo y devuelve las inscripciones del colegio a exportar.
+   * - Filtrado: lo que se ve en pantalla (edición, año y el listado de esa edición si el colegio se divide).
+   * - Todo: todas las inscripciones del colegio, sin esos filtros (el rector sigue viendo solo programas vigentes).
+   * Devuelve null si la persona cierra la ventana o si falla la consulta.
+   */
+  private async inscripcionesParaExcel(schoolData: SchoolWithAccounts): Promise<SchoolWithAccounts | null> {
+    const alcance = await this.descargaExcel.preguntar({ que: 'las inscripciones de este colegio', filtros: this.filtrosParaExcel(schoolData) });
+    if (!alcance) return null;
+    if (alcance === 'filtrado') return schoolData;
+
+    const schoolId = schoolData.school.id!;
+    try {
+      // La consulta completa del colegio ya pagina por dentro (y quita ediciones archivadas): se pide una sola vez.
+      const todas = await this.descargaExcel.traerTodo<AccountReceivable>((pagina) => pagina === 1
+        ? this.schoolWithPaymentsService
+            .getAccountsWithPaymentsBySchoolAll(schoolId, undefined, undefined, this.sortByInscriptionDate, false, undefined, this.isRector)
+            .pipe(map(r => ({ data: r.data || [], meta: { filter_count: (r.data || []).length } })))
+        : of({ data: [] as AccountReceivable[] }));
+      // Mismas reglas base que la pantalla: el rector no ve programas finalizados y solo cuentan las inscripciones con abono.
+      const accounts = (this.isRector ? todas.filter(a => !this.isProgramFinished(a)) : todas)
+        .filter(a => this.hasPositiveSaldo(a));
+      return {
+        ...schoolData,
+        accounts,
+        accountsCount: accounts.length,
+        studentsCount: this.countStudentsWithAccounts(accounts),
+        totalAmount: accounts.reduce((sum, a) => sum + this.toNumber(a.monto), 0),
+        edicionPrograma: undefined
+      };
+    } catch (err: any) {
+      this.notificationService.showError('Error al descargar', err?.message || 'No se pudieron cargar las inscripciones del colegio');
+      return null;
+    }
+  }
+
   // Descargar Excel por colegio (vista de listado completo)
-  async downloadSchoolExcel(schoolData: SchoolWithAccounts): Promise<void> {
+  async downloadSchoolExcel(schoolDataPantalla: SchoolWithAccounts): Promise<void> {
+    const schoolData = await this.inscripcionesParaExcel(schoolDataPantalla);
+    if (!schoolData) return;
     try {
       // Importación robusta de ExcelJS
       let ExcelJS: any;
@@ -1205,12 +1257,24 @@ export class ListSchool implements OnInit {
 
   // Descargar Excel por colegio desde la vista por cursos (por ID)
   async downloadSchoolExcelById(schoolId: string): Promise<void> {
-    const schoolAccData = this.schoolsWithAccounts.find(s => s.school.id === schoolId);
-    if (!schoolAccData) {
+    // Un colegio puede venir dividido en varios listados (uno por edición): se juntan todos.
+    const grupos = this.schoolsWithAccounts.filter(s => s.school.id === schoolId);
+    if (!grupos.length) {
       this.notificationService.showError('No disponible', 'No se encontró información de cuentas para este colegio');
       return;
     }
-    await this.downloadSchoolExcelByCourseTabs(schoolAccData);
+    const accounts = grupos.flatMap(g => g.accounts);
+    const schoolAccData: SchoolWithAccounts = {
+      ...grupos[0],
+      accounts,
+      accountsCount: accounts.length,
+      studentsCount: this.countStudentsWithAccounts(accounts),
+      totalAmount: accounts.reduce((sum, a) => sum + this.toNumber(a.monto), 0),
+      edicionPrograma: undefined
+    };
+    const elegido = await this.inscripcionesParaExcel(schoolAccData);
+    if (!elegido) return;
+    await this.downloadSchoolExcelByCourseTabs(elegido);
   }
 
   private async downloadSchoolExcelByCourseTabs(schoolData: SchoolWithAccounts): Promise<void> {

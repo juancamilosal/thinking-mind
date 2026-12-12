@@ -1,5 +1,5 @@
 import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
-import {Component, OnInit, ChangeDetectorRef} from '@angular/core';
+import {Component, OnInit, ChangeDetectorRef, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -12,6 +12,7 @@ import { SchoolService } from '../../../../core/services/school.service';
 import { School } from '../../../../core/models/School';
 import {ConfirmationService} from '../../../../core/services/confirmation.service';
 import {NotificationService} from '../../../../core/services/notification.service';
+import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 import { StorageServices } from '../../../../core/services/storage.services';
 
 @Component({
@@ -74,6 +75,8 @@ export class AccountsReceivable implements OnInit {
   itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math; // Para usar Math.min en el template
   isDownloadingExcel: boolean = false;
+
+  private readonly descargaExcel = inject(DescargaExcelService);
 
   constructor(
     private accountService: AccountReceivableService,
@@ -160,44 +163,9 @@ export class AccountsReceivable implements OnInit {
   private applyFilters(): void {
     this.isLoading = true;
 
-    // Construir parámetros de filtro
-    const filterParams: any = {
-      page: this.currentPage,
-      limit: this.itemsPerPage
-    };
-
-    if (this.isRector && this.userColegioId) {
-      filterParams.colegio_id = this.userColegioId;
-    }
-
-    // Incluir el término de búsqueda si existe
-    if (this.searchTerm.trim()) {
-      filterParams.search = this.searchTerm.trim();
-    }
-
-    if (!this.isRector && this.filters.colegio_id && this.filters.colegio_id.trim()) {
-      filterParams.colegio_id = this.filters.colegio_id.trim();
-    }
-
-    if (this.filters.programa_id && this.filters.programa_id.trim()) {
-      filterParams.programa_id = this.filters.programa_id.trim();
-    }
-
-    if (this.filters.programa_id && this.filters.edicion) {
-      filterParams.edicion = this.filters.edicion;
-    }
-
-    if (this.filters.fechaCreacionDesde) {
-      filterParams.fecha_creacion_desde = this.filters.fechaCreacionDesde;
-    }
-
-    if (this.filters.fechaCreacionHasta) {
-      filterParams.fecha_creacion_hasta = this.filters.fechaCreacionHasta;
-    }
-
-    if (this.filters.estado) {
-      filterParams.estado = this.filters.estado;
-    }
+    const filterParams: any = this.construirFiltros(true);
+    filterParams.page = this.currentPage;
+    filterParams.limit = this.itemsPerPage;
 
     // Llamar al servicio con los filtros
     this.accountService.getFilteredAccountsReceivable(filterParams).subscribe({
@@ -238,6 +206,72 @@ export class AccountsReceivable implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  /**
+   * Parámetros para getFilteredAccountsReceivable. Con `conFiltrosPantalla` en false
+   * solo queda la restricción del rol (el rector siempre ve únicamente su colegio).
+   */
+  private construirFiltros(conFiltrosPantalla: boolean): any {
+    const filterParams: any = {};
+
+    if (this.isRector && this.userColegioId) {
+      filterParams.colegio_id = this.userColegioId;
+    }
+    if (!conFiltrosPantalla) {
+      return filterParams;
+    }
+
+    // Incluir el término de búsqueda si existe
+    if (this.searchTerm.trim()) {
+      filterParams.search = this.searchTerm.trim();
+    }
+
+    if (!this.isRector && this.filters.colegio_id && this.filters.colegio_id.trim()) {
+      filterParams.colegio_id = this.filters.colegio_id.trim();
+    }
+
+    if (this.filters.programa_id && this.filters.programa_id.trim()) {
+      filterParams.programa_id = this.filters.programa_id.trim();
+    }
+
+    if (this.filters.programa_id && this.filters.edicion) {
+      filterParams.edicion = this.filters.edicion;
+    }
+
+    if (this.filters.fechaCreacionDesde) {
+      filterParams.fecha_creacion_desde = this.filters.fechaCreacionDesde;
+    }
+
+    if (this.filters.fechaCreacionHasta) {
+      filterParams.fecha_creacion_hasta = this.filters.fechaCreacionHasta;
+    }
+
+    if (this.filters.estado) {
+      filterParams.estado = this.filters.estado;
+    }
+    return filterParams;
+  }
+
+  /** Filtros aplicados, para mostrarlos en la ventana de descarga del Excel. */
+  private filtrosParaExcel(): string[] {
+    const f: string[] = [];
+    if (this.searchTerm.trim()) f.push(`Búsqueda: «${this.searchTerm.trim()}»`);
+    if (this.filters.estado) {
+      const chip = this.estadoChips.find(c => c.value === this.filters.estado);
+      f.push(`Estado: ${chip?.label || this.filters.estado}`);
+    }
+    if (!this.isRector && this.filters.colegio_id?.trim()) {
+      f.push(`Colegio: ${this.filters.colegio?.trim() || this.filters.colegio_id}`);
+    }
+    if (this.filters.programa_id?.trim()) {
+      const curso: any = (this.courses || []).find((c: any) => c.id === this.filters.programa_id);
+      f.push(`Programa: ${curso?.nombre || this.filters.programa_id}`);
+      if (this.filters.edicion) f.push(this.textoEdicionFiltro(this.filters.edicion));
+    }
+    if (this.filters.fechaCreacionDesde) f.push(`Creada desde ${this.filters.fechaCreacionDesde}`);
+    if (this.filters.fechaCreacionHasta) f.push(`Creada hasta ${this.filters.fechaCreacionHasta}`);
+    return f;
   }
 
   // Método específico para cargar cuentas de rector (similar a list-schools)
@@ -858,13 +892,20 @@ export class AccountsReceivable implements OnInit {
   }
 
   async downloadExcel(): Promise<void> {
-    if (!this.accounts || this.accounts.length === 0) {
-      this.notificationService.showWarning('Sin datos', 'No hay cuentas para descargar.');
-      return;
-    }
+    const alcance = await this.descargaExcel.preguntar({ que: 'las cuentas por cobrar', filtros: this.filtrosParaExcel() });
+    if (!alcance) return;
 
     this.isDownloadingExcel = true;
     try {
+      const base = this.construirFiltros(alcance === 'filtrado');
+      const cuentas = await this.descargaExcel.traerTodo<AccountReceivable>((pagina, limite) =>
+        this.accountService.getFilteredAccountsReceivable({ ...base, page: pagina, limit: limite })
+      );
+      if (cuentas.length === 0) {
+        this.notificationService.showWarning('Sin datos', 'No hay cuentas para descargar.');
+        return;
+      }
+
       let ExcelJS: any;
       let Workbook: any;
 
@@ -904,7 +945,7 @@ export class AccountsReceivable implements OnInit {
       const formatoPesos = '"$"#,##0';
       ['monto', 'valor_final', 'valor_pago', 'total_abonado', 'saldo_pendiente'].forEach(k => worksheet.getColumn(k).numFmt = formatoPesos);
 
-      for (const account of this.accounts) {
+      for (const account of cuentas) {
         const clienteDoc = `${this.getClientDocumentType(account)}: ${this.getClientDocument(account)}`.trim();
         const estudianteDoc = `${this.getStudentDocumentType(account)}: ${this.getStudentDocument(account)}`.trim();
         const descuento = Number(account.descuento) || 0;
@@ -946,7 +987,7 @@ export class AccountsReceivable implements OnInit {
       }
 
       const datePart = new Date().toISOString().split('T')[0];
-      const fileName = `Cuentas_${this.activeTab}_${datePart}.xlsx`;
+      const fileName = `Cuentas_por_cobrar_${alcance === 'filtrado' ? 'filtradas' : 'todas'}_${datePart}.xlsx`;
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = window.URL.createObjectURL(blob);
