@@ -8,7 +8,6 @@ import { ResponseAPI } from '../../../../core/models/ResponseAPI';
 import {PaymentModel} from '../../../../core/models/AccountReceivable';
 import { PaymentDetailComponent } from '../accounts-receivable/payment-detail/payment-detail';
 
-import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'app-payments',
   standalone: true,
@@ -33,8 +32,7 @@ export class Payments implements OnInit, OnDestroy {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
-  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math; // Para usar Math.min en el template
 
 

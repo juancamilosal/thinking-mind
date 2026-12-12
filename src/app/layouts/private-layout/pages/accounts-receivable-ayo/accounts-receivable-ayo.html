@@ -229,7 +229,7 @@
                 [value]="itemsPerPage"
                 (change)="onItemsPerPageChange($event)">
                 @for (option of itemsPerPageOptions; track option) {
-                  <option [value]="option" [selected]="option === itemsPerPage">{{ option === todosLosRegistros ? 'Todos' : option }}</option>
+                  <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
                 }
               </select>
             </label>

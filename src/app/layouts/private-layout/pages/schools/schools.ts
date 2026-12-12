@@ -6,7 +6,6 @@ import {SchoolService} from '../../../../core/services/school.service';
 import {FormSchool} from './form-school/form-school';
 import {SchoolDetail} from './school-detail/school-detail';
 
-import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'app-schools',
   standalone: true,
@@ -30,8 +29,7 @@ export class Schools implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
-  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math; // Para usar Math.min en el template
   readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
   private cifrasCache = new WeakMap<School, CifrasColegio>();

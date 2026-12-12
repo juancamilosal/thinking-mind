@@ -184,7 +184,7 @@
             Mostrar
             <select class="tm-campo" [(ngModel)]="itemsPerPage" (change)="onItemsPerPageChange()">
               @for (option of itemsPerPageOptions; track option) {
-                <option [ngValue]="option">{{ option === todosLosRegistros ? 'Todos' : option }}</option>
+                <option [ngValue]="option">{{ option }}</option>
               }
             </select>
           </label>

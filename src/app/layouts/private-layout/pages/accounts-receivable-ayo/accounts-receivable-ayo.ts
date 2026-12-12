@@ -10,7 +10,6 @@ import {ConfirmationService} from '../../../../core/services/confirmation.servic
 import {NotificationService} from '../../../../core/services/notification.service';
 import { StorageServices } from '../../../../core/services/storage.services';
 
-import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'app-accounts-receivable-ayo',
   imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailAyoComponent],
@@ -45,8 +44,7 @@ export class AccountsReceivableAyo implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
-  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math; // Para usar Math.min en el template
   isDownloadingExcel: boolean = false;
   get totalAbonado(): number {

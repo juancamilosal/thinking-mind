@@ -68,7 +68,7 @@
                     <span>Mostrando <b>{{ (currentPage - 1) * itemsPerPage + 1 }}</b>–<b>{{ Math.min(currentPage * itemsPerPage, totalItems) }}</b> de <b>{{ totalItems }}</b> estudiantes</span>
                     <label class="ev-pag-mostrar">Mostrar
                         <select class="tm-campo ev-pag-sel" [value]="itemsPerPage" (change)="onItemsPerPageChange($event)">
-                            <option *ngFor="let option of itemsPerPageOptions" [value]="option">{{ option === todosLosRegistros ? 'Todos' : option }}</option>
+                            <option *ngFor="let option of itemsPerPageOptions" [value]="option">{{ option }}</option>
                         </select>
                     </label>
                 </div>
@@ -222,7 +222,7 @@
                         <span>Mostrando <b>{{ (attendanceCurrentPage - 1) * attendanceItemsPerPage + 1 }}</b>–<b>{{ Math.min(attendanceCurrentPage * attendanceItemsPerPage, attendanceTotalItems) }}</b> de <b>{{ attendanceTotalItems }}</b> registros</span>
                         <label class="ev-pag-mostrar">Mostrar
                             <select class="tm-campo ev-pag-sel" [value]="attendanceItemsPerPage" (change)="onAttendanceItemsPerPageChange($event)">
-                                <option *ngFor="let option of attendanceItemsPerPageOptions" [value]="option">{{ option === todosLosRegistros ? 'Todos' : option }}</option>
+                                <option *ngFor="let option of attendanceItemsPerPageOptions" [value]="option">{{ option }}</option>
                             </select>
                         </label>
                     </div>

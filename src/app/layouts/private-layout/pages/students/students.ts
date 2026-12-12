@@ -8,7 +8,6 @@ import {Student} from '../../../../core/models/Student';
 import {FormStudent} from './form-student/form-student';
 import {StudentDetail} from './student-detail/student-detail';
 
-import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'app-students',
   standalone: true,
@@ -30,8 +29,7 @@ export class Students implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
-  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math; // Para usar Math.min en el template
   private searchTimeout: any;
   /** Total de estudiantes registrados (meta.total_count del servidor, sin filtros). */

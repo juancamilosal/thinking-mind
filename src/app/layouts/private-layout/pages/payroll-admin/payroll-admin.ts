@@ -10,7 +10,6 @@ import { TeacherPayroll } from '../../../../core/models/Payroll';
 import { Roles } from '../../../../core/const/Roles';
 import { PAYMENT_METHOD } from '../../../../core/const/PaymentMethod';
 
-import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'payroll-admin',
   standalone: true,
@@ -28,8 +27,7 @@ export class PayrollAdmin implements OnInit, OnDestroy {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
-  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math;
 
   // Filters

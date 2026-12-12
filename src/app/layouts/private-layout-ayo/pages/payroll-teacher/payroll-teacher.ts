@@ -4,7 +4,6 @@ import { StorageServices } from '../../../../core/services/storage.services';
 import { PayrollService } from '../../../../core/services/payroll.service';
 import { TranslateModule } from '@ngx-translate/core';
 
-import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 export interface PayrollSummary {
   valorPorHora: number;
   horasTrabajadasMes: number;
@@ -48,8 +47,7 @@ export class PayrollTeacher implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, TODOS_LOS_REGISTROS];
-  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
+  itemsPerPageOptions = [5, 10, 15, 20, 100, 200, 300];
   Math = Math;
 
   constructor(
