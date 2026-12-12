@@ -3,7 +3,7 @@
   <div class="tm-titulo">
     <div>
       <h1>Historial de programas</h1>
-      <p>Ediciones de programas que ya terminaron o se archivaron, con sus estudiantes.</p>
+      <p>Ediciones de programas que ya terminaron, de la más reciente a la más antigua. Se archivan solas al finalizar.</p>
     </div>
   </div>
 
@@ -42,7 +42,7 @@
     <div class="tm-filtros">
       <label class="tm-buscador">
         <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input type="text" [(ngModel)]="buscaSuelto" placeholder="Buscar estudiante, documento o programa…">
+        <input type="text" [(ngModel)]="buscaSuelto" (ngModelChange)="paginaSueltos = 1" placeholder="Buscar estudiante, documento o programa…">
       </label>
     </div>
     @if (cargandoSueltos) {
@@ -59,7 +59,7 @@
         <table class="tm-tabla tm-tabla-cel hp-tabla-est">
           <thead><tr><th>Estudiante</th><th>Programa</th><th>Colegio</th><th>Pagado</th><th>Pendiente</th><th>Archivado</th><th></th></tr></thead>
           <tbody>
-            @for (c of sueltosFiltrados; track c.id; let i = $index) {
+            @for (c of sueltosPagina; track c.id; let i = $index) {
               <tr>
                 <td>
                   <div class="tm-per">
@@ -80,6 +80,19 @@
           </tbody>
         </table>
       </div>
+      @if (totalPaginasSueltos > 1) {
+        <div class="tm-pag">
+          <span>Mostrando {{ (paginaSueltos - 1) * porPaginaSueltos + 1 }}–{{ Math.min(paginaSueltos * porPaginaSueltos, sueltosFiltrados.length) }} de {{ sueltosFiltrados.length }}</span>
+          <div class="tm-pag-bot">
+            <button type="button" (click)="paginaSueltos = paginaSueltos - 1" [disabled]="paginaSueltos === 1" aria-label="Anterior">‹</button>
+            @for (p of paginas(paginaSueltos, totalPaginasSueltos); track $index) {
+              @if (p === '…') { <span>…</span> }
+              @else { <button type="button" [class.on]="p === paginaSueltos" (click)="paginaSueltos = +p">{{ p }}</button> }
+            }
+            <button type="button" (click)="paginaSueltos = paginaSueltos + 1" [disabled]="paginaSueltos === totalPaginasSueltos" aria-label="Siguiente">›</button>
+          </div>
+        </div>
+      }
     }
   </div>
   } @else {
@@ -87,11 +100,31 @@
     <div class="tm-filtros">
       <label class="tm-buscador">
         <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        <input type="text" [(ngModel)]="busqueda" placeholder="Buscar programa o colegio…">
+        <input type="text" [(ngModel)]="busqueda" (ngModelChange)="alFiltrar()" placeholder="Buscar programa, colegio o ciudad…">
       </label>
-      <button type="button" class="tm-chip" [class.tm-chip-on]="!anio" (click)="anio = ''">Todos</button>
-      @for (a of anios; track a) {
-        <button type="button" class="tm-chip" [class.tm-chip-on]="anio === a" (click)="anio = a">{{ a }}</button>
+      <select class="tm-campo hp-sel" [(ngModel)]="anio" (ngModelChange)="alFiltrar()" aria-label="Año">
+        <option value="">Año: todos</option>
+        @for (a of anios; track a) { <option [value]="a">{{ a }}</option> }
+      </select>
+      <select class="tm-campo hp-sel" [(ngModel)]="mes" (ngModelChange)="alFiltrar()" aria-label="Mes">
+        <option value="">Mes: todos</option>
+        @for (m of meses; track m; let i = $index) { <option [value]="'' + (i + 1)">{{ m }}</option> }
+      </select>
+      <select class="tm-campo hp-sel" [(ngModel)]="colegio" (ngModelChange)="alFiltrar()" aria-label="Colegio">
+        <option value="">Colegio: todos</option>
+        @for (c of colegios; track c) { <option [value]="c">{{ c }}</option> }
+      </select>
+      <select class="tm-campo hp-sel" [(ngModel)]="programa" (ngModelChange)="alFiltrar()" aria-label="Programa">
+        <option value="">Programa: todos</option>
+        @for (p of programas; track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+      </select>
+      <select class="tm-campo hp-sel" [(ngModel)]="estado" (ngModelChange)="alFiltrar()" aria-label="Estado">
+        <option value="">Estado: todos</option>
+        <option value="archivada">Archivadas</option>
+        <option value="finalizada">Finalizadas sin archivar</option>
+      </select>
+      @if (hayFiltros) {
+        <button type="button" class="tm-btn tm-btn-sm" (click)="limpiarFiltros()">Limpiar filtros</button>
       }
     </div>
 
@@ -102,7 +135,7 @@
     } @else if (!filtradas.length) {
       <div class="tm-vacio">
         @if (ediciones.length) { No hay ediciones con esos filtros. }
-        @else { Aún no hay ediciones terminadas ni archivadas. Aquí aparecen cuando pasa su fecha de finalización o cuando se archivan desde Programas. }
+        @else { Aún no hay ediciones terminadas ni archivadas. Las ediciones se archivan solas al día siguiente de su fecha de finalización y aparecen aquí. }
       </div>
     } @else {
       <div class="tm-tabla-cont">
@@ -111,7 +144,7 @@
             <tr><th>Programa</th><th>Colegio</th><th>Edición</th><th>Periodo</th><th>Estudiantes</th><th>Estado</th><th></th></tr>
           </thead>
           <tbody>
-            @for (e of filtradas; track e.id; let i = $index) {
+            @for (e of edicionesPagina; track e.id; let i = $index) {
               <tr>
                 <td>
                   <div class="tm-per">
@@ -153,6 +186,27 @@
             }
           </tbody>
         </table>
+      </div>
+      <div class="tm-pag">
+        <div class="hp-pag-info">
+          <span>Mostrando {{ (paginaActual - 1) * porPagina + 1 }}–{{ Math.min(paginaActual * porPagina, filtradas.length) }} de {{ filtradas.length }}</span>
+          <label class="hp-pag-sel">
+            <span>Mostrar</span>
+            <select class="tm-campo" [ngModel]="porPagina" (ngModelChange)="cambiarPorPagina($event)">
+              @for (o of opcionesPorPagina; track o) { <option [ngValue]="o">{{ o }}</option> }
+            </select>
+          </label>
+        </div>
+        @if (totalPaginas > 1) {
+          <div class="tm-pag-bot">
+            <button type="button" (click)="irA(paginaActual - 1)" [disabled]="paginaActual === 1" aria-label="Anterior">‹</button>
+            @for (p of paginas(paginaActual, totalPaginas); track $index) {
+              @if (p === '…') { <span>…</span> }
+              @else { <button type="button" [class.on]="p === paginaActual" (click)="irA(+p)">{{ p }}</button> }
+            }
+            <button type="button" (click)="irA(paginaActual + 1)" [disabled]="paginaActual === totalPaginas" aria-label="Siguiente">›</button>
+          </div>
+        }
       </div>
     }
   </div>

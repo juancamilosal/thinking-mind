@@ -23,6 +23,20 @@ export class HistorialProgramas implements OnInit {
   error = false;
   busqueda = '';
   anio = '';
+  mes = '';
+  colegio = '';
+  programa = '';
+  estado: '' | 'archivada' | 'finalizada' = '';
+
+  // Paginador de ediciones y de estudiantes archivados
+  readonly Math = Math;
+  readonly opcionesPorPagina = [10, 25, 50, 100];
+  porPagina = 10;
+  pagina = 1;
+  porPaginaSueltos = 10;
+  paginaSueltos = 1;
+
+  readonly meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
   seleccionada: any = null;
   estudiantes: any[] = [];
@@ -51,8 +65,8 @@ export class HistorialProgramas implements OnInit {
       this.archivadas.listarFinalizadas().pipe(catchError(() => of([])))
     ]).subscribe({
       next: ([archivadas, finalizadas]) => {
-        const fecha = (e: any) => String(e.fecha_finalizacion || e.fecha_archivado || '');
-        this.ediciones = [...finalizadas, ...archivadas].sort((a, b) => fecha(b).localeCompare(fecha(a)));
+        // De la más reciente a la más antigua
+        this.ediciones = [...finalizadas, ...archivadas].sort((a, b) => this.fechaOrden(b).localeCompare(this.fechaOrden(a)));
         this.cargando = false;
         this.cdr.detectChanges();
       },
@@ -68,6 +82,13 @@ export class HistorialProgramas implements OnInit {
     const q = this.normalizar(this.buscaSuelto);
     if (!q) return this.sueltos;
     return this.sueltos.filter(c => this.normalizar(`${this.nombreEstudiante(c)} ${c.estudiante_id?.numero_documento || ''} ${c.curso_id?.nombre || ''} ${this.nombreAcudiente(c)}`).includes(q));
+  }
+
+  get totalPaginasSueltos(): number { return Math.max(1, Math.ceil(this.sueltosFiltrados.length / this.porPaginaSueltos)); }
+
+  get sueltosPagina(): any[] {
+    const p = Math.min(this.paginaSueltos, this.totalPaginasSueltos);
+    return this.sueltosFiltrados.slice((p - 1) * this.porPaginaSueltos, p * this.porPaginaSueltos);
   }
 
   /** Devuelve el estudiante a Inscripciones. */
@@ -106,13 +127,77 @@ export class HistorialProgramas implements OnInit {
     return [...s].sort().reverse();
   }
 
+  /** Colegios y programas que aparecen en el historial, en orden alfabético. */
+  get colegios(): string[] {
+    return [...new Set(this.ediciones.map(e => this.nombreColegio(e)))].sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  get programas(): { id: string; nombre: string }[] {
+    const m = new Map<string, string>();
+    for (const e of this.ediciones) { if (e.curso_id?.id) m.set(e.curso_id.id, e.curso_id.nombre || 'Programa'); }
+    return [...m.entries()].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }
+
+  get hayFiltros(): boolean {
+    return !!(this.busqueda.trim() || this.anio || this.mes || this.colegio || this.programa || this.estado);
+  }
+
+  limpiarFiltros(): void {
+    this.busqueda = '';
+    this.anio = '';
+    this.mes = '';
+    this.colegio = '';
+    this.programa = '';
+    this.estado = '';
+    this.pagina = 1;
+  }
+
+  /** Cualquier cambio de filtro vuelve a la primera página. */
+  alFiltrar(): void { this.pagina = 1; }
+
   get filtradas(): any[] {
     const q = this.normalizar(this.busqueda);
     return this.ediciones.filter(e => {
       if (this.anio && this.anioDe(e) !== this.anio) return false;
+      if (this.mes && this.mesDe(e) !== this.mes) return false;
+      if (this.colegio && this.nombreColegio(e) !== this.colegio) return false;
+      if (this.programa && e.curso_id?.id !== this.programa) return false;
+      if (this.estado === 'archivada' && e.finalizada) return false;
+      if (this.estado === 'finalizada' && !e.finalizada) return false;
       if (!q) return true;
-      return this.normalizar(`${e.curso_id?.nombre || ''} ${this.nombreColegio(e)} ${e.colegio_id?.ciudad || ''}`).includes(q);
+      return this.normalizar(`${e.curso_id?.nombre || ''} ${this.nombreColegio(e)} ${e.colegio_id?.ciudad || ''} ${this.edicionTexto(e)}`).includes(q);
     });
+  }
+
+  get totalPaginas(): number { return Math.max(1, Math.ceil(this.filtradas.length / this.porPagina)); }
+
+  get paginaActual(): number { return Math.min(this.pagina, this.totalPaginas); }
+
+  get edicionesPagina(): any[] {
+    const p = this.paginaActual;
+    return this.filtradas.slice((p - 1) * this.porPagina, p * this.porPagina);
+  }
+
+  irA(p: number): void {
+    this.pagina = Math.min(Math.max(1, p), this.totalPaginas);
+  }
+
+  cambiarPorPagina(v: any): void {
+    this.porPagina = Number(v) || 10;
+    this.pagina = 1;
+  }
+
+  /** Números de página a mostrar (con «…» cuando hay muchas). */
+  paginas(actual: number, total: number): (number | string)[] {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const r: (number | string)[] = [1];
+    const desde = Math.max(2, actual - 1);
+    const hasta = Math.min(total - 1, actual + 1);
+    if (desde > 2) r.push('…');
+    for (let i = desde; i <= hasta; i++) r.push(i);
+    if (hasta < total - 1) r.push('…');
+    r.push(total);
+    return r;
   }
 
   get totalEstudiantes(): number { return this.filtradas.reduce((s, e) => s + (Number(e.inscritos) || 0), 0); }
@@ -124,10 +209,20 @@ export class HistorialProgramas implements OnInit {
     return textoEdicion(e?.edicion);
   }
 
+  /** Fecha con la que se ordena y filtra: la de finalización (o la de archivo si no tiene). */
+  private fechaOrden(e: any): string {
+    return String(e?.fecha_finalizacion || e?.fecha_archivado || '').slice(0, 10);
+  }
+
   anioDe(e: any): string {
-    const f = e?.fecha_finalizacion || e?.fecha_archivado;
-    const d = f ? new Date(f) : null;
-    return d && !isNaN(d.getTime()) ? String(d.getFullYear()) : '';
+    const f = this.fechaOrden(e);
+    return /^\d{4}/.test(f) ? f.slice(0, 4) : '';
+  }
+
+  /** Mes de finalización como «1»…«12». */
+  mesDe(e: any): string {
+    const f = this.fechaOrden(e);
+    return /^\d{4}-\d{2}/.test(f) ? String(Number(f.slice(5, 7))) : '';
   }
 
   color(i: number): string { return HistorialProgramas.COLORES[Math.abs(i) % HistorialProgramas.COLORES.length]; }
