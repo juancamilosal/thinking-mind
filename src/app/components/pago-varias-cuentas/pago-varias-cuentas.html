@@ -2,9 +2,7 @@
   <div class="pv-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="pv-titulo">
     <div class="pv-cab">
       <div>
-        <div class="pv-mini">Un solo pago con Wompi</div>
         <h3 id="pv-titulo">Pagar varias cuentas</h3>
-        <div class="pv-mini">El valor se reparte primero en las inscripciones y luego en los programas que finalizan antes.</div>
       </div>
       <button type="button" class="tm-btn tm-btn-icono" (click)="cerrar.emit()" [disabled]="enviando" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
@@ -23,8 +21,17 @@
         <div class="pv-total-fila">
           <input id="pv-total" class="pv-inp pv-inp-total" type="text" inputmode="numeric"
                  [value]="formato(total)" (change)="onTotal($event)" placeholder="$ 0" />
-          <button type="button" class="pv-opcion" [class.on]="total === totalPendiente" (click)="fijarTotal(totalPendiente)">
-            <span>Pagar todo</span><b>{{ formato(totalPendiente) }}</b>
+        </div>
+        <div class="pv-todo-fila">
+          <span class="pv-todo-txt">Saldo total pendiente: <b>{{ formato(totalPendiente) }}</b></span>
+          <button type="button" class="pv-todo" [class.on]="total === totalPendiente" (click)="fijarTotal(totalPendiente)">
+            @if (total === totalPendiente) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+              Pagando el saldo completo
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l7 7-7 7M5 12h15"/></svg>
+              Pagar el saldo completo
+            }
           </button>
         </div>
 

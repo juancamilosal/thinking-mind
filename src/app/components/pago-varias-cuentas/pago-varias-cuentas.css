@@ -11,9 +11,7 @@
 .pv-inp { width: 100%; border: 1.5px solid var(--tm-borde); border-radius: 12px; padding: 11px 14px; background: #F8FAFC; color: var(--tm-noche); font-size: 13.5px; font-family: inherit; font-weight: 600; }
 .pv-inp:focus { outline: none; border-color: var(--tm-azul); background: #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, .12); }
 .pv-inp-total { font-size: 18px; padding: 12px 14px; }
-.pv-total-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pv-opcion { border: 1.5px solid var(--tm-borde); border-radius: 12px; padding: 11px 14px; background: #F8FAFC; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--tm-noche); cursor: pointer; font-family: inherit; }
-.pv-opcion.on { border-color: var(--tm-azul); background: #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, .12); }
+.pv-total-fila { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .pv-lista { display: flex; flex-direction: column; gap: 8px; }
 .pv-cuenta { display: grid; grid-template-columns: 1fr 150px; gap: 12px; align-items: center; border: 1px solid var(--tm-borde); border-radius: 14px; padding: 12px 14px; }
 .pv-cuenta.pv-con-valor { border-color: #BFDBFE; background: #F8FBFF; }
@@ -38,3 +36,12 @@
   .pv-pie .tm-btn { flex: 1; }
   .pv-cab, .pv-cuerpo, .pv-pie { padding-left: 16px; padding-right: 16px; }
 }
+
+/* «Pagar el saldo completo»: acción aparte del campo del valor */
+.pv-todo-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.pv-todo-txt { font-size: 13px; color: var(--tm-gris); }
+.pv-todo-txt b { color: var(--tm-noche); }
+.pv-todo { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #0D9488; background: #F0FDFA; color: #0F766E; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.pv-todo svg { width: 15px; height: 15px; }
+.pv-todo:hover { background: #CCFBF1; }
+.pv-todo.on { background: #0D9488; color: #fff; }
