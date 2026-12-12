@@ -297,3 +297,11 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pr-sec h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; margin-top: 2px; }
   .pr-sec .tm-sub { margin-top: 2px; line-height: 1.4; }
 }
+
+/* Autorización de tratamiento de datos */
+.pc-autoriza { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--tm-borde); border-radius: 12px; background: #F8FAFC; font-size: 12.5px; line-height: 1.5; color: #475569; cursor: pointer; text-align: left; }
+.pc-autoriza-on { border-color: #93C5FD; background: #EFF6FF; }
+.pc-autoriza input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: #2563EB; cursor: pointer; }
+.pc-autoriza a { color: #2563EB; font-weight: 600; text-decoration: underline; white-space: nowrap; }
+.pr-legal { display: flex; justify-content: center; gap: 8px 18px; flex-wrap: wrap; padding: 18px 16px 26px; font-size: 12.5px; color: #64748B; }
+.pr-legal a { color: #2563EB; font-weight: 600; }

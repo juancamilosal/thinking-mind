@@ -1,0 +1,160 @@
+<div class="pp">
+  <header class="pp-top">
+    <img src="assets/images/tm-logo.png" alt="Thinking Mind">
+    <button type="button" class="tm-btn pp-no-imprimir" (click)="imprimir()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+      Imprimir
+    </button>
+  </header>
+
+  <div class="pp-hero">
+    <p class="pp-eyebrow">Protección de datos personales</p>
+    <h1>Política de Tratamiento de Datos Personales</h1>
+    <p class="pp-lead">En {{ p.responsable }} cuidamos la información que nos confías. Aquí te contamos qué datos recogemos, para qué los usamos, cuáles son tus derechos y cómo ejercerlos, de acuerdo con la Ley 1581 de 2012 y sus decretos reglamentarios.</p>
+    <p class="pp-meta">Versión {{ p.version }} · Vigente desde el {{ p.vigencia }}</p>
+  </div>
+
+  <div class="pp-cuerpo">
+    <nav class="pp-indice pp-no-imprimir" aria-label="Contenido">
+      <p>Contenido</p>
+      <ol>
+        @for (s of indice; track s[0]; let i = $index) {
+          <li><a role="button" tabindex="0" (click)="ir(s[0])" (keyup.enter)="ir(s[0])">{{ i + 1 }}. {{ s[1] }}</a></li>
+        }
+      </ol>
+    </nav>
+
+    <article class="pp-texto">
+      <section id="responsable">
+        <h2>1. Responsable del tratamiento</h2>
+        <dl class="pp-ficha">
+          <dt>Razón social</dt><dd>{{ p.responsable }}</dd>
+          <dt>Domicilio</dt><dd>{{ p.domicilio }}</dd>
+          <dt>Dirección</dt><dd>{{ p.direccion }}</dd>
+          <dt>Correo electrónico</dt><dd><a [href]="'mailto:' + p.correo">{{ p.correo }}</a></dd>
+          <dt>Teléfonos</dt><dd>{{ p.telefonos.join(' · ') }}</dd>
+        </dl>
+        <p>{{ p.responsable }} (en adelante, «Thinking Mind») ofrece programas educativos, de inmersión en idiomas y de emprendimiento, entre ellos SABE, AYO y Will-Go, y es responsable del tratamiento de los datos personales que recolecta a través de sus plataformas, portales de inscripción y pago, y demás canales.</p>
+      </section>
+
+      <section id="marco">
+        <h2>2. Marco legal</h2>
+        <p>Esta política se rige por el artículo 15 de la Constitución Política de Colombia, la Ley Estatutaria 1581 de 2012, el Decreto 1377 de 2013 (compilado en el Decreto Único Reglamentario 1074 de 2015), la Ley 1098 de 2006 (Código de la Infancia y la Adolescencia) y las demás normas que los modifiquen, adicionen o sustituyan.</p>
+      </section>
+
+      <section id="definiciones">
+        <h2>3. Definiciones</h2>
+        <ul>
+          <li><b>Titular:</b> persona natural cuyos datos personales son objeto de tratamiento.</li>
+          <li><b>Dato personal:</b> cualquier información vinculada o que pueda asociarse a una persona natural determinada o determinable.</li>
+          <li><b>Dato sensible:</b> el que afecta la intimidad del titular o cuyo uso indebido puede generar discriminación, como los datos de salud, biométricos, origen racial o étnico, orientación política o convicciones religiosas.</li>
+          <li><b>Tratamiento:</b> cualquier operación sobre datos personales, como la recolección, almacenamiento, uso, circulación o supresión.</li>
+          <li><b>Autorización:</b> consentimiento previo, expreso e informado del titular para llevar a cabo el tratamiento.</li>
+          <li><b>Responsable del tratamiento:</b> quien decide sobre la base de datos y el tratamiento; en este caso, Thinking Mind.</li>
+          <li><b>Encargado del tratamiento:</b> quien realiza el tratamiento por cuenta del responsable.</li>
+          <li><b>Transmisión:</b> comunicación de datos a un encargado, dentro o fuera de Colombia, para que los trate por cuenta del responsable.</li>
+          <li><b>Transferencia:</b> envío de datos a otro responsable, dentro o fuera de Colombia.</li>
+        </ul>
+      </section>
+
+      <section id="principios">
+        <h2>4. Principios</h2>
+        <p>En el tratamiento de los datos aplicamos los principios de legalidad, finalidad, libertad, veracidad o calidad, transparencia, acceso y circulación restringida, seguridad y confidencialidad previstos en el artículo 4 de la Ley 1581 de 2012. En consecuencia, solo tratamos los datos para las finalidades informadas y autorizadas, y únicamente durante el tiempo necesario.</p>
+      </section>
+
+      <section id="datos">
+        <h2>5. Datos que tratamos</h2>
+        <ul>
+          <li><b>Del acudiente o titular:</b> nombres y apellidos, tipo y número de documento, celular, correo electrónico y dirección.</li>
+          <li><b>Del estudiante:</b> nombres y apellidos, tipo y número de documento, fecha de nacimiento, colegio, grado, grupo, correo electrónico y, cuando aplique, el documento que acredita el parentesco con el acudiente.</li>
+          <li><b>De la relación con Thinking Mind:</b> programas inscritos, ediciones, valores, abonos, saldos y estado de las cuentas.</li>
+          <li><b>De los pagos:</b> referencia, valor, fecha, medio de pago y estado de la transacción. Los datos de tarjetas y cuentas bancarias los recibe y procesa directamente la pasarela de pagos; Thinking Mind no los almacena.</li>
+          <li><b>Académicos:</b> asistencia, niveles, calificaciones y resultados de pruebas en los programas que lo requieran.</li>
+        </ul>
+      </section>
+
+      <section id="finalidades">
+        <h2>6. Finalidades del tratamiento</h2>
+        <p>Los datos se tratan para:</p>
+        <ol class="pp-lista-num">
+          <li>Registrar e inscribir a los estudiantes en los programas y gestionar su participación.</li>
+          <li>Crear y administrar las cuentas por cobrar, procesar los pagos, emitir comprobantes, paz y salvos y certificados.</li>
+          <li>Contactar al acudiente y al estudiante por teléfono, correo electrónico, WhatsApp u otros medios, para informar sobre la inscripción, los pagos, horarios, actividades, cambios y novedades del programa.</li>
+          <li>Mantener actualizados los datos de contacto y verificar la identidad del titular y el parentesco cuando aplique tarifas especiales.</li>
+          <li>Enviar información sobre otros programas, servicios, eventos y beneficios de Thinking Mind. El titular puede pedir en cualquier momento que no se le envíe esta información.</li>
+          <li>Hacer seguimiento académico, medir la calidad de los programas y realizar encuestas de satisfacción.</li>
+          <li>Atender peticiones, consultas, quejas y reclamos.</li>
+          <li>Cumplir obligaciones legales, contables, tributarias y requerimientos de autoridades competentes.</li>
+        </ol>
+      </section>
+
+      <section id="menores">
+        <h2>7. Datos de niños, niñas y adolescentes</h2>
+        <p>El tratamiento de datos de menores de edad se realiza respetando su interés superior y sus derechos fundamentales, según el artículo 7 de la Ley 1581 de 2012 y el artículo 12 del Decreto 1377 de 2013. La autorización la otorga su padre, madre o representante legal al momento de la inscripción, y los datos se usan únicamente para las finalidades propias del programa.</p>
+      </section>
+
+      <section id="sensibles">
+        <h2>8. Datos sensibles</h2>
+        <p>Thinking Mind no solicita datos sensibles de forma general. Si alguno resultara necesario (por ejemplo, información de salud relevante para la participación segura en una actividad), se pedirá de forma específica, se informará su finalidad y el titular no estará obligado a suministrarlo.</p>
+      </section>
+
+      <section id="autorizacion">
+        <h2>9. Autorización del titular</h2>
+        <p>Antes de registrar un programa en nuestros portales de inscripción y pago, el acudiente debe aceptar la autorización para el tratamiento de sus datos y los del estudiante. Sin esa aceptación no es posible completar el registro. Thinking Mind conserva la prueba de la autorización mientras dure la relación con el titular y el tiempo que exija la ley.</p>
+        <p>No se requiere autorización cuando la información sea solicitada por una entidad pública en ejercicio de sus funciones o por orden judicial, se trate de datos de naturaleza pública, o en los demás casos del artículo 10 de la Ley 1581 de 2012.</p>
+      </section>
+
+      <section id="derechos">
+        <h2>10. Derechos de los titulares</h2>
+        <p>Como titular de los datos, o como representante del estudiante menor de edad, tienes derecho a:</p>
+        <ul>
+          <li>Conocer, actualizar y rectificar tus datos personales.</li>
+          <li>Solicitar prueba de la autorización otorgada.</li>
+          <li>Ser informado sobre el uso que se ha dado a tus datos.</li>
+          <li>Presentar quejas ante la Superintendencia de Industria y Comercio, después de haber agotado el trámite de consulta o reclamo ante Thinking Mind.</li>
+          <li>Revocar la autorización o solicitar la supresión de los datos, siempre que no exista un deber legal o contractual de conservarlos.</li>
+          <li>Acceder de forma gratuita a tus datos personales.</li>
+        </ul>
+      </section>
+
+      <section id="deberes">
+        <h2>11. Deberes de Thinking Mind</h2>
+        <p>Thinking Mind cumple los deberes del artículo 17 de la Ley 1581 de 2012; entre ellos: garantizar al titular el ejercicio de sus derechos, conservar la prueba de la autorización, informar la finalidad de la recolección, conservar la información con las condiciones de seguridad necesarias, actualizar y rectificar los datos cuando sea procedente, tramitar las consultas y reclamos en los términos de la ley e informar a la Superintendencia de Industria y Comercio cuando se presenten violaciones a los códigos de seguridad.</p>
+      </section>
+
+      <section id="terceros">
+        <h2>12. Encargados, transmisión y transferencia</h2>
+        <p>Para prestar sus servicios, Thinking Mind puede transmitir los datos a encargados que los tratan por su cuenta y bajo sus instrucciones, como la pasarela de pagos, proveedores de alojamiento en la nube, de correo electrónico y de mensajería. Algunos de estos proveedores pueden estar ubicados fuera de Colombia; en ese caso se exige que garanticen niveles adecuados de protección de datos.</p>
+        <p>Thinking Mind no vende ni cede los datos personales a terceros con fines comerciales. Los colegios aliados pueden conocer la información de sus propios estudiantes inscritos en los programas, para la coordinación de las actividades.</p>
+      </section>
+
+      <section id="seguridad">
+        <h2>13. Seguridad de la información</h2>
+        <p>Aplicamos medidas técnicas, humanas y administrativas para proteger los datos contra adulteración, pérdida, consulta, uso o acceso no autorizado, como el acceso con usuario y contraseña según el rol, conexiones cifradas y la restricción de la información a las personas que la necesitan para su labor.</p>
+      </section>
+
+      <section id="consultas">
+        <h2>14. Consultas y reclamos</h2>
+        <p>Para ejercer tus derechos escríbenos a <a [href]="'mailto:' + p.correo">{{ p.correo }}</a>, llámanos al {{ p.telefonos.join(' o al ') }} o envía una comunicación a {{ p.direccion }}. Indica tu nombre, número de documento, datos de contacto y la descripción de tu solicitud.</p>
+        <div class="pp-plazos">
+          <div>
+            <b>Consultas</b>
+            <p>Se responden en un máximo de <b>10 días hábiles</b> desde su recibo. Si no es posible atenderlas en ese plazo, te informaremos el motivo y la fecha de respuesta, que no superará <b>5 días hábiles</b> adicionales.</p>
+          </div>
+          <div>
+            <b>Reclamos</b>
+            <p>Para corregir, actualizar o suprimir datos, o revocar la autorización. Se atienden en un máximo de <b>15 días hábiles</b>, prorrogables hasta <b>8 días hábiles</b> más informando el motivo. Si el reclamo está incompleto, te pediremos completarlo dentro de los 5 días siguientes; si pasan 2 meses sin respuesta, se entenderá que desististe.</p>
+          </div>
+        </div>
+        <p>El área encargada de atender estas solicitudes es la de atención al cliente de Thinking Mind, a través de los canales indicados.</p>
+      </section>
+
+      <section id="vigencia">
+        <h2>15. Vigencia y cambios</h2>
+        <p>Esta política rige desde el {{ p.vigencia }}. Los datos se conservarán mientras sean necesarios para las finalidades descritas y durante el tiempo que exijan las normas contables, tributarias y legales. Cualquier cambio sustancial en esta política se informará a los titulares por los canales habituales antes de su aplicación.</p>
+      </section>
+
+      <p class="pp-firma">{{ p.responsable }} · {{ p.domicilio }} · Versión {{ p.version }}</p>
+    </article>
+  </div>
+</div>

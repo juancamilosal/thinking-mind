@@ -1,3 +1,4 @@
+import { POLITICA_DATOS, TEXTO_AUTORIZACION_DATOS } from '../../../../core/const/PoliticaDatos';
 import { Component, OnInit, ViewChild, ElementRef, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -24,6 +25,10 @@ declare var WidgetCheckout: any;
     styleUrls: ['../payment-record/payment-record.css', './payment-record-ayo.css']
 })
 export class PaymentRecordAyoComponent implements OnInit {
+    /** Autorización de tratamiento de datos (Ley 1581 de 2012): obligatoria para registrar el programa. */
+    aceptaDatos = false;
+    readonly textoAutorizacion = TEXTO_AUTORIZACION_DATOS;
+    readonly rutaPolitica = POLITICA_DATOS.ruta;
     paymentForm!: FormGroup;
     isLoading: boolean = false;
     precioPrograma: PrecioProgramaAyo | null = null;
@@ -367,6 +372,7 @@ export class PaymentRecordAyoComponent implements OnInit {
     }
 
     onSubmit() {
+        if (!this.aceptaDatos) return;
         if (this.paymentForm.invalid) {
             this.paymentForm.markAllAsTouched();
             return;

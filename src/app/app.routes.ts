@@ -58,6 +58,11 @@ export const routes: Routes = [
     component: PaymentRecord
   },
   {
+    path: 'politica-de-privacidad',
+    title: 'Thinking Mind | Política de Tratamiento de Datos Personales',
+    loadComponent: () => import('./layouts/public-layout/pages/politica-privacidad/politica-privacidad').then(m => m.PoliticaPrivacidad)
+  },
+  {
     path: 'payment-status',
     title: 'Thinking Mind | Estado de Pago',
     component: PaymentStatusComponent

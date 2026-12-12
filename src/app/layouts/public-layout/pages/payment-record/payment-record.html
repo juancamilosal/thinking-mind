@@ -678,6 +678,10 @@
         }
       </form>
     </main>
+    <footer class="pr-legal">
+      <span>© Thinking Mind S.A.S.</span>
+      <a [href]="rutaPolitica" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales</a>
+    </footer>
 </div>
 
 <!-- Confirmación: resumen antes de registrar el programa -->
@@ -736,10 +740,14 @@
           <div class="pc-insc"><span>Inscripción</span><b>$ {{ selectedInscriptionConvertedCop | number:'1.0-0' }}</b></div>
         }
         <p class="pc-nota">Después de registrarlo podrás pagarlo desde «Programas registrados».</p>
+        <label class="pc-autoriza" [class.pc-autoriza-on]="aceptaDatos">
+          <input type="checkbox" [checked]="aceptaDatos" (change)="aceptaDatos = $any($event.target).checked">
+          <span>{{ textoAutorizacion }} <a [href]="rutaPolitica" target="_blank" rel="noopener">Leer la política de datos</a></span>
+        </label>
       </div>
       <div class="pr-modal-pie">
         <button type="button" class="tm-btn" (click)="goBackToForm()" [disabled]="isSubmitting">Volver a editar</button>
-        <button type="button" class="tm-btn tm-btn-prim" (click)="confirmAndSubmit()" [disabled]="isSubmitting">
+        <button type="button" class="tm-btn tm-btn-prim" (click)="confirmAndSubmit()" [disabled]="isSubmitting || !aceptaDatos">
           @if (isSubmitting) {
             <span class="pr-girando" style="position:static;transform:none;color:#fff"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity=".25"></circle><path fill="currentColor" opacity=".75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></span>
             Registrando…

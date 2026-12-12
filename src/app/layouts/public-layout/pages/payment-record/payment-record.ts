@@ -1,3 +1,4 @@
+import { POLITICA_DATOS, TEXTO_AUTORIZACION_DATOS } from '../../../../core/const/PoliticaDatos';
 import { minimoDePago } from '../../../../core/const/PagoMinimo';
 import { Component, OnInit, HostListener, ElementRef, ViewChild, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -37,6 +38,10 @@ declare var WidgetCheckout: any;
   styleUrl: './payment-record.css'
 })
 export class PaymentRecord implements OnInit {
+  /** Autorización de tratamiento de datos (Ley 1581 de 2012): obligatoria para registrar el programa. */
+  aceptaDatos = false;
+  readonly textoAutorizacion = TEXTO_AUTORIZACION_DATOS;
+  readonly rutaPolitica = POLITICA_DATOS.ruta;
   paymentForm!: FormGroup;
   DOCUMENT_TYPE = DOCUMENT_TYPE;
   isSubmitting = false;
@@ -1567,6 +1572,7 @@ export class PaymentRecord implements OnInit {
   }
 
   confirmAndSubmit(): void {
+    if (!this.aceptaDatos) return;
     if (this.isDuplicateEnrollment()) {
       this.showDuplicateEnrollmentNotification();
       return;
