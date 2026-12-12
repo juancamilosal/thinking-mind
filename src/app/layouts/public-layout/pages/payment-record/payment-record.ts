@@ -915,7 +915,12 @@ export class PaymentRecord implements OnInit {
     this.filteredSchools = [];
     this.isLoadingSchools = false;
     this.cdRef.detectChanges();
-    setTimeout(() => this.schoolSearchInputRef?.nativeElement?.focus(), 30);
+    // Foco de inmediato (dentro del mismo toque/clic, así el celular abre el teclado) y otra vez al
+    // soltar el clic, para poder escribir el colegio sin tocar el campo de búsqueda
+    this.schoolSearchInputRef?.nativeElement?.focus();
+    const enfocar = () => { if (this.panelColegio) this.schoolSearchInputRef?.nativeElement?.focus(); };
+    document.addEventListener('mouseup', () => setTimeout(enfocar), { once: true });
+    setTimeout(enfocar, 30);
   }
 
   cerrarPanelColegio(): void {
