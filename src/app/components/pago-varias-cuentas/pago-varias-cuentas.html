@@ -67,7 +67,7 @@
           <span>Total a pagar · {{ cuentasConPago }} {{ cuentasConPago === 1 ? 'cuenta' : 'cuentas' }}</span>
           <b>{{ formato(total) || '$ 0' }}</b>
         </div>
-        <p class="pv-mini">Cada cuenta recibe su propio pago con el mismo número de transacción de Wompi.</p>
+        <p class="pv-mini">Cada cuenta recibe su propio pago con el mismo número de transacción.</p>
       }
     </div>
 
@@ -75,7 +75,7 @@
       <button type="button" class="tm-btn" (click)="cerrar.emit()" [disabled]="enviando">Cancelar</button>
       @if (cuentas.length) {
         <button type="button" class="tm-btn tm-btn-prim" (click)="pagar()" [disabled]="!puedePagar">
-          {{ enviando ? 'Preparando pago…' : 'Pagar ' + (formato(total) || '$ 0') + ' con Wompi' }}
+          {{ enviando ? 'Preparando pago…' : 'Pagar ' + (formato(total) || '$ 0') }}
         </button>
       }
     </div>
