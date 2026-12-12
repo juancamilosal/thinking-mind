@@ -659,7 +659,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
       const summarySheet = workbook.addWorksheet('Resumen');
 
       // Agregar datos de resumen
-      summarySheet.addRow(['REPORTE DE INSCRIPCIONES POR COLEGIO Y CURSO']);
+      summarySheet.addRow(['REPORTE DE INSCRIPCIONES POR COLEGIO Y PROGRAMA']);
       summarySheet.addRow(['Fecha de generación:', new Date().toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })]);
       summarySheet.addRow(['']); // Línea vacía
       summarySheet.addRow(['RESUMEN GENERAL']);
@@ -712,7 +712,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
         // Agregar encabezados para este colegio (sin SKU, precio, total estudiantes, nuevos hoy)
         const headers = [
-          'Curso', 'Nombre Estudiante', 'Apellido Estudiante',
+          'Programa', 'Nombre Estudiante', 'Apellido Estudiante',
           'Tipo Documento', 'Número Documento', 'Fecha Inscripción', 'Nuevo Hoy'
         ];
         const headerRow = detailedSheet.addRow(headers);
@@ -800,7 +800,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
         // Encabezados (sin SKU, Total Estudiantes, Nuevos Hoy)
         const schoolHeaders = [
-          'Curso', 'Precio',
+          'Programa', 'Precio',
           'Nombre Estudiante', 'Apellido', 'Tipo Doc', 'Número Doc', 'Fecha Inscripción'
         ];
         const schoolHeaderRow = schoolSheet.addRow(schoolHeaders);

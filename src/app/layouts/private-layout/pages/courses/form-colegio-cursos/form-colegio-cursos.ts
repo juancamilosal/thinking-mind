@@ -308,7 +308,7 @@ export class ColegioCursosComponent implements OnInit {
 
           this.notificationService.showSuccess(
             'Colegio y fecha de finalización guardados',
-            `Se ha establecido la fecha de finalización para el curso ${cursoNombre} en ${colegioNombre}`
+            `Se ha establecido la fecha de finalización para el programa ${cursoNombre} en ${colegioNombre}`
           );
 
           // Resetear formulario
@@ -425,7 +425,7 @@ export class ColegioCursosComponent implements OnInit {
     const extra = creados.length ? ` También se crearon: ${creados.join(' y ')}.` : '';
     this.notificationService.showSuccess(
       'Colegio y fecha de finalización guardados',
-      `Se ha establecido la fecha de finalización para el curso ${this.resumenCreado}.${extra}`
+      `Se ha establecido la fecha de finalización para el programa ${this.resumenCreado}.${extra}`
     );
     if (creados.length) this.colegioAdded.emit();
     this.mostrarHermanos = false;

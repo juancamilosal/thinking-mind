@@ -171,7 +171,7 @@ export const routes: Routes = [
       },
       {
         path: 'form-colegio-cursos',
-        title: 'Thinking Mind | Colegio Cursos',
+        title: 'Thinking Mind | Colegio Programas',
         component: ColegioCursosComponent
       },
       {

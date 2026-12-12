@@ -553,13 +553,13 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     const nombre = ((this.account?.curso_id as any)?.nombre || '').toString().trim();
     const isInscripcion = this.isInscripcion();
 
-    const base = nombre || 'Sin curso';
+    const base = nombre || 'Sin programa';
     return isInscripcion ? `Inscripción - ${base}`.trim() : base;
   }
 
   // Devuelve etiqueta del tipo de cuenta: "Inscripción" o "Curso"
   getAccountTypeLabel(): string {
-    return this.isInscripcion() ? 'Inscripción' : 'Curso';
+    return this.isInscripcion() ? 'Inscripción' : 'Programa';
   }
 
   // Normaliza distintos formatos del backend para el flag de inscripción

@@ -146,7 +146,7 @@
                     class="tm-campo cf-campo"
                     [class.cf-error]="accountForm.get('course')?.invalid && accountForm.get('course')?.touched"
                     [class.cf-ok]="accountForm.get('course')?.valid && accountForm.get('course')?.touched">
-              <option value="">{{ isLoadingCourses ? 'Cargando programas...' : 'Seleccione un curso' }}</option>
+              <option value="">{{ isLoadingCourses ? 'Cargando programas...' : 'Seleccione un programa' }}</option>
               @for (course of courses; track course.id) {
                 <option [value]="course.id">{{ course.nombre }}</option>
               }
@@ -156,7 +156,7 @@
             }
           </div>
           @if (accountForm.get('course')?.invalid && accountForm.get('course')?.touched) {
-            <p class="cf-msg-error">El curso es requerido</p>
+            <p class="cf-msg-error">El programa es requerido</p>
           }
         </div>
       </div>

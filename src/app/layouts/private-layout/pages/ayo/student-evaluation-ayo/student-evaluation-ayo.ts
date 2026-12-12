@@ -458,8 +458,8 @@ export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
         const hasNivel = typeof nivelId === 'object' ? !!nivelId?.id : !!nivelId;
         if (!hasNivel) {
           this.notificationService.showWarning(
-            'Sin Curso Asignado',
-            'El estudiante debe estar asignado a un curso AYO para poder ser calificado.'
+            'Sin Programa Asignado',
+            'El estudiante debe estar asignado a un programa AYO para poder ser calificado.'
           );
           this.cdr.detectChanges();
           return;

@@ -888,7 +888,7 @@ export class PaymentRecord implements OnInit {
         this.isLoadingCourses = false;
       },
       error: (error) => {
-        this.showServerErrorNotification('Error al cargar los cursos.');
+        this.showServerErrorNotification('Error al cargar los programas.');
         this.isLoadingCourses = false;
       }
     });
@@ -1727,8 +1727,8 @@ export class PaymentRecord implements OnInit {
     } else {
       this.notificationData = {
         type: 'error',
-        title: 'Error al registrar curso',
-        message: 'No se pudo registrar el curso. Por favor, inténtalo nuevamente.',
+        title: 'Error al registrar programa',
+        message: 'No se pudo registrar el programa. Por favor, inténtalo nuevamente.',
         duration: 5000
       };
     }

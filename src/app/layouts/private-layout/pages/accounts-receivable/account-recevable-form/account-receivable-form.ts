@@ -307,7 +307,7 @@ export class AccountReceivableFormComponent implements OnInit {
       'studentName': 'Nombre del estudiante',
       'grado': 'Grado',
       'colegio': 'Colegio',
-      'curso': 'Curso',
+      'curso': 'Programa',
       'monto': 'Monto',
       'saldo': 'Saldo',
       'fecha_finalizacion': 'Fecha finalización'

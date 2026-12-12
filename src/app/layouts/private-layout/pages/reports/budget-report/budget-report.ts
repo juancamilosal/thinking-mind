@@ -311,7 +311,7 @@ export class BudgetReport implements OnInit {
     if (!this.courseEnrollmentData) return;
 
     const csvData = [];
-    csvData.push(['Curso', 'Precio', 'Cuentas', 'Monto Total', 'ID Cuenta', 'Estudiante', 'Cliente', 'Monto Cuenta', 'Saldo', 'Fecha Pago', 'Método Pago', 'Número Aprobación']);
+    csvData.push(['Programa', 'Precio', 'Cuentas', 'Monto Total', 'ID Cuenta', 'Estudiante', 'Cliente', 'Monto Cuenta', 'Saldo', 'Fecha Pago', 'Método Pago', 'Número Aprobación']);
 
     this.courseEnrollmentData.courses.forEach(course => {
       course.accounts.forEach(account => {

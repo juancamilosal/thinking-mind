@@ -1143,7 +1143,7 @@ export class ListSchool implements OnInit {
         { header: 'Tipo Documento', key: 'tipo_documento', width: 16 },
         { header: 'Número Documento', key: 'numero_documento', width: 18 },
         { header: 'Grado', key: 'grado', width: 12 },
-        { header: 'Curso', key: 'curso', width: 24 },
+        { header: 'Programa', key: 'curso', width: 24 },
         { header: 'Estado de la Cuenta', key: 'estado', width: 18 },
         { header: 'Fecha de Inscripción', key: 'fecha_inscripcion', width: 20 },
         { header: 'Pin Entregado', key: 'pin_entregado', width: 16 },
@@ -1179,7 +1179,7 @@ export class ListSchool implements OnInit {
           tipo_documento: student?.tipo_documento || '',
           numero_documento: student?.numero_documento || '',
           grado: student?.grado || '',
-          curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin curso',
+          curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin programa',
           estado: account.estado || '',
           fecha_inscripcion: account.fecha_inscripcion ? new Date(account.fecha_inscripcion).toLocaleDateString('es-CO') : '',
           pin_entregado: account.pin_entregado || 'NO',
@@ -1302,8 +1302,8 @@ export class ListSchool implements OnInit {
 
       for (const account of schoolData.accounts) {
         const course = (account.curso_id && typeof account.curso_id === 'object') ? account.curso_id : null;
-        const courseName = course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || 'Sin curso')) : 'Sin curso';
-        const key = courseName.trim() || 'Sin curso';
+        const courseName = course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || 'Sin programa')) : 'Sin programa';
+        const key = courseName.trim() || 'Sin programa';
 
         if (!courseGroups.has(key)) {
           courseGroups.set(key, []);
@@ -1318,7 +1318,7 @@ export class ListSchool implements OnInit {
         worksheet.getRow(1).font = { bold: true };
       } else {
         for (const [courseName, accounts] of courseGroups.entries()) {
-          const sheetBaseName = this.sanitizeFileName(courseName || 'Curso');
+          const sheetBaseName = this.sanitizeFileName(courseName || 'Programa');
           const sheetName = this.getUniqueWorksheetName(workbook, sheetBaseName);
           const worksheet = workbook.addWorksheet(sheetName);
           this.setSchoolExcelColumns(worksheet);
@@ -1352,7 +1352,7 @@ export class ListSchool implements OnInit {
       { header: 'Tipo Documento', key: 'tipo_documento', width: 16 },
       { header: 'Número Documento', key: 'numero_documento', width: 18 },
       { header: 'Grado', key: 'grado', width: 12 },
-      { header: 'Curso', key: 'curso', width: 24 },
+      { header: 'Programa', key: 'curso', width: 24 },
       { header: 'Estado de la Cuenta', key: 'estado', width: 18 },
       { header: 'Fecha de Inscripción', key: 'fecha_inscripcion', width: 20 },
       { header: 'Pin Entregado', key: 'pin_entregado', width: 16 },
@@ -1387,7 +1387,7 @@ export class ListSchool implements OnInit {
       tipo_documento: student?.tipo_documento || '',
       numero_documento: student?.numero_documento || '',
       grado: student?.grado || '',
-      curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin curso',
+      curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin programa',
       estado: account.estado || '',
       fecha_inscripcion: account.fecha_inscripcion ? new Date(account.fecha_inscripcion).toLocaleDateString('es-CO') : '',
       pin_entregado: account.pin_entregado || 'NO',
