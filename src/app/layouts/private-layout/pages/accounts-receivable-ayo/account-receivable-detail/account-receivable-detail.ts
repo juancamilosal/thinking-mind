@@ -1,3 +1,4 @@
+import { firstValueFrom } from 'rxjs';
 import {Component, EventEmitter, Input, Output, ChangeDetectorRef, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, NgZone} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +11,8 @@ import {AccountReceivableService} from '../../../../../core/services/account-rec
 import { UserService } from '../../../../../core/services/user.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
+import { ClientService } from '../../../../../core/services/client.service';
+import { DOCUMENT_TYPE } from '../../../../../core/const/DocumentTypeConst';
 import { StorageServices } from '../../../../../core/services/storage.services';
 
 @Component({
@@ -127,6 +130,14 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
   showPaymentObservationsModal = false;
   paymentObservationsText: string = '';
 
+  // Modal "Editar": valor de la cuenta y datos del acudiente
+  readonly tiposDocumento = DOCUMENT_TYPE;
+  mostrarEdicion = false;
+  guardandoEdicion = false;
+  edicion = { tipo_documento: '', numero_documento: '', nombre: '', apellido: '', celular: '', email: '', direccion: '' };
+  /** Cliente que ya tiene el número de documento que se intentó guardar. */
+  documentoDuplicado: { id: any; nombre: string; documento: string } | null = null;
+
   constructor(
     private paymentService: PaymentService,
     private cdr: ChangeDetectorRef,
@@ -136,9 +147,111 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     private confirmationService: ConfirmationService,
     private notificationService: NotificationService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private clientService: ClientService
   ) {}
 
+  abrirEdicion(): void {
+    const c = this.client || {};
+    this.edicion = {
+      tipo_documento: c.tipo_documento || 'CC',
+      numero_documento: c.numero_documento || '',
+      nombre: c.nombre || '',
+      apellido: c.apellido || '',
+      celular: c.celular || '',
+      email: c.email || '',
+      direccion: c.direccion || ''
+    };
+    this.documentoDuplicado = null;
+    this.mostrarEdicion = true;
+    this.cdr.detectChanges();
+  }
+
+  cerrarEdicion(): void {
+    if (this.guardandoEdicion) return;
+    this.mostrarEdicion = false;
+    this.cdr.detectChanges();
+  }
+
+  soloDigitos(event: KeyboardEvent): void {
+    if (event.key.length === 1 && !/\d/.test(event.key)) event.preventDefault();
+  }
+
+  async guardarEdicion(): Promise<void> {
+    if (this.guardandoEdicion) return;
+    const e = this.edicion;
+    const limpio = (v: any) => String(v ?? '').trim();
+    const datos = {
+      tipo_documento: limpio(e.tipo_documento),
+      numero_documento: limpio(e.numero_documento),
+      nombre: limpio(e.nombre),
+      apellido: limpio(e.apellido),
+      celular: limpio(e.celular),
+      email: limpio(e.email).toLowerCase(),
+      direccion: limpio(e.direccion)
+    };
+    if (!datos.numero_documento || !datos.nombre || !datos.apellido) {
+      this.notificationService.showWarning('Advertencia', 'Documento, nombre y apellido del acudiente son obligatorios');
+      return;
+    }
+    if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) {
+      this.notificationService.showWarning('Advertencia', 'El email no es válido');
+      return;
+    }
+
+    const actual = this.client || {};
+    const cambios: any = {};
+    (Object.keys(datos) as (keyof typeof datos)[]).forEach(k => {
+      if (datos[k] !== limpio(actual[k])) cambios[k] = datos[k];
+    });
+    if (!Object.keys(cambios).length) {
+      this.cerrarEdicion();
+      return;
+    }
+
+    this.guardandoEdicion = true;
+    this.cdr.detectChanges();
+    try {
+      {
+        if (!actual.id) throw new Error('sin cliente');
+        if ('numero_documento' in cambios) {
+          const r = await firstValueFrom(this.clientService.buscarPorNumeroDocumento(datos.numero_documento));
+          const otro = (r?.data || []).find(x => String(x.id) !== String(actual.id));
+          if (otro) {
+            this.documentoDuplicado = {
+              id: otro.id,
+              nombre: `${otro.nombre || ''} ${otro.apellido || ''}`.trim() || 'Cliente',
+              documento: `${otro.tipo_documento || ''} ${otro.numero_documento || ''}`.trim()
+            };
+            return;
+          }
+        }
+        await firstValueFrom(this.clientService.updateClient(actual.id, cambios));
+        Object.assign(actual, cambios);
+      }
+      this.notificationService.showSuccess('Éxito', 'La información del acudiente se actualizó.');
+      this.llamarFuncion.emit();
+      this.mostrarEdicion = false;
+    } catch {
+      this.notificationService.showError('Error', 'No se pudo guardar la información. Inténtalo nuevamente.');
+    } finally {
+      this.guardandoEdicion = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  cerrarDuplicado(): void {
+    this.documentoDuplicado = null;
+    this.cdr.detectChanges();
+  }
+
+  verClienteDuplicado(): void {
+    const id = this.documentoDuplicado?.id;
+    if (!id) return;
+    this.documentoDuplicado = null;
+    this.mostrarEdicion = false;
+    this.router.navigate(['/private/clients'], { queryParams: { cliente: id } });
+  }
 
   capitalizeText(text: string): string {
     if (!text) return '';

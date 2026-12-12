@@ -70,7 +70,10 @@
           <div class="tm-dato"><span>Número de factura</span><b class="break-all text-[12px]">{{ account.id }}</b></div>
 
           <div class="flex gap-2.5 mt-[18px]">
-            <button type="button" class="tm-btn flex-1" (click)="startEditingAmount(); $event.stopPropagation()">Editar valor</button>
+            <button type="button" class="tm-btn flex-1" (click)="abrirEdicion(); $event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.6a2 2 0 112.8 2.8L11.8 15.8 8 17l1.2-3.8 8.4-8.8z"/></svg>
+              Editar
+            </button>
             <button type="button" class="tm-btn tm-btn-prim flex-1" (click)="toggleAddPaymentForm()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
               Registrar pago
@@ -374,6 +377,83 @@
     }
 
     <!-- Modal de Devolución -->
+    @if (mostrarEdicion) {
+      <div class="cxc-modal-fondo">
+        <div class="cxc-modal max-w-lg" role="dialog" aria-labelledby="cxc-ed-titulo">
+          <div class="cxc-modal-cab">
+            <h2 id="cxc-ed-titulo">Editar acudiente</h2>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="cerrarEdicion()" aria-label="Cerrar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <form class="cxc-ed" (ngSubmit)="guardarEdicion()">
+            <div class="cxc-ed-rejilla">
+              <div>
+                <label class="cxc-etiqueta" for="cxc-ed-tipo">Tipo de documento *</label>
+                <select id="cxc-ed-tipo" name="tipo_documento" class="tm-campo w-full" [(ngModel)]="edicion.tipo_documento">
+                  @for (t of tiposDocumento; track t.id) {
+                    <option [value]="t.id">{{ t.id }} · {{ t.name }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-ed-doc">Número de documento *</label>
+                <input id="cxc-ed-doc" name="numero_documento" type="text" inputmode="numeric" class="tm-campo w-full" [(ngModel)]="edicion.numero_documento" (keypress)="soloDigitos($event)">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-ed-nombre">Nombre *</label>
+                <input id="cxc-ed-nombre" name="nombre" type="text" class="tm-campo w-full" [(ngModel)]="edicion.nombre">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-ed-apellido">Apellido *</label>
+                <input id="cxc-ed-apellido" name="apellido" type="text" class="tm-campo w-full" [(ngModel)]="edicion.apellido">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-ed-celular">Celular</label>
+                <input id="cxc-ed-celular" name="celular" type="tel" class="tm-campo w-full" [(ngModel)]="edicion.celular" (keypress)="soloDigitos($event)">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-ed-email">Email</label>
+                <input id="cxc-ed-email" name="email" type="email" class="tm-campo w-full" [(ngModel)]="edicion.email">
+              </div>
+              <div class="cxc-ed-ancho">
+                <label class="cxc-etiqueta" for="cxc-ed-dir">Dirección</label>
+                <input id="cxc-ed-dir" name="direccion" type="text" class="tm-campo w-full" [(ngModel)]="edicion.direccion">
+              </div>
+            </div>
+            <p class="cxc-mini">Los datos del acudiente se actualizan en su ficha de cliente y aplican a todas sus cuentas.</p>
+
+            <div class="cxc-ed-acciones">
+              <button type="button" class="tm-btn" (click)="cerrarEdicion()" [disabled]="guardandoEdicion">Cancelar</button>
+              <button type="submit" class="tm-btn tm-btn-prim" [disabled]="guardandoEdicion">{{ guardandoEdicion ? 'Guardando…' : 'Guardar cambios' }}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    @if (documentoDuplicado) {
+      <div class="cxc-modal-fondo cxc-dup-fondo">
+        <div class="cxc-modal max-w-sm cxc-dup" role="alertdialog" aria-labelledby="cxc-dup-titulo">
+          <span class="cxc-dup-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+          </span>
+          <h2 id="cxc-dup-titulo">Documento ya registrado</h2>
+          <p>El número de documento el cual intenta actualizar ya existe.</p>
+          <div class="cxc-dup-cliente">
+            <b>{{ documentoDuplicado.nombre }}</b>
+            <span>{{ documentoDuplicado.documento }}</span>
+          </div>
+          <a href="javascript:void(0)" class="cxc-dup-enlace" (click)="verClienteDuplicado()">
+            Ver información del cliente
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          </a>
+          <button type="button" class="tm-btn w-full mt-3" (click)="cerrarDuplicado()">Entendido</button>
+        </div>
+      </div>
+    }
+
     @if (showRefundModal) {
       <div class="cxc-modal-fondo" (click)="closeRefundModal()">
         <div class="cxc-modal max-w-md" (click)="$event.stopPropagation()">
