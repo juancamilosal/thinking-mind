@@ -104,13 +104,13 @@ export class Users implements OnInit {
     return t.toLocaleString('es-CO');
   }
 
-  /** Roles agrupados: Thinking Mind, AYO y Will-Go. */
+  /** Roles agrupados: SABE, AYO y Will-Go. */
   get gruposRoles(): { id: string; nombre: string; color: string; roles: Role[] }[] {
     const willGo = (n: string) => /will\s*go/i.test(n);
     const ayo = (r: Role) => r.id === Roles.STUDENT || r.id === Roles.TEACHER || /ayo/i.test(r.name);
     const orden = (l: Role[]) => [...l].sort((a, b) => (this.conteoPorRol[b.id] ?? 0) - (this.conteoPorRol[a.id] ?? 0) || a.name.localeCompare(b.name));
     return [
-      { id: 'tm', nombre: 'Thinking Mind', color: '#2563EB', roles: orden(this.roles.filter(r => !willGo(r.name) && !ayo(r))) },
+      { id: 'tm', nombre: 'SABE', color: '#2563EB', roles: orden(this.roles.filter(r => !willGo(r.name) && !ayo(r))) },
       { id: 'ayo', nombre: 'AYO', color: '#0D9488', roles: orden(this.roles.filter(r => !willGo(r.name) && ayo(r))) },
       { id: 'wg', nombre: 'Will-Go', color: '#EA580C', roles: orden(this.roles.filter(r => willGo(r.name))) },
     ];
@@ -345,7 +345,9 @@ export class Users implements OnInit {
     this.isLoadingRoles = true;
     this.roleService.getAllRoles(this.roleSearchTerm).subscribe({
       next: (response) => {
-        this.roles = response.data;
+        // El rol Administrador no se muestra en Usuarios
+        this.roles = (response.data || []).filter((r: Role) => r.id !== Roles.ADMIN && (r.name || '').trim().toLowerCase() !== 'administrador');
+        if (this.selectedRole && !this.roles.some(r => r.id === this.selectedRole)) this.selectedRole = '';
         this.isLoadingRoles = false;
         this.cargarConteos();
       },
