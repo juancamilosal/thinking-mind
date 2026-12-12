@@ -888,30 +888,61 @@ export class AccountsReceivable implements OnInit {
         { header: 'Colegio', key: 'colegio', width: 24 },
         { header: 'Programa', key: 'programa', width: 22 },
         { header: 'Estado', key: 'estado', width: 14 },
-        { header: 'Monto', key: 'monto', width: 16 },
-        { header: 'Saldo', key: 'saldo', width: 16 },
+        { header: 'Fecha Creación', key: 'fecha_creacion', width: 16 },
         { header: 'Fecha Finalización', key: 'fecha_finalizacion', width: 18 },
-        { header: 'Fecha Creación', key: 'fecha_creacion', width: 16 }
+        { header: 'Valor Cuenta', key: 'monto', width: 16 },
+        { header: 'Descuento', key: 'descuento', width: 12 },
+        { header: 'Valor a Pagar', key: 'valor_final', width: 16 },
+        { header: 'Valor Abono', key: 'valor_pago', width: 15 },
+        { header: 'Fecha Abono', key: 'fecha_pago', width: 16 },
+        { header: 'Método Pago', key: 'metodo_pago', width: 18 },
+        { header: 'Total Abonado', key: 'total_abonado', width: 16 },
+        { header: 'Saldo Pendiente', key: 'saldo_pendiente', width: 18 }
       ];
 
       worksheet.getRow(1).font = { bold: true };
+      const formatoPesos = '"$"#,##0';
+      ['monto', 'valor_final', 'valor_pago', 'total_abonado', 'saldo_pendiente'].forEach(k => worksheet.getColumn(k).numFmt = formatoPesos);
 
       for (const account of this.accounts) {
         const clienteDoc = `${this.getClientDocumentType(account)}: ${this.getClientDocument(account)}`.trim();
         const estudianteDoc = `${this.getStudentDocumentType(account)}: ${this.getStudentDocument(account)}`.trim();
-        worksheet.addRow({
+        const descuento = Number(account.descuento) || 0;
+        const abonos = (account.pagos || []).filter((p: any) => (p?.estado || '').toUpperCase() === 'PAGADO');
+        const totalAbonado = Number(account.saldo) || 0;
+
+        // Fila de la cuenta (fondo gris), como en el Excel de Inscripciones
+        const filaCuenta = worksheet.addRow({
           cliente: account.clientName || '',
           doc_cliente: clienteDoc,
           estudiante: account.studentName || '',
           doc_estudiante: estudianteDoc,
           colegio: account.schoolName || '',
           programa: this.getProgramName(account),
-          estado: account.estado || '',
-          monto: account.monto ?? 0,
-          saldo: account.saldo ?? 0,
+          estado: this.getEstadoLabel(account),
+          fecha_creacion: account.fecha_creacion ? new Date(account.fecha_creacion).toLocaleDateString('es-CO') : '',
           fecha_finalizacion: account.fecha_finalizacion ? new Date(account.fecha_finalizacion).toLocaleDateString('es-CO') : '',
-          fecha_creacion: account.fecha_creacion ? new Date(account.fecha_creacion).toLocaleDateString('es-CO') : ''
+          monto: Number(account.monto) || 0,
+          descuento: descuento > 0 ? `${descuento}%` : '',
+          valor_final: Math.round(this.getFinalAmount(account)),
+          valor_pago: '',
+          fecha_pago: '',
+          metodo_pago: abonos.length === 0 ? 'Sin abonos' : '',
+          total_abonado: totalAbonado,
+          saldo_pendiente: this.getPendingBalance(account)
         });
+        filaCuenta.eachCell((cell: any) => {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+        });
+
+        // Una fila por cada abono con su método de pago
+        for (const pago of abonos as any[]) {
+          worksheet.addRow({
+            valor_pago: Number(pago?.valor) || 0,
+            fecha_pago: pago?.fecha_pago ? new Date(pago.fecha_pago).toLocaleDateString('es-CO') : '',
+            metodo_pago: pago?.metodo_pago || ''
+          });
+        }
       }
 
       const datePart = new Date().toISOString().split('T')[0];
