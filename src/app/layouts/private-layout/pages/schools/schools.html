@@ -4,7 +4,7 @@
     <div class="tm-titulo">
       <div>
         <h1>Colegios</h1>
-        <p>Colegios aliados, sus estudiantes y su recaudo.</p>
+        <p>Colegios aliados y la información de cada uno.</p>
       </div>
       <div class="tm-acciones">
         <button type="button" class="tm-btn tm-btn-prim" (click)="toggleForm()">
@@ -66,9 +66,7 @@
             <div class="tm-colegio-cifras">
               <div><div class="tm-mini">Estudiantes</div><b>{{ c.estudiantes }}</b></div>
               <div><div class="tm-mini">Programas</div><b>{{ c.programas }}</b></div>
-              <div [title]="c.pagadas + ' de ' + c.cuentas + ' cuentas pagadas'"><div class="tm-mini">Recaudo</div><b>{{ c.cuentas > 0 ? c.porcentaje + ' %' : '—' }}</b></div>
             </div>
-            <div class="tm-barra"><i [style.width.%]="c.porcentaje"></i></div>
             <div class="tm-colegio-pie">
               <button type="button" class="tm-btn tm-btn-sm" (click)="editSchool(school)">Editar</button>
               <button type="button" class="tm-ver" (click)="viewSchool(school)">Ver colegio →</button>
