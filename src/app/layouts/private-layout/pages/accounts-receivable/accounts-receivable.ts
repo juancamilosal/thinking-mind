@@ -14,6 +14,7 @@ import {ConfirmationService} from '../../../../core/services/confirmation.servic
 import {NotificationService} from '../../../../core/services/notification.service';
 import { StorageServices } from '../../../../core/services/storage.services';
 
+import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'app-accounts-receivable',
   imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailComponent],
@@ -71,7 +72,8 @@ export class AccountsReceivable implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50];
+  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
+  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
   Math = Math; // Para usar Math.min en el template
   isDownloadingExcel: boolean = false;
 

@@ -15,6 +15,7 @@ import { Subject, Subscription, Observable, forkJoin, of, throwError } from 'rxj
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 
+import { TODOS_LOS_REGISTROS } from '../../../../../core/const/paginacion';
 interface StudentStat {
   studentId: string;
   studentName: string;
@@ -48,7 +49,8 @@ export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
   // Pagination for student list (server-side, via Directus)
   currentPage = 1;
   itemsPerPage = 10;
-  itemsPerPageOptions = [10, 25, 50, 100];
+  itemsPerPageOptions = [10, 25, 50, 100, TODOS_LOS_REGISTROS];
+  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
   totalItems = 0;
   Math = Math;
 
@@ -58,7 +60,7 @@ export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
   // Pagination for attendance history (server-side, via Directus)
   attendanceCurrentPage = 1;
   attendanceItemsPerPage = 10;
-  attendanceItemsPerPageOptions = [10, 25, 50, 100];
+  attendanceItemsPerPageOptions = [10, 25, 50, 100, TODOS_LOS_REGISTROS];
   attendanceTotalItems = 0;
 
   // Filters for detail view

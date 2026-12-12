@@ -11,6 +11,7 @@ import { AccountReceivableService } from '../../../../core/services/account-rece
 import {SchoolService} from '../../../../core/services/school.service';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 
+import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'app-reports',
   imports: [FormsModule, ReactiveFormsModule, CommonModule],
@@ -34,7 +35,8 @@ export class Reports {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50];
+  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
+  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
   Math = Math; // Para usar Math.min en el template
 
   // Propiedades para el total del servicio

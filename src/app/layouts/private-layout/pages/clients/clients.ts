@@ -7,6 +7,7 @@ import {FormClient} from './form-client/form-client';
 import {ClientDetail} from './client-detail/client-detail';
 import {NotificationService} from '../../../../core/services/notification.service';
 
+import { TODOS_LOS_REGISTROS } from '../../../../core/const/paginacion';
 @Component({
   selector: 'app-clients',
   standalone: true,
@@ -36,7 +37,8 @@ export class Clients implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50];
+  itemsPerPageOptions = [5, 10, 15, 20, 50, TODOS_LOS_REGISTROS];
+  readonly todosLosRegistros = TODOS_LOS_REGISTROS;
   Math = Math; // Para usar Math.min en el template
   /** Total de clientes en la base de datos (meta.total_count de la misma consulta del listado). */
   totalRegistrados = 0;
