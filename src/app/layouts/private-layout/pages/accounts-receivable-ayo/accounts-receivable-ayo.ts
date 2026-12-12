@@ -1,4 +1,4 @@
-import {Component, OnInit, ChangeDetectorRef} from '@angular/core';
+import {Component, OnInit, ChangeDetectorRef, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -8,13 +8,14 @@ import {AccountReceivable} from '../../../../core/models/AccountReceivable';
 import {AccountReceivableService} from '../../../../core/services/account-receivable.service';
 import {ConfirmationService} from '../../../../core/services/confirmation.service';
 import {NotificationService} from '../../../../core/services/notification.service';
+import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 import { StorageServices } from '../../../../core/services/storage.services';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-accounts-receivable-ayo',
-  imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailAyoComponent, AppButtonComponent],
+  imports: [CommonModule, FormsModule, AccountReceivableFormComponent, AccountReceivableDetailAyoComponent],
   templateUrl: './accounts-receivable-ayo.html',
+  styleUrls: ['../accounts-receivable/accounts-receivable.css', './accounts-receivable-ayo.css'],
   standalone: true
 })
 export class AccountsReceivableAyo implements OnInit {
@@ -44,7 +45,7 @@ export class AccountsReceivableAyo implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50];
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math; // Para usar Math.min en el template
   isDownloadingExcel: boolean = false;
   get totalAbonado(): number {
@@ -53,6 +54,8 @@ export class AccountsReceivableAyo implements OnInit {
       return sum + (Number.isFinite(value) ? value : 0);
     }, 0);
   }
+
+  private readonly descargaExcel = inject(DescargaExcelService);
 
   constructor(
     private accountService: AccountReceivableService,
@@ -100,20 +103,21 @@ export class AccountsReceivableAyo implements OnInit {
     this.applyFilters();
   }
 
-  // Método para aplicar filtros
-  private applyFilters(): void {
-    this.isLoading = true;
-
-    // Construir parámetros de filtro
+  /**
+   * Parámetros para getFilteredAccountsReceivable. Siempre solo cuentas AYO y, para el
+   * rector, solo su colegio. Con `conFiltrosPantalla` en false no se aplica nada más.
+   */
+  private construirFiltros(conFiltrosPantalla: boolean): any {
     const filterParams: any = {
-      page: this.currentPage,
-      limit: this.itemsPerPage,
       es_programa_ayo: true // Filtro obligatorio para este componente
     };
 
     // Si es rector, filtrar por su colegio
     if (this.isRector && this.userColegioId) {
       filterParams.colegio_id = this.userColegioId;
+    }
+    if (!conFiltrosPantalla) {
+      return filterParams;
     }
 
     // Incluir el término de búsqueda si existe
@@ -136,6 +140,30 @@ export class AccountsReceivableAyo implements OnInit {
     if (this.filters.estado) {
       filterParams.estado = this.filters.estado;
     }
+    return filterParams;
+  }
+
+  /** Filtros aplicados, para mostrarlos en la ventana de descarga del Excel. */
+  private filtrosParaExcel(): string[] {
+    const f: string[] = [];
+    if (this.searchTerm.trim()) f.push(`Búsqueda: «${this.searchTerm.trim()}»`);
+    if (this.filters.estado) {
+      const chip = this.estadoChips.find(c => c.value === this.filters.estado);
+      f.push(`Estado: ${chip?.label || this.filters.estado}`);
+    }
+    if (this.filters.colegio.trim()) f.push(`Colegio: ${this.filters.colegio.trim()}`);
+    if (this.filters.fechaCreacionDesde) f.push(`Creada desde ${this.filters.fechaCreacionDesde}`);
+    if (this.filters.fechaCreacionHasta) f.push(`Creada hasta ${this.filters.fechaCreacionHasta}`);
+    return f;
+  }
+
+  // Método para aplicar filtros
+  private applyFilters(): void {
+    this.isLoading = true;
+
+    const filterParams: any = this.construirFiltros(true);
+    filterParams.page = this.currentPage;
+    filterParams.limit = this.itemsPerPage;
 
     // Llamar al servicio con los filtros
     this.accountService.getFilteredAccountsReceivable(filterParams).subscribe({
@@ -265,6 +293,80 @@ export class AccountsReceivableAyo implements OnInit {
     this.applyFilters(); // Recargar para actualizar estados si hubo pagos
   }
 
+  // Vista (diseño tm-*)
+  readonly estadoChips: { value: string; label: string }[] = [
+    { value: '', label: 'Todas' },
+    { value: 'PENDIENTE', label: 'Pendientes' },
+    { value: 'PAGADA', label: 'Pagadas' },
+    { value: 'DEVOLUCION', label: 'Devolución' },
+    { value: 'SALDO_0', label: 'Saldo 0' }
+  ];
+  private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  setEstadoFilter(value: string): void {
+    if (this.filters.estado === value) return;
+    this.filters.estado = value;
+    this.onFilterChange();
+  }
+
+  getFinalAmount(account: AccountReceivable): number {
+    const monto = Number(account?.monto) || 0;
+    const descuento = Number(account?.descuento) || 0;
+    return descuento > 0 ? monto * (1 - descuento / 100) : monto;
+  }
+
+  getPendingBalance(account: AccountReceivable): number {
+    const pendiente = this.getFinalAmount(account) - (Number(account?.saldo) || 0);
+    return pendiente > 0 ? Math.round(pendiente) : 0;
+  }
+
+  get totalPendientePagina(): number {
+    return (this.accounts || []).reduce((t, a) => t + this.getPendingBalance(a), 0);
+  }
+
+  get totalFacturadoPagina(): number {
+    return (this.accounts || []).reduce((t, a) => t + this.getFinalAmount(a), 0);
+  }
+
+  get porcentajeAbonadoPagina(): number {
+    const total = this.totalFacturadoPagina;
+    return total > 0 ? Math.round((this.totalAbonado / total) * 100) : 0;
+  }
+
+  getEstadoLabel(account: AccountReceivable): string {
+    const estado = (account?.estado || '').toUpperCase();
+    return this.getEstadoText(account?.estado);
+  }
+
+  getEstadoTmClass(account: AccountReceivable): string {
+    switch ((account?.estado || '').toUpperCase()) {
+      case 'PAGADA': return 'tm-ok';
+      case 'PENDIENTE': return 'tm-pend'; // Pendiente aunque tenga abonos: aún no se paga la totalidad
+      case 'DEVOLUCION': return 'tm-mal';
+      case 'FONDOS TRASLADADOS': return 'tm-trasladada';
+      default: return 'tm-neu';
+    }
+  }
+
+  getInitials(name?: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '')).toUpperCase();
+  }
+
+  getAvatarColor(seed?: string): string {
+    const text = seed || '';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return this.avatarColors[hash % this.avatarColors.length];
+  }
+
+  formatNumber(value: number): string {
+    return new Intl.NumberFormat('es-CO').format(value || 0);
+  }
+
   getEstadoClass(status: string): string {
     switch (status) {
       case 'PAGADA':
@@ -387,13 +489,20 @@ export class AccountsReceivableAyo implements OnInit {
   }
 
   async downloadExcel(): Promise<void> {
-    if (!this.accounts || this.accounts.length === 0) {
-      this.notificationService.showWarning('Sin datos', 'No hay cuentas para descargar.');
-      return;
-    }
+    const alcance = await this.descargaExcel.preguntar({ que: 'las cuentas AYO', filtros: this.filtrosParaExcel() });
+    if (!alcance) return;
 
     this.isDownloadingExcel = true;
     try {
+      const base = this.construirFiltros(alcance === 'filtrado');
+      const cuentas = await this.descargaExcel.traerTodo<AccountReceivable>((pagina, limite) =>
+        this.accountService.getFilteredAccountsReceivable({ ...base, page: pagina, limit: limite })
+      );
+      if (cuentas.length === 0) {
+        this.notificationService.showWarning('Sin datos', 'No hay cuentas para descargar.');
+        return;
+      }
+
       let ExcelJS: any;
       let Workbook: any;
 
@@ -423,7 +532,7 @@ export class AccountsReceivableAyo implements OnInit {
 
       worksheet.getRow(1).font = { bold: true };
 
-      for (const account of this.accounts) {
+      for (const account of cuentas) {
         const clienteDoc = `${this.getClientDocumentType(account)}: ${this.getClientDocument(account)}`.trim();
         const estudianteDoc = `${this.getStudentDocumentType(account)}: ${this.getStudentDocument(account)}`.trim();
         worksheet.addRow({
@@ -440,7 +549,7 @@ export class AccountsReceivableAyo implements OnInit {
       }
 
       const datePart = new Date().toISOString().split('T')[0];
-      const fileName = `Cuentas_AYO_${datePart}.xlsx`;
+      const fileName = `Cuentas_AYO_${alcance === 'filtrado' ? 'filtradas' : 'todas'}_${datePart}.xlsx`;
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = window.URL.createObjectURL(blob);

@@ -47,7 +47,7 @@ export class PayrollTeacher implements OnInit {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20];
+  itemsPerPageOptions = [5, 10, 15, 20, 100, 200, 300];
   Math = Math;
 
   constructor(

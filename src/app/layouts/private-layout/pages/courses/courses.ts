@@ -4,11 +4,10 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CourseService } from '../../../../core/services/course.service';
 import { Course } from '../../../../core/models/Course';
-import { CourseCardComponent } from '../../../../components/course-card/course-card';
 import { CourseInfoComponent } from '../../../../components/course-info/course-info';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 import { FormCourse } from './form-course/form-course';
 import { ColegioCursosComponent } from './form-colegio-cursos/form-colegio-cursos';
+import { ProgramaTarjetaComponent, EstadoPrograma, estadoPrograma } from './programa-tarjeta/programa-tarjeta';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ColegioCursosService } from '../../../../core/services/colegio-cursos.service';
 import { ConfirmationService } from '../../../../core/services/confirmation.service';
@@ -16,6 +15,10 @@ import { ConfirmationService } from '../../../../core/services/confirmation.serv
 declare var gapi: any;
 declare var google: any;
 
+import { ArchivarEdicionComponent } from './archivar-edicion/archivar-edicion';
+import { textoEdicion } from '../../../../core/utils/edicion';
+import { ArchivarProgramaComponent } from './archivar-programa/archivar-programa';
+import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-courses',
   standalone: true,
@@ -23,13 +26,16 @@ declare var google: any;
     CommonModule,
     DatePipe,
     ReactiveFormsModule,
-    CourseCardComponent,
     CourseInfoComponent,
-    AppButtonComponent,
+    ProgramaTarjetaComponent,
     FormCourse,
-    ColegioCursosComponent
+    ColegioCursosComponent,
+    ArchivarEdicionComponent,
+    ArchivarProgramaComponent,
+    RouterLink
   ],
-  templateUrl: './courses.html'
+  templateUrl: './courses.html',
+  styleUrls: ['./programas.css']
 })
 
 export class Courses {
@@ -38,12 +44,28 @@ export class Courses {
   showCourseInfo = false;
   showDetail = false;
   showColegioForm = false;
+  /** Programa y colegio cuya edición se va a archivar. */
+  archivar: { course: Course; colegioCurso: any } | null = null;
+  /** Programa cuyos estudiantes se archivan en todos los colegios. */
+  archivarPrograma: Course | null = null;
   editMode = false;
   selectedCourse: Course | null = null;
   courses: Course[] = [];
   isLoading = false;
   searchTerm = '';
   private searchTimeout: any;
+
+  // Filtro rápido por estado (sobre la lista ya cargada)
+  filtroEstado: 'todos' | EstadoPrograma = 'todos';
+
+  get programasFiltrados(): Course[] {
+    if (this.filtroEstado === 'todos') return this.courses;
+    return this.courses.filter(c => estadoPrograma(c) === this.filtroEstado);
+  }
+
+  contarEstado(estado: EstadoPrograma): number {
+    return this.courses.filter(c => estadoPrograma(c) === estado).length;
+  }
 
   // Utility method for Math functions in template
   Math = Math;
@@ -84,7 +106,7 @@ export class Courses {
   initEditForm(): void {
     this.editFechaForm = this.fb.group({
       fecha_finalizacion: [null, Validators.required],
-      edicion: [null, [Validators.required, Validators.pattern(/^\d+$/)]],
+      edicion: [null, [Validators.required, Validators.pattern(/^(\d{4}-)?\d+$/)]], // 2026-1 (o número en ediciones antiguas)
       precio_curso: [null, Validators.required],
       programa_con_inscripcion: [false],
       precio_inscripcion: [null],
@@ -314,6 +336,42 @@ export class Courses {
     this.selectedCourse = course;
     this.showColegioForm = true;
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.cdr.detectChanges();
+  }
+
+  abrirArchivar(course: Course, colegioCurso: any) {
+    this.archivar = { course, colegioCurso };
+    this.cdr.detectChanges();
+  }
+
+  cerrarArchivar() {
+    this.archivar = null;
+    this.cdr.detectChanges();
+  }
+
+  onEdicionArchivada(nueva: string) {
+    const colegio = this.archivar?.colegioCurso?.colegio_id?.nombre || 'el colegio';
+    this.archivar = null;
+    this.notificationService.showSuccess('Edición archivada', `Se abrió la ${textoEdicion(nueva)} en ${colegio}. Las nuevas inscripciones quedarán en su propia lista.`);
+    this.getCourse(this.searchTerm || undefined);
+    this.cdr.detectChanges();
+  }
+
+  abrirArchivarPrograma(course: Course) {
+    this.archivarPrograma = course;
+    this.cdr.detectChanges();
+  }
+
+  cerrarArchivarPrograma() {
+    this.archivarPrograma = null;
+    this.cdr.detectChanges();
+  }
+
+  onProgramaArchivado(r: { edicion: string; estudiantes: number }) {
+    const nombre = this.archivarPrograma?.nombre || 'el programa';
+    this.archivarPrograma = null;
+    this.notificationService.showSuccess('Estudiantes archivados', `${r.estudiantes} estudiante(s) de ${r.edicion} de ${nombre} pasaron al Historial de programas.`);
+    this.getCourse(this.searchTerm || undefined);
     this.cdr.detectChanges();
   }
 
@@ -610,7 +668,7 @@ export class Courses {
 
       const rawEdicion = this.editFechaForm.get('edicion')?.value;
       updatedData.edicion = (rawEdicion !== null && rawEdicion !== undefined && String(rawEdicion).trim() !== '')
-        ? Number(rawEdicion)
+        ? String(rawEdicion).trim()
         : null;
 
       const rawPrice = this.editFechaForm.get('precio_curso')?.value;
@@ -704,6 +762,12 @@ export class Courses {
     const digitsOnly = String(input.value || '').replace(/\D/g, '');
     const formatted = this.formatPrice(digitsOnly);
     this.editFechaForm.get('precio_especial')?.setValue(formatted, { emitEvent: false });
+  }
+
+  /** Edición: dígitos y el guion de «2026-1». */
+  soloEdicion(event: KeyboardEvent): void {
+    if (event.key === '-' || event.key.length > 1 || event.ctrlKey || event.metaKey) return;
+    if (!/\d/.test(event.key)) event.preventDefault();
   }
 
   onlyNumbers(event: KeyboardEvent): void {

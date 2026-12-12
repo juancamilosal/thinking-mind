@@ -1,39 +1,27 @@
-/* Page specific animations that are hard to do with standard Tailwind classes */
-@keyframes gradientBG {
-    0% {
-        background-position: 0% 50%;
-    }
-
-    50% {
-        background-position: 100% 50%;
-    }
-
-    100% {
-        background-position: 0% 50%;
-    }
+/* Portal de pagos AYO: usa el mismo diseño del portal de programas (payment-record.css). */
+.pr-top .ayo-logo { height: 44px; }
+.pr-top .ayo-logo-tm { height: 26px; padding-left: 16px; border-left: 1px solid var(--tm-borde); }
+.ayo-banner { position: relative; }
+.ayo-banner figcaption { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(6px); box-shadow: 0 12px 30px -16px rgba(15, 23, 42, .5); }
+.ayo-banner figcaption img { width: 64px; height: 44px; object-fit: contain; aspect-ratio: auto; }
+.ayo-banner figcaption b { display: block; font-size: 15px; color: var(--tm-noche); }
+.ayo-banner figcaption span { font-size: 12.5px; color: var(--tm-gris); }
+.ayo-nota { margin-top: 6px; line-height: 1.45; }
+.ayo-prog { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--tm-borde); border-radius: 14px; background: #F8FAFC; margin-bottom: 8px; }
+.ayo-prog img { width: 56px; height: 40px; object-fit: contain; }
+.ayo-prog b { display: block; font-size: 15px; }
+.ayo-tachado { text-decoration: line-through; color: var(--tm-gris) !important; font-weight: 500 !important; }
+.ayo-curso-logo { width: 34px; height: 26px; object-fit: contain; flex-shrink: 0; }
+.ayo-total { margin: 14px 0 6px; padding-top: 12px; border-top: 1px dashed var(--tm-borde); }
+.ayo-fijo { display: flex; align-items: center; gap: 6px; }
+.ayo-fijo svg { width: 14px; height: 14px; flex-shrink: 0; }
+.pr-datos.ayo-datos:not(.pr-solo) { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.ayo-datos .pr-par { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1100px) {
+  .pr-datos.ayo-datos:not(.pr-solo) { grid-template-columns: minmax(0, 1fr); }
 }
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-/* Custom animation class used in HTML */
-.animate-gradient-bg {
-    background: linear-gradient(-45deg, #13486e, #0d324d, #1c6ea4, #082032);
-    background-size: 400% 400%;
-    animation: gradientBG 15s ease infinite;
-}
-
-/* Spinner class used in HTML */
-.spinner {
-    width: 24px;
-    height: 24px;
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%;
-    border-top-color: #fff;
-    animation: spin 0.8s linear infinite;
+@media (max-width: 640px) {
+  .pr-top .ayo-logo-tm { display: none; }
 }
 
 /* Print Styles */

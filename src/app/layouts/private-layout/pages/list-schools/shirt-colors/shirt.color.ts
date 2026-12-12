@@ -6,7 +6,6 @@ import { SchoolWithPaymentsService } from '../../../../../core/services/school-w
 import { Student } from '../../../../../core/models/Student';
 import { PaymentModel } from '../../../../../core/models/AccountReceivable';
 
-import {AppButtonComponent} from '../../../../../components/app-button/app-button.component';
 
 class GradeCategory {
   color: string;
@@ -19,15 +18,24 @@ class GradeCategory {
 @Component({
   selector: 'app-shirt-colors',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent],
-
-  templateUrl: './shirt.color.html'
+  imports: [CommonModule],
+  templateUrl: './shirt.color.html',
+  styles: [`
+    .tm-camisetas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 1100px) { .tm-camisetas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .tm-camisetas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+    .tm-color { width: 22px; height: 22px; border-radius: 50%; margin-left: auto; flex-shrink: 0; border: 1px solid rgba(15, 23, 42, .1); }
+    .tm-grado { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #fff; }
+    .tm-grado.claro { color: #1E293B; }
+  `]
 })
 export class ShirtColor implements OnInit {
   gradeCategories: GradeCategory[] = [];
   isLoading = true;
   schoolId: string | null = null;
   schoolName: string | null = null;
+  edicion: string | null = null;
+  anio: string | null = null;
   private _willGoStudents: Student[] = [];
 
   get willGoStudents(): Student[] {
@@ -45,6 +53,8 @@ export class ShirtColor implements OnInit {
     this.route.queryParams.subscribe(params => {
       this.schoolId = params['schoolId'] || null;
       this.schoolName = params['schoolName'] || null;
+      this.edicion = params['edicion'] || null;
+      this.anio = params['anio'] || null;
       this.loadWillGoStudents();
     });
   }
@@ -56,24 +66,25 @@ export class ShirtColor implements OnInit {
     // This service already filters for: saldo > 0, es_inscripcion = FALSE, and current year
     const currentYear = new Date().getFullYear().toString();
 
-    let accountsQuery;
-    if (this.schoolId) {
-      // If filtering by specific school
-      accountsQuery = this.schoolWithPaymentsService.getAccountsWithPaymentsBySchool(
-        this.schoolId,
-        1,
-        9999,
-        currentYear
-      );
-    } else {
-      // Get all accounts
-      accountsQuery = this.schoolWithPaymentsService.getAccountsWithPayments(
-        1,
-        9999,
-        '',
-        currentYear
-      );
+    // Sin colegio no se consulta nada: traer las camisetas de todos los colegios era lo que más tardaba
+    if (!this.schoolId) {
+      this._willGoStudents = [];
+      this.gradeCategories = [];
+      this.isLoading = false;
+      return;
     }
+    // La edición elegida en Inscripciones; sin edición, como antes, las del año actual
+    const anio = this.anio || (this.edicion ? undefined : currentYear);
+    // Sin tipo, como antes: las cuentas traen relaciones que el modelo no declara
+    const accountsQuery: any = this.schoolWithPaymentsService.getAccountsWithPaymentsBySchool(
+      this.schoolId,
+      1,
+      9999,
+      anio,
+      false,
+      false,
+      this.edicion || undefined
+    );
 
     accountsQuery.subscribe({
       next: (response) => {

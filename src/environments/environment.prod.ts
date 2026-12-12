@@ -49,6 +49,11 @@ export const environment = {
 
   //Flujos
   manual_payment: apiUrl + 'flows/trigger/2b02aa2e-58ca-48a0-a360-84861acd0692',
+  // Cuentas de segundo/tercer hermano: decide si una cuenta pagada queda POR VALIDAR
+  hermanos_decidir: apiUrl + 'flows/trigger/16351d12-60ea-4a40-8f69-51017e3a15a6',
+  // Correo de bienvenida/confirmación de inscripción (el mismo que dispara Pagos Wompi)
+  bienvenida: apiUrl + 'flows/trigger/35a5485e-e983-4459-8daf-49e3f324aab4',
+  validaciones_hermanos: apiUrl + 'items/validaciones_hermanos',
   total_accounts: apiUrl + 'flows/trigger/6dd2a98f-b283-46b5-9a36-5dd1d4f9adc9',
   payment_record: apiUrl + 'flows/trigger/7e95991a-52b2-4208-a423-ae5cdb52b163',
   payment_record_ayo: apiUrl + 'flows/trigger/73a149d3-8a5f-418f-bc03-361bc03f2dab',
@@ -78,6 +83,7 @@ export const environment = {
   cambio_contrasena: apiUrl + 'flows/trigger/0002d508-1d3e-40d4-a455-74d820d6683d',
   getClientByStudent: apiUrl + 'flows/trigger/67370d35-191d-4b93-9268-61b72dc85adb',
   recordatorio_pagi: apiUrl + 'flows/trigger/c9c144b8-5c65-449d-afb7-8d1f3cb3219b',
+  pago_agrupado: apiUrl + 'flows/trigger/6f7acf22-a9b8-4d56-a954-9fc28c04dad5',
   exchangeRates: {
     provider: 'erapi',
     alphavantageApiKey: '',

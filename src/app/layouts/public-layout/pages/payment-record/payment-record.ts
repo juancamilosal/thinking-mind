@@ -1,3 +1,4 @@
+import { minimoDePago } from '../../../../core/const/PagoMinimo';
 import { Component, OnInit, HostListener, ElementRef, ViewChild, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -9,7 +10,6 @@ import { Course } from '../../../../core/models/Course';
 import { AccountReceivableService, errorDeFlujo } from '../../../../core/services/account-receivable.service';
 import { ClientService } from '../../../../core/services/client.service';
 import { SchoolService } from '../../../../core/services/school.service';
-import { PaymentConfirmationComponent } from './payment-confirmation/payment-confirmation.component';
 import { Client } from '../../../../core/models/Clients';
 import { StudentService } from '../../../../core/services/student.service';
 import { Student } from '../../../../core/models/Student';
@@ -23,15 +23,16 @@ import { ExchangeRateService } from '../../../../core/services/exchange-rate.ser
 import { AccountReceivable, PaymentModel } from '../../../../core/models/AccountReceivable';
 import { Grupo } from '../../../../core/models/School';
 import { environment } from '../../../../../environments/environment';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 import * as CryptoJS from 'crypto-js';
+import { PagoVariasCuentasComponent } from '../../../../components/pago-varias-cuentas/pago-varias-cuentas';
+import { textoEdicion } from '../../../../core/utils/edicion';
 
 declare var WidgetCheckout: any;
 
 @Component({
   selector: 'app-payment-record',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, PaymentConfirmationComponent, NotificationModalComponent, AppButtonComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, NotificationModalComponent, PagoVariasCuentasComponent],
   templateUrl: './payment-record.html',
   styleUrl: './payment-record.css'
 })
@@ -46,6 +47,9 @@ export class PaymentRecord implements OnInit {
   selectedColegioCurso: any = null;
   schools: School[] = [];
   filteredSchools: School[] = [];
+  /** Selector de colegio: panel abierto y texto que se busca dentro de él. */
+  panelColegio = false;
+  textoColegio = '';
   grado: Grupo[] = []; // Nueva propiedad para los grupos
   grados: any[] = []; // Nueva propiedad para los grados
   readonly openProgramSchoolId = 'dfdc71c9-20ab-4981-865f-f5e93fa3efc7';
@@ -55,6 +59,8 @@ export class PaymentRecord implements OnInit {
   isSchoolSelected = false;
   showConfirmation = false;
   isSearchingClient = false;
+  /** El resto del formulario aparece cuando el acudiente ya ingresó su documento. */
+  mostrarDatos = false;
   @ViewChild('schoolSearchInput') schoolSearchInputRef?: ElementRef<HTMLInputElement>;
 
   showRegisteredCourses = false;
@@ -86,6 +92,8 @@ export class PaymentRecord implements OnInit {
   notificationData: NotificationData | null = null;
   // true cuando el acudiente existe pero tiene datos incompletos (bloquea pago y registro)
   isGuardianDataIncomplete: boolean = false;
+  /** Estudiante ya registrado con otro acudiente: solo su acudiente actual lo puede inscribir. */
+  bloqueoAcudiente: { estudiante: string; acudiente: string } | null = null;
   // Exchange rates (consumidas sin mostrar)
   usdToCop: number | null = null;
   eurToCop: number | null = null;
@@ -253,8 +261,17 @@ export class PaymentRecord implements OnInit {
 
 
   onSubmit(): void {
+    if (this.student?.length && this.revisarAcudiente(this.student[0])) {
+      this.mostrarBloqueoAcudiente();
+      return;
+    }
+    if (this.paymentForm.valid && this.isDuplicateEnrollment()) {
+      this.showDuplicateEnrollmentNotification();
+      return;
+    }
     if (this.paymentForm.valid) {
       this.showConfirmation = true;
+      this.cdRef.detectChanges();
     } else {
       this.markFormGroupTouched(this.paymentForm);
     }
@@ -347,9 +364,16 @@ export class PaymentRecord implements OnInit {
 
   private searchClientPayment(documentType: string, documentNumber: string): void {
     this.isSearchingClient = true;
-    this.clientService.searchClientPayment(documentType, documentNumber).subscribe(data => {
+    // Mientras se consulta no se muestra ningún formulario: así no aparece uno y luego cambia por otro
+    this.mostrarDatos = false;
+    this.clientService.searchClientPayment(documentType, documentNumber).subscribe({ error: () => {
+      this.isSearchingClient = false;
+      this.mostrarResultadoConsulta();
+    }, next: data => {
       this.isSearchingClient = false;
       this.cliente = data.data;
+      // Si ya hay un estudiante cargado, se revisa de nuevo contra el acudiente consultado
+      setTimeout(() => { if (this.student?.length) { this.revisarAcudiente(this.student[0]); this.cdRef.detectChanges(); } });
       if (data.data.length > 0) {
         const client = data.data[0];
         this.clientData = client;
@@ -376,7 +400,19 @@ export class PaymentRecord implements OnInit {
         // Acudiente nuevo: se diligencia el formulario, no hay bloqueo
         this.isGuardianDataIncomplete = false;
       }
-    });
+      this.mostrarResultadoConsulta();
+    }});
+  }
+
+  /** Muestra lo que corresponde según la consulta (programas o formularios) y lleva la vista hasta allí. */
+  private mostrarResultadoConsulta(): void {
+    this.mostrarDatos = true;
+    this.cdRef.detectChanges();
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      const destino = document.getElementById('pr-datos');
+      destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
   }
 
   private searchStudentIfReady(): void {
@@ -389,6 +425,8 @@ export class PaymentRecord implements OnInit {
   }
 
   private searchStudentPayment(documentType: string, documentNumber: string): void {
+    this.bloqueoAcudiente = null;
+    this.student = [];
     this.studentService.searchStudentPayment(documentType, documentNumber).subscribe((data: any) => {
       const responseData = data.data;
       const estudiantes: any[] = Array.isArray(responseData)
@@ -399,8 +437,51 @@ export class PaymentRecord implements OnInit {
         const studentData = estudiantes[0];
         this.student = [studentData];
         this.fillStudentFields(studentData);
+        if (this.revisarAcudiente(studentData)) this.mostrarBloqueoAcudiente();
       }
+      this.cdRef.detectChanges();
     });
+  }
+
+  /**
+   * Un estudiante que ya tiene acudiente solo lo puede inscribir ese mismo acudiente.
+   * Devuelve true (y deja el bloqueo listo) si quien registra es otra persona.
+   */
+  private revisarAcudiente(estudiante: any): boolean {
+    this.bloqueoAcudiente = null;
+    const acudiente = estudiante?.acudiente;
+    if (!acudiente) return false;
+    const esObjeto = typeof acudiente === 'object';
+    const idActual = esObjeto ? acudiente.id : acudiente;
+    // Mismo acudiente (ya registrado): puede inscribirlo
+    if (idActual && this.clientData?.id && idActual === this.clientData.id) return false;
+    if (esObjeto) {
+      const doc = (v: any) => String(v ?? '').replace(/\D/g, '');
+      const docIngresado = doc(this.paymentForm.get('guardianDocumentNumber')?.value);
+      if (docIngresado && doc(acudiente.numero_documento) === docIngresado) return false;
+    }
+    return this.fijarBloqueo(estudiante, esObjeto ? acudiente : null);
+  }
+
+  private fijarBloqueo(estudiante: any, acudiente: any): boolean {
+    const nombre = (o: any) => `${o?.nombre || ''} ${o?.apellido || ''}`.replace(/\s+/g, ' ').trim();
+    this.bloqueoAcudiente = {
+      estudiante: nombre(estudiante) || 'este estudiante',
+      acudiente: nombre(acudiente) || 'otro acudiente'
+    };
+    return true;
+  }
+
+  private mostrarBloqueoAcudiente(): void {
+    if (!this.bloqueoAcudiente) return;
+    this.notificationData = {
+      title: 'No es posible inscribir al estudiante',
+      message: `El estudiante ${this.bloqueoAcudiente.estudiante} se encuentra registrado con el acudiente ${this.bloqueoAcudiente.acudiente}. ` +
+        'Por este motivo, solo su acudiente actual puede realizar la inscripción. Si requiere actualizar esta información, comuníquese con la administración.',
+      type: 'error'
+    };
+    this.showNotification = true;
+    this.cdRef.detectChanges();
   }
 
   private fillGuardianFields(client: any): void {
@@ -508,21 +589,23 @@ export class PaymentRecord implements OnInit {
   }
 
 
+  /** Fecha de hoy en Colombia (AAAA-MM-DD). */
+  private hoyColombia(): string {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  }
+
   private prepareRegisteredCoursesTable(client: any): void {
     this.registeredCourses = [];
     if (client.cuentas_cobrar && client.estudiantes) {
       client.cuentas_cobrar.forEach((cuenta: any, index: number) => {
-        // No mostrar programas cuya fecha de finalización ya pasó
-        if (cuenta.fecha_finalizacion) {
-          const endDate = new Date(cuenta.fecha_finalizacion);
-          if (!isNaN(endDate.getTime())) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            endDate.setHours(0, 0, 0, 0);
-            if (endDate < today) {
-              return;
-            }
-          }
+        // Solo programas activos: no se muestran los archivados ni los que ya finalizaron
+        if (cuenta.fecha_archivado) {
+          return;
+        }
+        // Se compara solo la fecha (AAAA-MM-DD) contra el día de hoy en Colombia: el último día aún se muestra
+        const fin = String(cuenta.fecha_finalizacion || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(fin) && fin < this.hoyColombia()) {
+          return;
         }
 
         const student = client.estudiantes.find((est: any) => est.id === cuenta.estudiante_id.id);
@@ -585,6 +668,7 @@ export class PaymentRecord implements OnInit {
           status: cuenta.estado,
           courseId: cuenta.curso_id?.id,
           date: cuenta.created_at,
+          endDate: this.fechaCorta(cuenta.fecha_finalizacion),
         };
         this.registeredCourses.push(courseData);
       });
@@ -710,6 +794,63 @@ export class PaymentRecord implements OnInit {
     this.showAddCourseForm = false;
   }
 
+  // ---- Ayudas solo de presentación (rediseño); no cambian datos ni cálculos de pago ----
+  private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
+  }
+
+  /** Mismo color para todas las tarjetas de un mismo estudiante. */
+  colorEstudiante(nombre: string | null | undefined): string {
+    const nombres = Array.from(new Set((this.registeredCourses || []).map((c: any) => c.studentName)));
+    const i = nombres.indexOf(nombre);
+    return this.colorAvatar(i >= 0 ? i : 0);
+  }
+
+  iniciales(nombre: string | null | undefined): string {
+    const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
+    return ((partes[0]?.charAt(0) || '') + (partes[1]?.charAt(0) || '')).toUpperCase();
+  }
+
+  /** 'YYYY-MM-DD' → 'DD/MM/YYYY' sin desfase de zona horaria. */
+  fechaCorta(fecha: string | null | undefined): string {
+    const [y, m, d] = String(fecha || '').slice(0, 10).split('-');
+    return y && m && d ? `${d}/${m}/${y}` : '';
+  }
+
+  /** Porcentaje pagado de un programa, para la barra de avance. */
+  porcentajePagado(curso: any): number {
+    const valor = Number(curso?.coursePriceNumber) || 0;
+    const pagado = Number(curso?.balanceNumber) || 0;
+    if (valor <= 0) return pagado > 0 ? 100 : 0;
+    return Math.max(0, Math.min(100, Math.round((pagado / valor) * 100)));
+  }
+
+  get nombreProgramaSeleccionado(): string {
+    const id = this.paymentForm?.get('selectedCourse')?.value;
+    if (!id) return '';
+    return this.availableCourses.find(c => c.id === id)?.nombre || '';
+  }
+
+  /** «Consultar mis pagos»: lleva al campo del documento del acudiente. */
+  irADocumento(): void {
+    if (typeof document === 'undefined') return;
+    const campo = document.getElementById('guardianDocumentNumber') as HTMLInputElement | null;
+    document.getElementById('pr-documento')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    campo?.focus({ preventScroll: true });
+  }
+
+  /** «Continuar»: al salir del campo se hace la búsqueda de siempre; aquí solo se desplaza al siguiente bloque. */
+  irASiguientePaso(): void {
+    const tipo = this.paymentForm.get('guardianDocumentType');
+    const num = this.paymentForm.get('guardianDocumentNumber');
+    if (!tipo?.valid || !num?.valid) { tipo?.markAsTouched(); num?.markAsTouched(); return; }
+    // Si la consulta está en curso, al terminar se muestra el resultado
+    if (this.isSearchingClient) return;
+    this.mostrarResultadoConsulta();
+  }
+
   private capitalizeText(text: string): string {
     if (!text) return '';
     return text.toLowerCase().split(' ').map(word => {
@@ -753,7 +894,7 @@ export class PaymentRecord implements OnInit {
         this.isLoadingCourses = false;
       },
       error: (error) => {
-        this.showServerErrorNotification('Error al cargar los cursos.');
+        this.showServerErrorNotification('Error al cargar los programas.');
         this.isLoadingCourses = false;
       }
     });
@@ -768,6 +909,41 @@ export class PaymentRecord implements OnInit {
     this.availableCourses = this.courses.filter(course => this.getSchoolSpecificPrice(course, schoolId) !== null);
   }
 
+
+  abrirPanelColegio(): void {
+    this.panelColegio = true;
+    this.textoColegio = '';
+    this.filteredSchools = [];
+    this.isLoadingSchools = false;
+    this.cdRef.detectChanges();
+    // Foco de inmediato (dentro del mismo toque/clic, así el celular abre el teclado) y otra vez al
+    // soltar el clic, para poder escribir el colegio sin tocar el campo de búsqueda
+    this.schoolSearchInputRef?.nativeElement?.focus();
+    const enfocar = () => { if (this.panelColegio) this.schoolSearchInputRef?.nativeElement?.focus(); };
+    document.addEventListener('mouseup', () => setTimeout(enfocar), { once: true });
+    setTimeout(enfocar, 30);
+  }
+
+  cerrarPanelColegio(): void {
+    this.panelColegio = false;
+    this.paymentForm.get('studentSchool')?.markAsTouched();
+  }
+
+  buscarEnPanelColegio(event: Event): void {
+    this.textoColegio = ((event.target as HTMLInputElement).value || '').toString();
+    const texto = this.textoColegio.trim();
+    if (texto.length < 2) {
+      this.filteredSchools = [];
+      this.isLoadingSchools = false;
+      return;
+    }
+    this.searchSchools(texto);
+  }
+
+  elegirColegio(school: School): void {
+    this.panelColegio = false;
+    this.selectSchool(school);
+  }
 
   onSchoolSearch(event: any): void {
     const searchTerm = (event.target.value || '').toString();
@@ -1122,9 +1298,13 @@ export class PaymentRecord implements OnInit {
   // Obtiene todas las coincidencias de colegios_cursos de un programa para un colegio (una por cada edición)
   private getMatchingColegioCursos(course: Course, schoolId: string | null): any[] {
     if (!course || !Array.isArray((course as any).colegios_cursos) || !schoolId) return [];
+    const hoy = this.hoyColombia();
     return (course as any).colegios_cursos.filter((cc: any) => {
       const ccSchoolId = typeof cc?.colegio_id === 'string' ? cc.colegio_id : cc?.colegio_id?.id;
-      return ccSchoolId && ccSchoolId === schoolId;
+      if (!ccSchoolId || ccSchoolId !== schoolId) return false;
+      // Solo ediciones vigentes: si su fecha de finalización ya pasó, no se ofrece para inscribir
+      const fin = String(cc?.fecha_finalizacion || '').slice(0, 10);
+      return !(/^\d{4}-\d{2}-\d{2}$/.test(fin) && fin < hoy);
     });
   }
 
@@ -1149,8 +1329,7 @@ export class PaymentRecord implements OnInit {
 
   // Formatea el número de edición para mostrarlo junto al programa
   formatEdicion(edicion: any): string {
-    if (edicion === null || edicion === undefined || edicion === '') return 'Sin edición';
-    return `Edición ${edicion}`;
+    return textoEdicion(edicion);
   }
 
   // Aplica el precio, la inscripción y la imagen a partir de una edición (colegio_curso) específica ya resuelta
@@ -1248,6 +1427,19 @@ export class PaymentRecord implements OnInit {
   }
 
   // Verifica si la sección de Información del Estudiante está diligenciada completamente
+  /** Indica si los campos obligatorios de una sección del formulario ya están diligenciados. */
+  seccionCompleta(seccion: 'acudiente' | 'estudiante' | 'programa'): boolean {
+    const campos: Record<string, string[]> = {
+      acudiente: ['guardianDocumentType', 'guardianDocumentNumber', 'guardianFirstName', 'guardianLastName', 'guardianPhoneNumber', 'guardianEmail', 'guardianAddress'],
+      estudiante: ['studentDocumentType', 'studentDocumentNumber', 'studentFirstName', 'studentLastName', 'studentSchool', 'studentGrado', 'studentGrupo', 'independentInstitution'],
+      programa: ['selectedCourse', 'selectedEdicion']
+    };
+    return campos[seccion].every(key => {
+      const control = this.paymentForm.get(key);
+      return !control || control.disabled || control.valid;
+    });
+  }
+
   isStudentInfoComplete(): boolean {
     const keys = [
       'studentDocumentType',
@@ -1371,6 +1563,7 @@ export class PaymentRecord implements OnInit {
 
   goBackToForm(): void {
     this.showConfirmation = false;
+    this.cdRef.detectChanges();
   }
 
   confirmAndSubmit(): void {
@@ -1380,6 +1573,7 @@ export class PaymentRecord implements OnInit {
     }
 
     this.isSubmitting = true;
+    this.cdRef.detectChanges();
     const studentDocType = this.paymentForm.get('studentDocumentType')?.value;
     const studentDocNumber = this.paymentForm.get('studentDocumentNumber')?.value;
 
@@ -1387,6 +1581,13 @@ export class PaymentRecord implements OnInit {
       next: (data: any) => {
         const estudiantes: any[] = data?.data?.estudiante || [];
         this.studentId = estudiantes.length > 0 ? (estudiantes[0].id || null) : null;
+        // Se revisa de nuevo con los datos más recientes antes de crear la cuenta
+        if (estudiantes.length > 0 && this.revisarAcudiente(estudiantes[0])) {
+          this.isSubmitting = false;
+          this.showConfirmation = false;
+          this.mostrarBloqueoAcudiente();
+          return;
+        }
         this.proceedWithAccountCreation();
       },
       error: () => {
@@ -1540,8 +1741,8 @@ export class PaymentRecord implements OnInit {
     } else {
       this.notificationData = {
         type: 'error',
-        title: 'Error al registrar curso',
-        message: 'No se pudo registrar el curso. Por favor, inténtalo nuevamente.',
+        title: 'Error al registrar programa',
+        message: 'No se pudo registrar el programa. Por favor, inténtalo nuevamente.',
         duration: 5000
       };
     }
@@ -1599,7 +1800,6 @@ export class PaymentRecord implements OnInit {
     }
 
     const selectedCourseId = this.paymentForm.get('selectedCourse')?.value;
-    const selectedSchoolId = this.paymentForm.get('studentSchool')?.value;
     const selectedStudentDoc = this.paymentForm.get('studentDocumentNumber')?.value;
     const currentYear = new Date().getFullYear();
 
@@ -1622,23 +1822,12 @@ export class PaymentRecord implements OnInit {
 
       // Check if it's the same student (by document number)
       const accountStudentDoc = cuenta.estudiante_id?.numero_documento;
-      if (accountStudentDoc !== selectedStudentDoc) {
+      if (String(accountStudentDoc ?? '').trim() !== String(selectedStudentDoc ?? '').trim()) {
         return false;
       }
 
-      // Get school ID from student data or account
-      let accountSchoolId = null;
-      if (cuenta.estudiante_id && typeof cuenta.estudiante_id === 'object') {
-        // Try different possible school field names
-        accountSchoolId = cuenta.estudiante_id.colegio_id || cuenta.estudiante_id.colegio;
-        // If colegio_id is an object, get its id
-        if (typeof accountSchoolId === 'object' && accountSchoolId?.id) {
-          accountSchoolId = accountSchoolId.id;
-        }
-      }
-
-      // Check if school IDs match
-      if (accountSchoolId !== selectedSchoolId) {
+      // Cuentas archivadas (edición terminada), devueltas o con fondos trasladados no impiden una nueva inscripción
+      if (cuenta.fecha_archivado || ['DEVOLUCION', 'FONDOS TRASLADADOS'].includes(String(cuenta.estado || '').toUpperCase())) {
         return false;
       }
 
@@ -1684,12 +1873,22 @@ export class PaymentRecord implements OnInit {
 
   // Show notification for duplicate enrollment
   private showDuplicateEnrollmentNotification(): void {
+    const estudiante = `${this.paymentForm.get('studentFirstName')?.value || ''} ${this.paymentForm.get('studentLastName')?.value || ''}`.replace(/\s+/g, ' ').trim();
+    const programa = this.nombreProgramaSeleccionado;
     this.notificationData = {
-      title: 'Estudiante ya registrado',
-      message: 'El estudiante ya está registrado en este programa para el año actual.',
+      title: 'Estudiante ya inscrito en este programa',
+      message: `El estudiante${estudiante ? ' ' + estudiante : ''} ya se encuentra inscrito en ${programa ? 'el programa ' + programa : 'este programa'}. ` +
+        'No es posible registrarlo nuevamente en el mismo programa. Puede consultar su estado en «Programas registrados».',
       type: 'error'
     };
     this.showNotification = true;
+  }
+
+  showPagoVarias = false;
+
+  /** Cuentas con saldo pendiente: con dos o más se ofrece pagarlas en un solo pago. */
+  get cuentasPendientes(): number {
+    return (this.registeredCourses || []).filter((c: any) => c.status === 'PENDIENTE' && Number(c.pendingBalanceNumber) > 0).length;
   }
 
   onPayCourse(courseData: any): void {
@@ -1728,7 +1927,8 @@ export class PaymentRecord implements OnInit {
     const coursePrice = courseData.coursePriceNumber || 0;
     const balance = this.parseCurrencyToNumber(courseData.balance) || 0;
     this.totalAmountToPay = coursePrice - balance;
-    this.editablePaymentAmount = this.totalAmountToPay;
+    // El monto queda libre: el acudiente escribe cuánto paga o usa «Pagar el saldo»
+    this.editablePaymentAmount = 0;
 
     // Configurar los datos del modal con toda la información necesaria
     this.paymentModalData = {
@@ -1739,9 +1939,10 @@ export class PaymentRecord implements OnInit {
       clientEmail: this.clientData?.email || this.paymentForm.get('guardianEmail')?.value,
       clientPhone: this.clientData?.celular || this.paymentForm.get('guardianPhoneNumber')?.value,
       // Información del estudiante
-      studentName: this.paymentForm.get('studentFirstName')?.value + ' ' + this.paymentForm.get('studentLastName')?.value,
-      studentDocumentType: this.paymentForm.get('studentDocumentType')?.value,
-      studentDocumentNumber: this.paymentForm.get('studentDocumentNumber')?.value
+      // Datos del estudiante de la cuenta (no del formulario, que puede estar vacío)
+      studentName: courseData.studentName,
+      studentDocumentType: courseData.studentDocumentType,
+      studentDocumentNumber: courseData.studentDocumentNumber
     };
 
     this.showPaymentModal = true;
@@ -1781,6 +1982,19 @@ export class PaymentRecord implements OnInit {
     event.target.value = this.getFormattedPaymentAmount();
   }
 
+  /** Mínimo a pagar: $100.000, o el saldo completo si es menor. */
+  get pagoMinimo(): number {
+    return minimoDePago(this.totalAmountToPay);
+  }
+
+  get montoValido(): boolean {
+    return this.editablePaymentAmount >= this.pagoMinimo && this.editablePaymentAmount > 0 && this.editablePaymentAmount <= this.totalAmountToPay;
+  }
+
+  pagarSaldo(): void {
+    this.editablePaymentAmount = this.totalAmountToPay;
+  }
+
   formatNumberWithCommas(value: number): string {
     return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
@@ -1810,6 +2024,7 @@ export class PaymentRecord implements OnInit {
   }
 
   async confirmPayment(): Promise<void> {
+    if (!this.montoValido) return;
     const reference = this.generatePaymentReference(this.paymentModalData?.id);
     const amountInCents = this.editablePaymentAmount * 100;
 

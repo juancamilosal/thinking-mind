@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -10,12 +11,13 @@ import { PaymentService } from '../../../../core/services/payment.service';
 import { AccountReceivableService } from '../../../../core/services/account-receivable.service';
 import {SchoolService} from '../../../../core/services/school.service';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
+import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, ReactiveFormsModule, CommonModule, AppButtonComponent],
+  imports: [FormsModule, ReactiveFormsModule, CommonModule],
   templateUrl: './reports.html',
+  styleUrl: './reports.scss',
   standalone: true
 })
 
@@ -34,7 +36,7 @@ export class Reports {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50];
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math; // Para usar Math.min en el template
 
   // Propiedades para el total del servicio
@@ -49,6 +51,10 @@ export class Reports {
   totalRetencionFuente = 0;
   totalValorNeto = 0;
 
+  private readonly descargaExcel = inject(DescargaExcelService);
+  /** Fechas con las que se cargó el reporte de inscripciones que se ve en pantalla. */
+  private fechasInscripciones: { startDate?: string; endDate?: string } = {};
+
   constructor(
     private fb: FormBuilder,
     private router: Router,
@@ -61,6 +67,27 @@ export class Reports {
 
   ngOnInit() {
     this.initializeForm();
+    // Totales generales (servicio existente totalPayment) para las tarjetas de cifras del rediseño
+    this.loadTotalFromService();
+  }
+
+  // ---- Apoyos visuales del rediseño ----
+  private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  /** Texto que explica de dónde salen las cifras de las tarjetas. */
+  get origenCifras(): string {
+    return this.isFiltered ? 'Pagos aprobados del rango (página actual)' : 'Total acumulado de pagos';
+  }
+
+  /** Porcentaje de un valor frente al recaudo bruto, p. ej. «2,9 %». */
+  porcentajeDelRecaudo(valor: number): string {
+    const bruto = this.calculateColumnTotal('valor_bruto');
+    if (!bruto) return '0 %';
+    return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }).format((valor / bruto) * 100) + ' %';
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
   }
 
   initializeForm(): void {
@@ -294,12 +321,36 @@ export class Reports {
 // Generar reporte de inscripciones dentro del rango de fechas
 private generateEnrollReport(startDate?: string, endDate?: string): void {
   this.loadingSchoolsData = true;
+  this.fechasInscripciones = { startDate, endDate };
   this.accountReceivableService.getAccountsForReport(startDate, endDate).subscribe({
       next: (response) => {
         // Normalizar la respuesta: puede venir como array directo o dentro de la propiedad data
         const data = Array.isArray(response) ? response : (response?.data || []);
 
         if (Array.isArray(data) && data.length > 0) {
+          this.schoolsData = this.agruparInscripciones(data);
+
+        // Comentado: No mostrar notificaciones modales
+        // this.checkAndNotifyNewStudentsSimple();
+
+      } else {
+        console.error('Estructura de datos inesperada:', response);
+        this.schoolsData = [];
+      }
+
+      this.loadingSchoolsData = false;
+    },
+    error: (error) => {
+      console.error('Error al cargar datos de colegios:', error);
+      this.notificationService.showError('Error al cargar los datos de inscripciones');
+      this.loadingSchoolsData = false;
+    }
+  });
+}
+
+
+  /** Agrupa la respuesta del reporte de inscripciones por colegio y curso. */
+  private agruparInscripciones(data: any[]): any[] {
           // Agrupar datos por colegio y curso
           const schoolsMap = new Map<string, any>();
 
@@ -358,7 +409,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
         });
 
         // Convertir Map a Array y agrupar cursos WILL-GO
-        this.schoolsData = Array.from(schoolsMap.values()).map(school => {
+        return Array.from(schoolsMap.values()).map(school => {
           const cursosArray = Array.from(school.cursos.values()) as any[];
           const cursosAgrupados = this.groupWillGoCourses(cursosArray);
 
@@ -368,23 +419,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
           };
         });
 
-        // Comentado: No mostrar notificaciones modales
-        // this.checkAndNotifyNewStudentsSimple();
-
-      } else {
-        console.error('Estructura de datos inesperada:', response);
-        this.schoolsData = [];
-      }
-
-      this.loadingSchoolsData = false;
-    },
-    error: (error) => {
-      console.error('Error al cargar datos de colegios:', error);
-      this.notificationService.showError('Error al cargar los datos de inscripciones');
-      this.loadingSchoolsData = false;
-    }
-  });
-}
+  }
 
   clearForm(): void {
     this.reportForm.reset();
@@ -573,7 +608,22 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
   //Descargar Excel Inscripciones
   async downloadExcelIns(): Promise<void> {
+    const { startDate: fIni, endDate: fFin } = this.fechasInscripciones;
+    const filtros = (fIni && fFin) ? [`Inscritos del ${fIni} al ${fFin}`] : [];
+    const alcance = await this.descargaExcel.preguntar({ que: 'las inscripciones', filtros });
+    if (!alcance) return;
     try {
+      // «Sí»: lo que se ve en pantalla (rango de fechas aplicado). «No»: todas las inscripciones.
+      let colegios: any[] = this.schoolsData;
+      if (alcance === 'todo' && filtros.length) {
+        const r: any = await firstValueFrom(this.accountReceivableService.getAccountsForReport());
+        const data = Array.isArray(r) ? r : (r?.data || []);
+        colegios = Array.isArray(data) && data.length ? this.agruparInscripciones(data) : [];
+      }
+      if (!colegios.length) {
+        this.notificationService.showWarning('Sin datos', 'No hay inscripciones para descargar.');
+        return;
+      }
       // Importación más robusta para producción
       let ExcelJS: any;
       let Workbook: any;
@@ -597,11 +647,11 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
       const workbook = new Workbook();
 
       // Calcular totales
-      const totalCourses = this.schoolsData.reduce((sum, school) => sum + school.cursos.length, 0);
-      const totalStudents = this.schoolsData.reduce((sum, school) =>
+      const totalCourses = colegios.reduce((sum, school) => sum + school.cursos.length, 0);
+      const totalStudents = colegios.reduce((sum, school) =>
         sum + school.cursos.reduce((courseSum, course) => courseSum + course.total_estudiantes, 0), 0
       );
-      const totalNewToday = this.schoolsData.reduce((sum, school) =>
+      const totalNewToday = colegios.reduce((sum, school) =>
         sum + school.cursos.reduce((courseSum, course) => courseSum + course.nuevos_hoy, 0), 0
       );
 
@@ -609,11 +659,11 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
       const summarySheet = workbook.addWorksheet('Resumen');
 
       // Agregar datos de resumen
-      summarySheet.addRow(['REPORTE DE INSCRIPCIONES POR COLEGIO Y CURSO']);
+      summarySheet.addRow(['REPORTE DE INSCRIPCIONES POR COLEGIO Y PROGRAMA']);
       summarySheet.addRow(['Fecha de generación:', new Date().toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })]);
       summarySheet.addRow(['']); // Línea vacía
       summarySheet.addRow(['RESUMEN GENERAL']);
-      summarySheet.addRow(['Total de Colegios:', this.schoolsData.length]);
+      summarySheet.addRow(['Total de Colegios:', colegios.length]);
       summarySheet.addRow(['Total de Programas:', totalCourses]);
       summarySheet.addRow(['Total de Estudiantes:', totalStudents]);
       summarySheet.addRow(['Nuevos Estudiantes Hoy:', totalNewToday]);
@@ -642,7 +692,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
       detailedSheet.addRow(['']); // Línea vacía
 
       // Agregar datos agrupados por colegio
-      this.schoolsData.forEach(school => {
+      colegios.forEach(school => {
         // Calcular totales del colegio
         const totalStudentsInSchool = this.getTotalStudentsInSchool(school);
         const totalNewTodayInSchool = this.getTotalNewStudentsToday(school);
@@ -662,7 +712,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
         // Agregar encabezados para este colegio (sin SKU, precio, total estudiantes, nuevos hoy)
         const headers = [
-          'Curso', 'Nombre Estudiante', 'Apellido Estudiante',
+          'Programa', 'Nombre Estudiante', 'Apellido Estudiante',
           'Tipo Documento', 'Número Documento', 'Fecha Inscripción', 'Nuevo Hoy'
         ];
         const headerRow = detailedSheet.addRow(headers);
@@ -723,7 +773,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
       });
 
       // Crear una hoja por colegio
-      this.schoolsData.forEach(school => {
+      colegios.forEach(school => {
         // Limpiar el nombre del colegio para usarlo como nombre de hoja
         const sheetName = school.colegio.replace(/[\[\]\*\/\\?:]/g, '').substring(0, 31);
         const schoolSheet = workbook.addWorksheet(sheetName);
@@ -750,7 +800,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
         // Encabezados (sin SKU, Total Estudiantes, Nuevos Hoy)
         const schoolHeaders = [
-          'Curso', 'Precio',
+          'Programa', 'Precio',
           'Nombre Estudiante', 'Apellido', 'Tipo Doc', 'Número Doc', 'Fecha Inscripción'
         ];
         const schoolHeaderRow = schoolSheet.addRow(schoolHeaders);
@@ -826,7 +876,21 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
   //Descargar Excel Cartera
   async downloadExcelCart(): Promise<void> {
+    const fIni = this.formatDateForAPI(this.reportForm.get('startDate')?.value) || undefined;
+    const fFin = this.formatDateForAPI(this.reportForm.get('endDate')?.value) || undefined;
+    const filtros: string[] = [];
+    if (fIni) filtros.push(`Desde ${fIni}`);
+    if (fFin) filtros.push(`Hasta ${fFin}`);
+    const alcance = await this.descargaExcel.preguntar({ que: 'los pagos de cartera', filtros });
+    if (!alcance) return;
+    const conFechas = alcance === 'filtrado' && filtros.length > 0;
     try{
+      const pagosExcel = await this.descargaExcel.traerTodo<PaymentModel>((pagina, limite) =>
+        this.paymentService.getPayments(pagina, limite, undefined, conFechas ? fIni : undefined, conFechas ? fFin : undefined));
+      if (!pagosExcel.length) {
+        this.notificationService.showWarning('Sin datos', 'No hay pagos para descargar.');
+        return;
+      }
       // Importación más robusta para producción
       let ExcelJS: any;
       let Workbook: any;
@@ -850,8 +914,8 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
       const worksheet = workBook.addWorksheet('Reporte de Cartera');
 
   // Get date range
-  const startDate = this.formatDate(this.reportForm.value.startDate);
-  const endDate = this.formatDate(this.reportForm.value.endDate);
+  const startDate = conFechas && fIni ? this.formatDate(fIni + 'T12:00:00') : '';
+  const endDate = conFechas && fFin ? this.formatDate(fFin + 'T12:00:00') : '';
 
   // Set up columns with widths
   worksheet.columns = [
@@ -872,7 +936,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
   // Add date range row
   worksheet.mergeCells('A2:D2');
   const dateRow = worksheet.getRow(2);
-  dateRow.values = [`Período: ${startDate} - ${endDate}`];
+  dateRow.values = [conFechas ? `Período: ${startDate || '…'} - ${endDate || '…'}` : 'Período: todo el historial'];
   dateRow.font = { size: 12, italic: true };
   dateRow.alignment = { horizontal: 'center', vertical: 'middle' };
   dateRow.height = 25;
@@ -904,7 +968,7 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
   // Add payment data
   let currentRow = 5;
-  this.payments.forEach((payment, index) => {
+  pagosExcel.forEach((payment, index) => {
     const row = worksheet.getRow(currentRow);
     row.values = [
       payment.pagador,
@@ -955,7 +1019,11 @@ private generateEnrollReport(startDate?: string, endDate?: string): void {
 
   // Add total row
   const totalRow = worksheet.getRow(currentRow);
-  const total = this.calculateTotal();
+  // Total recaudado (valor neto de los pagos PAGADO); sin filtros se usa el total del servicio, como en pantalla
+  const sumaPagados = pagosExcel
+    .filter(p => p.estado === 'PAGADO')
+    .reduce((t, p) => t + (parseFloat(p.valor_neto?.toString() || '0') || 0), 0);
+  const total = !conFechas && this.totalFromService > 0 ? this.totalFromService : sumaPagados;
 
   worksheet.mergeCells(`A${currentRow}:C${currentRow}`);
   totalRow.getCell(1).value = 'Total Recaudado:';

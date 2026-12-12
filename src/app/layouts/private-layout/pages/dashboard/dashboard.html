@@ -1,413 +1,302 @@
-<div class="min-h-full bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-6">
-  <!-- Header -->
-  <div class="mb-8">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent">
-          Dashboard
-        </h1>
-        <p class="text-gray-600 mt-2">Resumen general del sistema</p>
-      </div>
-      <div class="text-right">
-        <p class="text-sm text-gray-500">Última actualización</p>
-        <p class="text-lg font-semibold text-gray-700">{{ currentDate.toLocaleString('es-ES') }}</p>
-      </div>
+<div class="tm-pagina">
+  <!-- Encabezado -->
+  <div class="tm-titulo">
+    <div>
+      <h1>Hola{{ nombreUsuario ? ', ' + nombreUsuario : '' }}</h1>
+      <p>
+        @if (isAyoTeacher) {
+          Tus horas trabajadas y reuniones programadas.
+        } @else if (isAyoStudent) {
+          Tu programa, tus créditos y tus reuniones.
+        } @else if (isRector || isSales) {
+          Así van tus estudiantes y cuentas.
+        } @else {
+          Así va Thinking Mind este mes.
+        }
+      </p>
+    </div>
+    <div class="tm-acciones">
+      <span class="tm-fecha" title="Última actualización: {{ currentDate.toLocaleString('es-CO') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        {{ mesActual }}
+      </span>
     </div>
   </div>
 
-  <!-- Loading State -->
   @if (isLoading) {
-    <div class="flex items-center justify-center min-h-96">
-      <div class="text-center">
-        <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p class="text-gray-600 text-lg">Cargando datos del dashboard...</p>
+    <div class="tm-tarjeta">
+      <div class="tm-vacio">
+        <div class="tm-cargando"></div>
+        Cargando datos del dashboard…
       </div>
     </div>
   } @else {
     @if (isAyoTeacher) {
-      <!-- Teacher Dashboard View -->
-
-      <!-- Summary Card: Horas Trabajadas -->
-      <div class="bg-white rounded-2xl shadow-xl p-8 mb-8 border-t-4 border-indigo-600 relative overflow-hidden">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center relative z-10">
-            <span class="bg-indigo-100 p-2 rounded-lg mr-3">
-                <img src="assets/icons/curso-linea.png" class="w-16 h-16 object-contain" alt="Icono Resumen">
-            </span>
-            Resumen
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 relative z-10">
-             <!-- Horas Trabajadas -->
-             <div class="group p-4 rounded-xl bg-gray-50 flex items-center gap-4">
-                <div class="bg-white p-2 rounded-lg shadow-sm">
-                    <img src="assets/icons/calendario.png" class="w-8 h-8 object-contain" alt="Tiempo">
-                </div>
-                <div>
-                    <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider mb-1 block">Horas Trabajadas</span>
-                    <span class="text-lg font-bold text-gray-900">{{ teacherStats.horas_trabajadas }}</span>
-                </div>
-             </div>
+      <!-- Docente AYO -->
+      <div class="tm-kpis">
+        <div class="tm-kpi tm-kpi-morado">
+          <div class="tm-kpi-eti">Horas trabajadas
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+          </div>
+          <div class="tm-kpi-val">{{ teacherStats.horas_trabajadas }}</div>
+          <div class="tm-kpi-sub">Registradas en la plataforma</div>
+        </div>
+        <div class="tm-kpi tm-kpi-azul">
+          <div class="tm-kpi-eti">Reuniones programadas
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span>
+          </div>
+          <div class="tm-kpi-val">{{ teacherStats.reuniones_meet_id?.length || 0 }}</div>
+          <div class="tm-kpi-sub">Clases asignadas</div>
         </div>
       </div>
 
-      <!-- Reuniones Programadas List -->
-      <div class="mb-8">
-        <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
-            <span class="bg-purple-100 p-2 rounded-lg mr-3">
-                <img src="assets/icons/calendario.png" class="w-12 h-12 object-contain" alt="Icono Calendario">
-            </span>
-            Reuniones Programadas
-        </h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="tm-tarjeta">
+        <div class="tm-tarjeta-cab">
+          <div>
+            <h3>Reuniones programadas</h3>
+            <div class="tm-sub">Día, horario y programa de cada clase</div>
+          </div>
+        </div>
+        <div class="tm-tarjeta-cuerpo">
+          <div class="tm-rejilla tm-g3">
             @for (reunion of teacherStats.reuniones_meet_id; track reunion.id) {
-                <div class="bg-white rounded-2xl shadow-lg p-6 border-t-4 border-purple-500 flex flex-col h-full">
-                    <div class="flex items-center gap-4 mb-6">
-                         <!-- Day & Time -->
-                         <div>
-                            <p class="text-lg font-bold text-gray-800 uppercase tracking-wide">
-                                {{ reunion.fecha_inicio | date:'EEEE' }}
-                            </p>
-                            <div class="flex items-center text-sm text-gray-600 mt-1">
-                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                                {{ reunion.fecha_inicio | date:'shortTime' }} - {{ reunion.fecha_finalizacion | date:'shortTime' }}
-                            </div>
-                         </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-4 mb-6 flex-grow">
-                        <!-- Idioma -->
-                        <div class="bg-gray-50 p-3 rounded-lg">
-                            <div class="flex items-center gap-2 mb-1">
-                                <img src="assets/icons/idioma.png" class="w-5 h-5 object-contain" alt="Idioma">
-                                <span class="text-xs font-bold text-gray-500 uppercase">Idioma</span>
-                            </div>
-                            <p class="text-sm font-bold text-gray-900 truncate pl-7">{{ reunion.id_programa_ayo?.idioma || 'N/A' }}</p>
-                        </div>
-
-                        <!-- Nivel -->
-                        <div class="bg-gray-50 p-3 rounded-lg">
-                            <div class="flex items-center gap-2 mb-1">
-                                <img src="assets/icons/nivel.png" class="w-5 h-5 object-contain" alt="Nivel">
-                                <span class="text-xs font-bold text-gray-500 uppercase">Nivel</span>
-                            </div>
-                            <p class="text-sm font-bold text-gray-900 truncate pl-7">{{ reunion.id_programa_ayo?.id_nivel?.nivel || 'N/A' }}</p>
-                        </div>
-
-                        <!-- Subcategoría -->
-                        <div class="bg-gray-50 p-3 rounded-lg">
-                            <div class="flex items-center gap-2 mb-1">
-                                <img src="assets/icons/subcategoria.png" class="w-5 h-5 object-contain" alt="Subcategoría">
-                                <span class="text-xs font-bold text-gray-500 uppercase">Categoría</span>
-                            </div>
-                            <p class="text-sm font-bold text-gray-900 truncate pl-7">{{ reunion.id_programa_ayo?.id_nivel?.subcategoria || 'N/A' }}</p>
-                        </div>
-
-                        <!-- Temática -->
-                        <div class="bg-gray-50 p-3 rounded-lg">
-                            <div class="flex items-center gap-2 mb-1">
-                                <img src="assets/icons/tematica.png" class="w-5 h-5 object-contain" alt="Temática">
-                                <span class="text-xs font-bold text-gray-500 uppercase">Temática</span>
-                            </div>
-                            <p class="text-sm font-bold text-gray-900 truncate pl-7">{{ reunion.id_programa_ayo?.id_nivel?.tematica || 'N/A' }}</p>
-                        </div>
-                    </div>
+              <div class="tm-tarjeta" style="padding: 14px 16px;">
+                <b class="block text-[14px] font-semibold capitalize">{{ reunion.fecha_inicio | date:'EEEE' }}</b>
+                <span class="text-[12.5px] text-slate-500">{{ reunion.fecha_inicio | date:'shortTime' }} – {{ reunion.fecha_finalizacion | date:'shortTime' }}</span>
+                <div class="tm-reunion">
+                  <div><span>Idioma</span><b>{{ reunion.id_programa_ayo?.idioma || 'N/A' }}</b></div>
+                  <div><span>Nivel</span><b>{{ reunion.id_programa_ayo?.id_nivel?.nivel || 'N/A' }}</b></div>
+                  <div><span>Categoría</span><b>{{ reunion.id_programa_ayo?.id_nivel?.subcategoria || 'N/A' }}</b></div>
+                  <div><span>Temática</span><b>{{ reunion.id_programa_ayo?.id_nivel?.tematica || 'N/A' }}</b></div>
                 </div>
+              </div>
             } @empty {
-                <div class="col-span-1 md:col-span-2 lg:col-span-3 bg-white rounded-2xl shadow p-12 text-center">
-                    <div class="bg-purple-100 p-4 rounded-full w-20 h-20 mx-auto mb-4 flex items-center justify-center">
-                        <img src="assets/icons/calendario.png" class="w-10 h-10 object-contain opacity-50" alt="Sin reuniones">
-                    </div>
-                    <p class="text-gray-500 text-lg font-medium">No hay reuniones programadas.</p>
-                </div>
+              <div class="tm-vacio" style="grid-column: 1 / -1;">No hay reuniones programadas.</div>
             }
+          </div>
         </div>
       </div>
     } @else if (isAyoStudent) {
-      <!-- Student Dashboard: Special Card: Información del Curso -->
-      <div class="bg-white rounded-2xl shadow-xl p-8 mb-8 border-t-4 border-indigo-600 relative overflow-hidden">
-        <div class="absolute top-0 right-0 p-4 opacity-5">
-            <svg class="w-40 h-40 text-indigo-600" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 14l9-5-9-5-9 5 9 5z" />
-                <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-            </svg>
+      <!-- Estudiante AYO -->
+      <div class="tm-kpis">
+        <div class="tm-kpi tm-kpi-azul">
+          <div class="tm-kpi-eti">Créditos
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+          </div>
+          <div class="tm-kpi-val">{{ ayoStats.creditos }}</div>
+          <div class="tm-kpi-sub">Disponibles</div>
         </div>
-        <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center relative z-10">
-            <span class="bg-indigo-100 p-2 rounded-lg mr-3">
-                <img src="assets/icons/curso-linea.png" class="w-16 h-16 object-contain" alt="Icono Curso">
-            </span>
-            Detalles del Programa
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 relative z-10">
-             <!-- Idioma -->
-             <div class="group p-4 rounded-xl bg-gray-50 flex items-center gap-4">
-                <div class="bg-white p-2 rounded-lg shadow-sm">
-                    <img src="assets/icons/idioma.png" class="w-8 h-8 object-contain" alt="Idioma">
-                </div>
-                <div>
-                    <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider mb-1 block">Idioma</span>
-                    <span class="text-lg font-bold text-gray-900">{{ ayoStats.idioma }}</span>
-                </div>
-             </div>
-             <!-- Nivel -->
-             <div class="group p-4 rounded-xl bg-gray-50 flex items-center gap-4">
-                <div class="bg-white p-2 rounded-lg shadow-sm">
-                    <img src="assets/icons/nivel.png" class="w-8 h-8 object-contain" alt="Nivel">
-                </div>
-                <div>
-                    <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider mb-1 block">Nivel</span>
-                    <span class="text-lg font-bold text-gray-900">{{ ayoStats.nivel }}</span>
-                </div>
-             </div>
-             <!-- Subcategoría -->
-             <div class="group p-4 rounded-xl bg-gray-50 flex items-center gap-4">
-                <div class="bg-white p-2 rounded-lg shadow-sm">
-                    <img src="assets/icons/subcategoria.png" class="w-12 h-12 object-contain" alt="Subcategoría">
-                </div>
-                <div>
-                    <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider mb-1 block">Subcategoría</span>
-                    <span class="text-lg font-bold text-gray-900">{{ ayoStats.subcategoria }}</span>
-                </div>
-             </div>
-             <!-- Temática -->
-             <div class="group p-4 rounded-xl bg-gray-50 flex items-center gap-4">
-                <div class="bg-white p-2 rounded-lg shadow-sm">
-                    <img src="assets/icons/tematica.png" class="w-12 h-12 object-contain" alt="Temática">
-                </div>
-                <div>
-                    <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider mb-1 block">Temática</span>
-                    <span class="text-lg font-bold text-gray-900">{{ ayoStats.tematica }}</span>
-                </div>
-             </div>
+        <div class="tm-kpi tm-kpi-verde">
+          <div class="tm-kpi-eti">Estado de cuenta
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h6m-6 4h6m-6 4h3M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg></span>
+          </div>
+          <div class="tm-kpi-val truncate" title="{{ ayoStats.estado_cuenta }}">{{ ayoStats.estado_cuenta }}</div>
+          <div class="tm-kpi-sub">Según tus pagos</div>
+        </div>
+        <div class="tm-kpi tm-kpi-morado">
+          <div class="tm-kpi-eti">Resultado del test
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></span>
+          </div>
+          <div class="tm-kpi-val">{{ ayoStats.resultado_test }} / 10</div>
+          <div class="tm-kpi-sub">Prueba de nivel</div>
+        </div>
+        <div class="tm-kpi tm-kpi-naranja">
+          <div class="tm-kpi-eti">Calificación
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.11 5.52.44c.5.04.7.66.32.99l-4.2 3.6 1.28 5.38a.56.56 0 01-.84.61L12 16.77l-4.73 2.86a.56.56 0 01-.84-.61l1.28-5.38-4.2-3.6a.56.56 0 01.32-.99l5.52-.44 2.13-5.11z"/></svg></span>
+          </div>
+          <div class="tm-kpi-val">{{ ayoStats.calificacion }}</div>
+          <div class="tm-kpi-sub">Promedio de tus clases</div>
         </div>
       </div>
 
-      <!-- Métricas Generales -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">
-        <!-- Créditos -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 border-l-4 border-blue-500 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2">
-             <p class="text-lg font-bold text-gray-500 uppercase">Créditos</p>
-             <div class="rounded-full p-2">
-                <img src="assets/icons/precio.png" class="w-12 h-12 object-contain" alt="Créditos">
-             </div>
+      <div class="tm-rejilla tm-g2">
+        <div class="tm-tarjeta">
+          <div class="tm-tarjeta-cab"><h3>Detalles del programa</h3></div>
+          <div class="tm-tarjeta-cuerpo">
+            <div class="tm-dato"><span>Idioma</span><b>{{ ayoStats.idioma }}</b></div>
+            <div class="tm-dato"><span>Nivel</span><b>{{ ayoStats.nivel }}</b></div>
+            <div class="tm-dato"><span>Subcategoría</span><b>{{ ayoStats.subcategoria }}</b></div>
+            <div class="tm-dato" style="border-bottom: 0;"><span>Temática</span><b>{{ ayoStats.tematica }}</b></div>
           </div>
-          <p class="text-4xl font-bold text-gray-900 text-center">{{ ayoStats.creditos }}</p>
         </div>
-
-        <!-- Reuniones -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 border-l-4 border-purple-500 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2">
-             <p class="text-lg font-bold text-gray-500 uppercase">Reuniones</p>
-             <div class="rounded-full p-2">
-                <img src="assets/icons/calendario.png" class="w-12 h-12 object-contain" alt="Reuniones">
-             </div>
+        <div class="tm-tarjeta">
+          <div class="tm-tarjeta-cab"><h3>Reuniones</h3><span class="tm-sub">{{ ayoStats.reuniones_meet?.length || 0 }} por semana</span></div>
+          <div class="tm-tarjeta-cuerpo">
+            @for (reunion of ayoStats.reuniones_meet; track $index) {
+              <div class="tm-dato"><span>{{ reunion.DIA }}</span><b>{{ reunion.HORA_INICIO }} – {{ reunion.HORA_FIN }}</b></div>
+            } @empty {
+              <div class="tm-vacio" style="padding: 24px 0;">No tienes reuniones programadas.</div>
+            }
           </div>
-          @if (ayoStats.reuniones_meet && ayoStats.reuniones_meet.length > 0) {
-            <div class="mt-3 flex flex-col gap-2 justify-center h-full">
-              @for (reunion of ayoStats.reuniones_meet; track $index) {
-                <div class="flex justify-between items-center bg-purple-50 rounded-lg px-3 py-2">
-                    <span class="text-base font-bold text-gray-700">{{ reunion.DIA }}</span>
-                    <span class="text-sm font-bold text-purple-600 bg-white px-2 py-1 rounded border border-purple-100">{{ reunion.HORA_INICIO }} - {{ reunion.HORA_FIN }}</span>
-                </div>
-              }
-            </div>
-          } @else {
-             <p class="text-4xl font-bold text-gray-900 text-center">0</p>
-          }
-        </div>
-
-        <!-- Estado de Cuenta -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 border-l-4 border-green-500 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2">
-             <p class="text-lg font-bold text-gray-500 uppercase">Estado Cuenta</p>
-             <div class="rounded-full p-2">
-                <img src="assets/icons/accounts-receivable.png" class="w-12 h-12 object-contain" alt="Estado Cuenta">
-             </div>
-          </div>
-          <p class="text-3xl font-bold text-gray-900 text-center truncate" title="{{ ayoStats.estado_cuenta }}">{{ ayoStats.estado_cuenta }}</p>
-        </div>
-
-        <!-- Resultado Test -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 border-l-4 border-cyan-500 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2">
-             <p class="text-lg font-bold text-gray-500 uppercase">Resultado Test</p>
-             <div class=" rounded-full p-2">
-                <img src="assets/icons/test.png" class="w-12 h-12 object-contain" alt="Resultado Test">
-             </div>
-          </div>
-          <p class="text-4xl font-bold text-gray-900 text-center">{{ ayoStats.resultado_test }} / 10</p>
-        </div>
-
-        <!-- Calificación -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 border-l-4 border-yellow-500 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2">
-             <p class="text-lg font-bold text-gray-500 uppercase">Calificación</p>
-             <div class="rounded-full p-2">
-                <img src="assets/icons/calificacion.png" class="w-12 h-12 object-contain" alt="Calificación">
-             </div>
-          </div>
-          <p class="text-4xl font-bold text-gray-900 text-center">{{ ayoStats.calificacion }}</p>
         </div>
       </div>
     } @else if (isRector || isSales) {
-      <!-- Stats Cards para Rector -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <!-- Estudiantes Inscritos -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 border-l-4 border-blue-500">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Estudiantes Inscritos</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{{ rectorStats.totalStudentsEnrolled }}</p>
-            </div>
-            <div class="bg-blue-100 rounded-full p-3">
-              <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-              </svg>
-            </div>
+      <!-- Rector / Ventas -->
+      <div class="tm-kpis">
+        <div class="tm-kpi tm-kpi-verde">
+          <div class="tm-kpi-eti">Estudiantes inscritos
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-6-9v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg></span>
           </div>
+          <div class="tm-kpi-val">{{ rectorStats.totalStudentsEnrolled | number:'1.0-0':'es-CO' }}</div>
+          <div class="tm-kpi-sub">En total</div>
         </div>
-
-        <!-- Estudiantes con Estado Pendiente -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 border-l-4 border-orange-500">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Cuentas Pendientes</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{{ rectorStats.totalStudentsWithPendingStatus }}</p>
-            </div>
-            <div class="bg-orange-100 rounded-full p-3">
-              <svg class="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-            </div>
+        <div class="tm-kpi tm-kpi-naranja">
+          <div class="tm-kpi-eti">Cuentas pendientes
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
           </div>
+          <div class="tm-kpi-val">{{ rectorStats.totalStudentsWithPendingStatus | number:'1.0-0':'es-CO' }}</div>
+          <div class="tm-kpi-sub">Con saldo por pagar</div>
         </div>
-
-        <!-- Estudiantes con Estado Pagado -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 border-l-4 border-green-500">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Cuentas Pagadas</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{{ rectorStats.totalStudentsWithPaidStatus }}</p>
-            </div>
-            <div class="bg-green-100 rounded-full p-3">
-              <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-            </div>
+        <div class="tm-kpi tm-kpi-azul">
+          <div class="tm-kpi-eti">Cuentas pagadas
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
           </div>
+          <div class="tm-kpi-val">{{ rectorStats.totalStudentsWithPaidStatus | number:'1.0-0':'es-CO' }}</div>
+          <div class="tm-kpi-sub"><span class="tm-sube">{{ avanceCuentasRector | number:'1.0-1':'es-CO' }} %</span> del total de cuentas</div>
         </div>
-
-        <!-- Pines Entregados -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 border-l-4 border-purple-500">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Pines Entregados</p>
-              <p class="text-3xl font-bold text-gray-900 mt-2">{{ rectorStats.totalPinsDelivered }}</p>
-            </div>
-            <div class="bg-purple-100 rounded-full p-3">
-              <svg class="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1721 9z"/>
-              </svg>
-            </div>
+        <div class="tm-kpi tm-kpi-morado">
+          <div class="tm-kpi-eti">Pines entregados
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg></span>
           </div>
+          <div class="tm-kpi-val">{{ rectorStats.totalPinsDelivered | number:'1.0-0':'es-CO' }}</div>
+          <div class="tm-kpi-sub">A los estudiantes</div>
         </div>
-
       </div>
 
-      <!-- Resumen para Rector -->
-      <div class="grid grid-cols-1 lg:grid-cols-1 gap-6 mb-8">
+      <div class="tm-tarjeta">
+        <div class="tm-tarjeta-cab">
+          <div>
+            <h3>Avance de pagos</h3>
+            <div class="tm-sub">Cuentas pagadas frente a las pendientes</div>
+          </div>
+        </div>
+        <div class="tm-tarjeta-cuerpo">
+          <div class="flex items-end justify-between gap-4 mb-3">
+            <div class="tm-porc">{{ avanceCuentasRector | number:'1.0-1':'es-CO' }} %</div>
+            <span class="text-[12.5px] text-slate-500">{{ rectorStats.totalStudentsWithPaidStatus }} pagadas · {{ rectorStats.totalStudentsWithPendingStatus }} pendientes</span>
+          </div>
+          <div class="tm-barra"><i [style.width.%]="avanceCuentasRector"></i></div>
+        </div>
       </div>
     } @else {
-      <!-- Dashboard para Administrador (mantener el original) -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        <!-- Pagos del Mes -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 border-l-4 border-green-500">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Pagos del Mes</p>
-              <p class="text-2xl font-bold text-gray-900 mt-2">{{ formatCurrency(stats.monthlyPayments) }}</p>
-            </div>
-            <div class="bg-green-100 rounded-full p-3">
-              <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-            </div>
+      <!-- Administrador / CEO -->
+      <div class="tm-kpis">
+        <div class="tm-kpi tm-kpi-azul">
+          <div class="tm-kpi-eti">Recaudo del mes
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg></span>
           </div>
+          <div class="tm-kpi-val">{{ formatCurrency(stats.monthlyPayments) }}</div>
+          <div class="tm-kpi-sub">Pagos recibidos en {{ mesActual.toLowerCase() }}</div>
         </div>
-
-        <!-- Total Cuentas Por Cobrar -->
-        <div class="bg-white rounded-2xl shadow-xl p-6 border-l-4 border-red-500">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm font-medium text-gray-600 uppercase tracking-wide">Total Cuentas Por Cobrar</p>
-              <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.totalPendingAccountsReceivable }}</p>
-            </div>
-            <div class="bg-red-100 rounded-full p-3">
-              <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-              </svg>
-            </div>
+        <div class="tm-kpi tm-kpi-naranja">
+          <div class="tm-kpi-eti">Cuentas por cobrar
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h6m-6 4h6m-6 4h3M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg></span>
           </div>
+          <div class="tm-kpi-val">{{ stats.totalPendingAccountsReceivable | number:'1.0-0':'es-CO' }}</div>
+          <div class="tm-kpi-sub">Cuentas pendientes</div>
+        </div>
+        <div class="tm-kpi tm-kpi-morado">
+          <div class="tm-kpi-eti">Total por cobrar
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+          </div>
+          <div class="tm-kpi-val">{{ formatCurrency(stats.totalAmountReceivable) }}</div>
+          <div class="tm-kpi-sub">Valor de las cuentas pendientes</div>
+        </div>
+        <div class="tm-kpi tm-kpi-rojo">
+          <div class="tm-kpi-eti">Saldo pendiente
+            <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+          </div>
+          <div class="tm-kpi-val">{{ formatCurrency(stats.pendingPayments) }}</div>
+          <div class="tm-kpi-sub"><span class="tm-sube">{{ getPaymentProgress() | number:'1.0-1':'es-CO' }} %</span> ya abonado</div>
         </div>
       </div>
 
-      <!-- Financial Summary para Administrador -->
-      @if (!isRector) {
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <!-- Resumen Financiero -->
-          <div class="bg-white rounded-2xl shadow-xl p-8">
-            <div class="flex items-center mb-6">
-              <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-full p-3 mr-4">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
-                </svg>
-              </div>
-              <h3 class="text-xl font-bold text-gray-900">Resumen Financiero</h3>
+      <div class="tm-rejilla tm-g2">
+        <!-- Últimos pagos -->
+        <div class="tm-tarjeta min-w-0">
+          <div class="tm-tarjeta-cab">
+            <div>
+              <h3>Últimos pagos</h3>
+              <div class="tm-sub">Los 5 pagos más recientes</div>
             </div>
-            <div class="space-y-4">
-              <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg">
-                <span class="text-gray-600 font-medium">Total por Cobrar:</span>
-                <span class="text-xl font-bold text-gray-900">{{ formatCurrency(stats.totalAmountReceivable) }}</span>
-              </div>
-              <div class="flex justify-between items-center p-4 bg-green-50 rounded-lg">
-                <span class="text-gray-600 font-medium">Total Pagado del Mes:</span>
-                <span class="text-xl font-bold text-green-600">{{ formatCurrency(stats.totalPaidAmount) }}</span>
-              </div>
-              <div class="flex justify-between items-center p-4 bg-red-50 rounded-lg">
-                <span class="text-gray-600 font-medium">Saldo Pendiente:</span>
-                <span class="text-xl font-bold text-red-600">{{ formatCurrency(stats.pendingPayments) }}</span>
-              </div>
-            </div>
+            <a routerLink="/private/payments" class="ml-auto text-[12.5px] font-semibold text-[#2563EB] hover:underline">Ver todos →</a>
           </div>
-          <!-- Progress Chart -->
-          <div class="bg-white rounded-2xl shadow-xl p-8">
-            <div class="flex items-center mb-6">
-              <div class="bg-gradient-to-r from-green-600 to-teal-600 rounded-full p-3 mr-4">
-                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                </svg>
-              </div>
-              <h3 class="text-xl font-bold text-gray-900">Progreso de Pagos</h3>
+          @if (cargandoPagos) {
+            <div class="tm-vacio"><div class="tm-cargando"></div>Cargando pagos…</div>
+          } @else if (errorPagos) {
+            <div class="tm-vacio">No se pudieron cargar los últimos pagos.</div>
+          } @else if (ultimosPagos.length === 0) {
+            <div class="tm-vacio">Aún no hay pagos registrados.</div>
+          } @else {
+            <div class="tm-tabla-cont">
+              <table class="tm-tabla tm-tabla-cel">
+                <thead>
+                  <tr>
+                    <th>Pagador</th>
+                    <th>Método</th>
+                    <th class="tm-num">Valor</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (pago of ultimosPagos; track pago.id; let i = $index) {
+                    <tr>
+                      <td>
+                        <div class="tm-per">
+                          <span class="tm-avatar" [style.background]="coloresAvatar[i % coloresAvatar.length]">{{ iniciales(pago.pagador) }}</span>
+                          <div><b>{{ pago.pagador || 'Sin nombre' }}</b><span>{{ haceCuanto(pago.fecha_pago) }}</span></div>
+                        </div>
+                      </td>
+                      <td>{{ metodoPago(pago.metodo_pago) }}</td>
+                      <td class="tm-num"><b>{{ formatCurrency(pago.valor || 0) }}</b></td>
+                      <td><span class="tm-estado" [ngClass]="claseEstadoPago(pago.estado)">{{ textoEstadoPago(pago.estado) }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
-            <div class="text-center mb-6">
-              <div class="text-2xl font-bold text-gray-900 mb-2">{{ getPaymentProgress().toFixed(1) }}%</div>
-              <p class="text-gray-600">Abonado de las cuentas pendientes</p>
-            </div>
-            <!-- Progress Bar -->
-            <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
-              <div class="bg-gradient-to-r from-green-500 to-teal-500 h-4 rounded-full transition-all duration-500"
-              [style.width.%]="getPaymentProgress()"></div>
-            </div>
-            <div class="flex justify-between text-sm text-gray-600">
-              <span>0%</span>
-              <span>50%</span>
-              <span>100%</span>
-            </div>
-          </div>
+          }
         </div>
-      }
+
+        <div class="flex flex-col gap-4 min-w-0">
+          <!-- Progreso de pagos / resumen financiero -->
+          <div class="tm-tarjeta">
+            <div class="tm-tarjeta-cab">
+              <div>
+                <h3>Progreso de pagos</h3>
+                <div class="tm-sub">Abonado de las cuentas pendientes</div>
+              </div>
+            </div>
+            <div class="tm-tarjeta-cuerpo">
+              <div class="tm-porc mb-3">{{ getPaymentProgress() | number:'1.1-1':'es-CO' }} %</div>
+              <div class="tm-barra"><i [style.width.%]="getPaymentProgress()"></i></div>
+              <div class="flex justify-between text-[11.5px] text-slate-400 mt-1.5 mb-2"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+              <div class="tm-dato"><span>Total por cobrar</span><b>{{ formatCurrency(stats.totalAmountReceivable) }}</b></div>
+              <div class="tm-dato"><span>Total pagado del mes</span><b class="text-[#047857]">{{ formatCurrency(stats.totalPaidAmount) }}</b></div>
+              <div class="tm-dato" style="border-bottom: 0;"><span>Saldo pendiente</span><b class="text-[#B91C1C]">{{ formatCurrency(stats.pendingPayments) }}</b></div>
+            </div>
+          </div>
+
+          <!-- Estudiantes por programa: solo hay datos cuando se usa el cálculo de respaldo (cuentas cargadas) -->
+          @if (cursosConEstudiantes.length > 0) {
+            <div class="tm-tarjeta">
+              <div class="tm-tarjeta-cab"><h3>Estudiantes por programa</h3></div>
+              <ul class="tm-lista">
+                @for (item of cursosConEstudiantes; track item.course.id; let i = $index) {
+                  <li>
+                    <span class="tm-punto" [style.background]="coloresAvatar[i % coloresAvatar.length]"></span>
+                    <div class="flex-1 min-w-0">
+                      <b class="font-semibold block truncate">{{ item.course.nombre }}</b>
+                      <div class="tm-barra"><i [style.width.%]="(item.studentCount / maxEstudiantesCurso) * 100" [style.background]="coloresAvatar[i % coloresAvatar.length]"></i></div>
+                    </div>
+                    <b class="tm-num font-semibold">{{ item.studentCount }}</b>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </div>
     }
   }
 </div>

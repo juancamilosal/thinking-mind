@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { CanActivateFn } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn } from '@angular/router';
 import { StorageServices } from '../services/storage.services';
 import { LoginService } from '../services/login.service';
 import { Observable, of } from 'rxjs';
@@ -49,4 +49,13 @@ export const authGuard: CanActivateFn = (route, state): Observable<boolean> | bo
       return of(false);
     })
   );
+};
+
+/** Con una clave temporal asignada por el administrador, solo se puede entrar a crear la clave propia. */
+export const claveTemporalGuard: CanActivateChildFn = (route, state) => {
+  const usuario = StorageServices.getCurrentUser();
+  if (usuario?.debe_cambiar_clave === true && !state.url.startsWith('/private/cambiar-clave')) {
+    return inject(Router).parseUrl('/private/cambiar-clave');
+  }
+  return true;
 };

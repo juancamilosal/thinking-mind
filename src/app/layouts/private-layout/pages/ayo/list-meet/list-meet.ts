@@ -1318,6 +1318,14 @@ export class ListMeet implements OnInit {
     this.refreshProgramasSilently();
   }
 
+  /** Nombre del idioma para la cabecera (vista). */
+  get nombreIdioma(): string {
+    const l = (this.selectedLanguage || '').toUpperCase();
+    if (l.startsWith('INGL')) return 'Inglés';
+    if (l.startsWith('FRANC')) return 'Francés';
+    return this.selectedLanguage || '';
+  }
+
   goBack(): void {
     if (this.showStudentPanel) {
       this.closeStudentPanel();

@@ -7,6 +7,26 @@ import { expand, reduce, tap } from 'rxjs/operators';
 import { ResponseAPI } from '../models/ResponseAPI';
 import { AccountReceivable } from '../models/AccountReceivable';
 import { environment } from '../../../environments/environment';
+import { EdicionesArchivadasService } from './ediciones-archivadas.service';
+
+/**
+ * Campos que usan Inscripciones y Camisetas. Se piden uno a uno en colegio, rector y acudiente:
+ * con «*» Directus devolvía además las listas de todos los estudiantes y cuentas relacionados,
+ * repetidas en cada cuenta, y la consulta pesaba casi el doble.
+ */
+const COLEGIO = ['id', 'nombre', 'ciudad', 'direccion', 'celular'];
+const RECTOR = ['id', 'first_name', 'last_name', 'email'];
+const ACUDIENTE = ['id', 'tipo_documento', 'nombre', 'apellido', 'celular', 'email', 'direccion', 'numero_documento'];
+const con = (prefijo: string, campos: string[]) => campos.map(c => `${prefijo}.${c}`);
+const bloque = (p: string) => [
+  `${p}estudiante_id.*`,
+  ...con(`${p}estudiante_id.colegio_id`, COLEGIO),
+  ...con(`${p}estudiante_id.colegio_id.rector_id`, RECTOR),
+  ...con(`${p}cliente_id`, ACUDIENTE),
+  `${p}curso_id.*`,
+  `${p}pagos.*`
+];
+const CAMPOS_CUENTAS = ['*', ...bloque(''), 'id_inscripcion.*', ...bloque('id_inscripcion.')].join(',');
 
 @Injectable({
   providedIn: 'root'
@@ -14,7 +34,7 @@ import { environment } from '../../../environments/environment';
 export class SchoolWithPaymentsService {
   private apiUrl: string = environment.accountsReceivable;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private archivadas: EdicionesArchivadasService) {}
 
   private buildAccountsWithPaymentsParams(
     page: number,
@@ -28,12 +48,16 @@ export class SchoolWithPaymentsService {
     onlyActivePrograms: boolean = false
   ): any {
     const params: any = {
-      fields: '*,estudiante_id.*,estudiante_id.colegio_id.*,estudiante_id.colegio_id.rector_id.*,cliente_id.*,curso_id.*,pagos.*,id_inscripcion.*,id_inscripcion.estudiante_id.*,id_inscripcion.estudiante_id.colegio_id.*,id_inscripcion.estudiante_id.colegio_id.rector_id.*,id_inscripcion.cliente_id.*,id_inscripcion.curso_id.*,id_inscripcion.pagos.*',
+      fields: CAMPOS_CUENTAS,
       page: page.toString(),
       limit: limit.toString(),
       meta: 'total_count,filter_count',
       // Filtrar solo cuentas de curso (no inscripción)
-      'filter[es_inscripcion][_eq]': 'FALSE'
+      'filter[es_inscripcion][_eq]': 'FALSE',
+      // Las cuentas archivadas (estudiante o edición archivada) no se muestran en los listados activos
+      'filter[fecha_archivado][_null]': 'true',
+      // Las cuentas cuyos fondos se trasladaron a otra cuenta tampoco (el estudiante quedó inscrito en la cuenta destino)
+      'filter[estado][_neq]': 'FONDOS TRASLADADOS'
     };
 
     if (schoolId && schoolId.trim()) {
@@ -77,6 +101,11 @@ export class SchoolWithPaymentsService {
       const edition = editionFilter.trim();
       params[`filter[_and][${andIndex}][_or][0][edicion_programa][_eq]`] = edition;
       params[`filter[_and][${andIndex}][_or][1][id_inscripcion][edicion_programa][_eq]`] = edition;
+      // Un número solo también busca esa edición en cualquier año (2026-1, 2027-1…)
+      if (/^\d+$/.test(edition)) {
+        params[`filter[_and][${andIndex}][_or][2][edicion_programa][_ends_with]`] = `-${edition}`;
+        params[`filter[_and][${andIndex}][_or][3][id_inscripcion][edicion_programa][_ends_with]`] = `-${edition}`;
+      }
       andIndex++;
     }
 
@@ -128,10 +157,21 @@ export class SchoolWithPaymentsService {
     onlyWithSaldo: boolean = false,
     editionFilter?: string
   ): Observable<ResponseAPI<AccountReceivable[]>> {
-    return this.fetchAccountsWithPaymentsPage(page, limit, searchTerm, yearFilter, sortByInscription, undefined, onlyWithSaldo, editionFilter);
+    // Los estudiantes de ediciones archivadas no aparecen en los listados activos
+    return this.fetchAccountsWithPaymentsPage(page, limit, searchTerm, yearFilter, sortByInscription, undefined, onlyWithSaldo, editionFilter).pipe(this.archivadas.sinArchivadas());
   }
 
   getAccountsWithPaymentsAll(
+    searchTerm?: string,
+    yearFilter?: string,
+    sortByInscription: boolean = false,
+    onlyWithSaldo: boolean = false,
+    editionFilter?: string
+  ): Observable<ResponseAPI<AccountReceivable[]>> {
+    return this.getAccountsWithPaymentsAllCompleto(searchTerm, yearFilter, sortByInscription, onlyWithSaldo, editionFilter).pipe(this.archivadas.sinArchivadas());
+  }
+
+  private getAccountsWithPaymentsAllCompleto(
     searchTerm?: string,
     yearFilter?: string,
     sortByInscription: boolean = false,
@@ -200,10 +240,22 @@ export class SchoolWithPaymentsService {
     editionFilter?: string,
     onlyActivePrograms: boolean = false
   ): Observable<ResponseAPI<AccountReceivable[]>> {
-    return this.fetchAccountsWithPaymentsPage(page, limit, undefined, yearFilter, sortByInscription, schoolId, onlyWithSaldo, editionFilter, onlyActivePrograms);
+    return this.fetchAccountsWithPaymentsPage(page, limit, undefined, yearFilter, sortByInscription, schoolId, onlyWithSaldo, editionFilter, onlyActivePrograms).pipe(this.archivadas.sinArchivadas());
   }
 
   getAccountsWithPaymentsBySchoolAll(
+    schoolId: string,
+    searchTerm?: string,
+    yearFilter?: string,
+    sortByInscription: boolean = false,
+    onlyWithSaldo: boolean = false,
+    editionFilter?: string,
+    onlyActivePrograms: boolean = false
+  ): Observable<ResponseAPI<AccountReceivable[]>> {
+    return this.getAccountsWithPaymentsBySchoolAllCompleto(schoolId, searchTerm, yearFilter, sortByInscription, onlyWithSaldo, editionFilter, onlyActivePrograms).pipe(this.archivadas.sinArchivadas());
+  }
+
+  private getAccountsWithPaymentsBySchoolAllCompleto(
     schoolId: string,
     searchTerm?: string,
     yearFilter?: string,

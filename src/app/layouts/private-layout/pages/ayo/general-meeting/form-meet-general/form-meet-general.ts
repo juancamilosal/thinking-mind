@@ -23,7 +23,7 @@ declare var google: any;
     ReactiveFormsModule
   ],
   templateUrl: './form-meet-general.html',
-  styleUrl: './form-meet-general.css'
+  styleUrls: ['./form-meet-general.css', '../../form-programa-ayo/form-programa-ayo.css', '../../../courses/programas.css']
 })
 export class FormMeetGeneralComponent implements OnInit {
   @Input() selectedCourse: Course | null = null;

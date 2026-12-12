@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
-import {map} from 'rxjs/operators';
+import {Observable, of} from 'rxjs';
+import {catchError, map, switchMap} from 'rxjs/operators';
 import {ResponseAPI} from '../models/ResponseAPI';
 import {environment} from '../../../environments/environment';
 import {
@@ -170,6 +170,15 @@ export class AccountReceivableService {
       params[`filter[_and][${nextAndIndex}][_or][0][curso_id][id][_eq]`] = filterParams.programa_id;
       params[`filter[_and][${nextAndIndex}][_or][1][id_inscripcion][curso_id][id][_eq]`] = filterParams.programa_id;
       nextAndIndex++;
+    }
+
+    // Filtro por edición del programa («sin-edicion» = cuentas sin edición)
+    if (filterParams.edicion) {
+      if (filterParams.edicion === 'sin-edicion') {
+        params['filter[edicion_programa][_null]'] = 'true';
+      } else {
+        params['filter[edicion_programa][_eq]'] = filterParams.edicion;
+      }
     }
 
     // Filtro por fecha de finalización
@@ -456,7 +465,52 @@ export class AccountReceivableService {
   }
 
   updateAccountReceivable(id: string, accountReceivable: any): Observable<ResponseAPI<any>> {
-    return this.http.patch<ResponseAPI<any>>(`${this.apiUrl}/${id}`, accountReceivable);
+    const patch$ = this.http.patch<ResponseAPI<any>>(`${this.apiUrl}/${id}`, accountReceivable);
+    if (accountReceivable?.estado !== 'PAGADA') return patch$;
+    // Si la cuenta quedó pagada, Directus decide si es de segundo/tercer hermano y debe quedar POR VALIDAR
+    return patch$.pipe(
+      switchMap(res => this.revisarValidacionHermano(id).pipe(map(estado => {
+        if (estado === 'POR VALIDAR' && res?.data) res.data.estado = 'POR VALIDAR';
+        return res;
+      })))
+    );
+  }
+
+  /** Devuelve 'POR VALIDAR' si la cuenta de hermano quedó pendiente de validación; null en cualquier otro caso. */
+  revisarValidacionHermano(id: string): Observable<string | null> {
+    return this.http.post<any>(environment.hermanos_decidir, { cuenta_cobrar_id: id }).pipe(
+      map(r => (r?.estado === 'POR VALIDAR' ? 'POR VALIDAR' : null)),
+      catchError(() => of(null))
+    );
+  }
+
+  /** Validación de parentesco ya registrada para este estudiante con este acudiente (la más reciente). */
+  getValidacionHermano(estudianteId: string, clienteId: string): Observable<any | null> {
+    const params: any = {
+      'filter[estudiante_id][_eq]': estudianteId,
+      'filter[cliente_id][_eq]': clienteId,
+      fields: 'id,date_created,documento.id,documento.filename_download,documento.type,user_created.first_name,user_created.last_name,cuenta_cobrar_id',
+      sort: '-date_created',
+      limit: '1'
+    };
+    return this.http.get<ResponseAPI<any[]>>(environment.validaciones_hermanos, { params }).pipe(
+      map(r => (r?.data && r.data[0]) || null),
+      catchError(() => of(null))
+    );
+  }
+
+  /** Guarda el documento de parentesco y deja la cuenta PAGADA (validada). */
+  validarCuentaHermano(cuenta: { id: string; estudianteId: string; clienteId: string }, documentoId: string | null): Observable<any> {
+    const registrar$ = documentoId
+      ? this.http.post<any>(environment.validaciones_hermanos, {
+          estudiante_id: cuenta.estudianteId, cliente_id: cuenta.clienteId, cuenta_cobrar_id: cuenta.id, documento: documentoId
+        })
+      : of(null);
+    return registrar$.pipe(
+      switchMap(() => this.http.patch<any>(`${this.apiUrl}/${cuenta.id}`, { estado: 'PAGADA', validacion_hermano: 'VALIDADA' })),
+      // Mismo correo de confirmación que reciben las demás inscripciones al quedar pagadas
+      switchMap(res => this.http.post<any>(environment.bienvenida, { id_cuenta_cobro: cuenta.id }).pipe(map(() => res), catchError(() => of(res))))
+    );
   }
 
   deleteAccountReceivable(id: string): Observable<ResponseAPI<any>> {

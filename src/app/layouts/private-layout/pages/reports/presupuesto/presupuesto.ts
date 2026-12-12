@@ -10,7 +10,8 @@ import { BudgetService } from '../../../../../core/services/budget.service';
   selector: 'app-presupuesto',
   standalone: true,
   imports: [ReactiveFormsModule, CommonModule],
-  templateUrl: './presupuesto.html'
+  templateUrl: './presupuesto.html',
+  styleUrl: './presupuesto.scss'
 })
 export class Presupuesto implements OnInit {
   presupuestoForm!: FormGroup;

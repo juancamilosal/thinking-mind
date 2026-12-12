@@ -24,7 +24,7 @@ declare var google: any;
     ReactiveFormsModule
   ],
   templateUrl: './form-programa-ayo.html',
-  styleUrl: './form-programa-ayo.css'
+  styleUrls: ['./form-programa-ayo.css', '../../courses/programas.css']
 })
 export class FormProgramaAyoComponent implements OnInit, OnChanges {
   @Input() idioma: string;

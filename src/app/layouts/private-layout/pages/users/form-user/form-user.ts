@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { UserService } from '../../../../../core/services/user.service';
 import { SchoolService } from '../../../../../core/services/school.service';
@@ -7,13 +7,49 @@ import { User } from '../../../../../core/models/User';
 import { School } from '../../../../../core/models/School';
 import { Role } from '../../../../../core/services/role.service';
 import {Roles} from '../../../../../core/const/Roles';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-form-user',
   standalone: true,
-  imports: [ReactiveFormsModule, AppButtonComponent],
-  templateUrl: './form-user.html'
+  imports: [ReactiveFormsModule],
+  templateUrl: './form-user.html',
+  styles: [`
+    .fu-temporal { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px dashed var(--tm-borde); border-radius: 14px; background: #F8FAFC; margin-bottom: 14px; }
+    .fu-temporal-txt { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--tm-gris); }
+    .fu-temporal-txt b { color: var(--tm-noche); font-size: 13.5px; }
+    .fu-clave { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 14px; background: #ECFDF5; border: 1px solid #A7F3D0; margin-bottom: 14px; }
+    .fu-clave > div { flex: 1; display: flex; flex-direction: column; }
+    .fu-clave-eti { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #047857; }
+    .fu-clave code { font-size: 22px; font-weight: 700; letter-spacing: .04em; color: #064E3B; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .fu-clave p { flex-basis: 100%; margin: 0; font-size: 12.5px; color: #047857; }
+    .tm-form { display: flex; flex-direction: column; gap: 16px; }
+    .tm-form .tm-campo { width: 100%; padding: 10px 12px; font-size: 13.5px; }
+    .tm-form .tm-campo.tm-campo-error { border-color: #FCA5A5; }
+    .tm-etq { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .tm-etq i { color: #DC2626; font-style: normal; }
+    .tm-err { font-size: 12px; color: #B91C1C; margin-top: 5px; }
+    .tm-ayuda { font-size: 12px; color: #64748B; margin-top: 5px; }
+    .tm-ojo { position: absolute; top: 0; bottom: 0; right: 0; padding: 0 12px; display: flex; align-items: center; color: #94A3B8; }
+    .tm-ojo svg { width: 18px; height: 18px; }
+    .tm-lista-col { position: absolute; z-index: 10; left: 0; right: 0; margin-top: 4px; background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 16px 32px -16px rgba(15,23,42,.25); max-height: 240px; overflow-y: auto; }
+    .tm-lista-col button { display: block; width: 100%; text-align: left; padding: 10px 14px; border-bottom: 1px solid #EEF2F7; }
+    .tm-lista-col button:last-child { border-bottom: 0; }
+    .tm-lista-col button:hover, .tm-lista-col button:focus { background: #EFF6FF; outline: none; }
+    .tm-lista-col .tm-aviso { padding: 12px 14px; font-size: 13px; color: #64748B; display: flex; align-items: center; gap: 8px; justify-content: center; }
+    .tm-elegido { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #A7F3D0; background: #ECFDF5; color: #047857; border-radius: 11px; padding: 10px 12px; font-size: 13.5px; font-weight: 600; }
+    .tm-alerta { border: 1px solid #FECACA; background: #FEF2F2; color: #B91C1C; border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+    .tm-pie { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+    .tm-giro { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; animation: tm-giro .8s linear infinite; }
+    .tm-giro-azul { border-color: #DBEAFE; border-top-color: #2563EB; }
+    @keyframes tm-giro { to { transform: rotate(360deg); } }
+    .tm-fondo-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .45); backdrop-filter: blur(2px); }
+    .tm-modal { background: #fff; border-radius: 18px; width: 100%; max-width: 440px; padding: 22px; box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .35); }
+    .fu-cuenta { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #E2E8F0; }
+    .fu-cuenta-cab { margin-bottom: 12px; }
+    .fu-cuenta-cab h4 { font-size: 13.5px; font-weight: 600; color: #0F172A; }
+    .fu-cuenta-cab span { font-size: 12px; color: #64748B; }
+    @media (max-width: 640px) { .tm-pie .tm-btn { flex: 1; } }
+  `]
 })
 export class FormUser implements OnInit {
   @Input() editMode: boolean = false;
@@ -36,13 +72,25 @@ export class FormUser implements OnInit {
   isLoadingSchools = false;
   isSchoolSelected = false;
   protected readonly roles = Roles;
+  /** Bancos y billeteras más usados en Colombia (se puede escribir otro). */
+  readonly bancos = ['Bancolombia', 'Banco de Bogotá', 'Davivienda', 'BBVA Colombia', 'Banco de Occidente', 'Banco Popular',
+    'Banco AV Villas', 'Banco Caja Social', 'Scotiabank Colpatria', 'Banco Agrario', 'Itaú', 'Banco Falabella',
+    'Banco Pichincha', 'Bancoomeva', 'Banco GNB Sudameris', 'Banco Finandina', 'Banco Serfinanza', 'Banco W',
+    'Bancamía', 'Banco Mundo Mujer', 'Lulo Bank', 'Nu Colombia', 'Nequi', 'Daviplata', 'RappiPay', 'Confiar', 'Movii'];
+  cargandoCuenta = false;
+  /** En edición, la cuenta solo se muestra y se guarda si se pudo leer (no todos los roles tienen permiso). */
+  cuentaDisponible = true;
   private searchTimeout: any;
+  /** Clave temporal generada aquí: al guardar, el usuario deberá crear la suya al entrar. */
+  claveTemporal: string | null = null;
+  claveCopiada = false;
 
   constructor(
     private fb: FormBuilder,
     private userService: UserService,
     private schoolService: SchoolService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private cdr: ChangeDetectorRef
   ) {
     this.initializeForm();
   }
@@ -51,7 +99,54 @@ export class FormUser implements OnInit {
     this.loadSchools();
     if (this.editMode && this.userData) {
       this.loadUserData();
+      if (this.esDocente) { this.cuentaDisponible = false; this.cargarCuentaBancaria(); }
     }
+  }
+
+  /** Los colaboradores de AYO (docentes) tienen valor por hora y cuenta bancaria. */
+  get esDocente(): boolean {
+    const n = this.selectedRole?.name?.toLowerCase() || '';
+    return this.selectedRole?.id === Roles.TEACHER || n.includes('docente') || n.includes('teacher');
+  }
+
+  /** Si se diligencia algún dato de la cuenta, deben estar los tres. */
+  private static cuentaCompleta(g: AbstractControl) {
+    const v = (k: string) => String(g.get(k)?.value ?? '').trim();
+    const llenos = ['banco', 'tipoCuenta', 'numeroCuenta'].filter(k => v(k)).length;
+    return llenos === 0 || llenos === 3 ? null : { cuentaIncompleta: true };
+  }
+
+  private cargarCuentaBancaria(): void {
+    if (!this.userData?.id) return;
+    this.cargandoCuenta = true;
+    this.userService.getDatosBancarios([this.userData.id]).subscribe({
+      next: (r) => {
+        const u = r.data?.[0];
+        this.cuentaDisponible = true;
+        this.userForm.patchValue({ banco: u?.banco || '', tipoCuenta: u?.tipo_cuenta_bancaria || '', numeroCuenta: u?.numero_cuenta_bancaria || '' });
+        this.cargandoCuenta = false;
+      },
+      error: () => { this.cargandoCuenta = false; this.cuentaDisponible = false; }
+    });
+  }
+
+  /** Datos de la cuenta bancaria para guardar (vacíos se guardan como null). */
+  private datosCuenta(): any {
+    const t = (k: string) => String(this.userForm.get(k)?.value ?? '').trim() || null;
+    return { banco: t('banco'), tipo_cuenta_bancaria: t('tipoCuenta'), numero_cuenta_bancaria: t('numeroCuenta') };
+  }
+
+  private cuentaInvalida(): boolean {
+    ['banco', 'tipoCuenta', 'numeroCuenta'].forEach(k => this.userForm.get(k)?.markAsTouched());
+    if (this.userForm.errors?.['cuentaIncompleta']) {
+      this.errorMessage = 'Complete el banco, el tipo y el número de cuenta, o deje los tres vacíos.';
+      return true;
+    }
+    if (this.userForm.get('numeroCuenta')?.invalid || this.userForm.get('banco')?.invalid) {
+      this.errorMessage = 'Revise los datos de la cuenta bancaria.';
+      return true;
+    }
+    return false;
   }
 
   private initializeForm(): void {
@@ -70,8 +165,11 @@ export class FormUser implements OnInit {
       schoolSearchTerm: [''],
       password: ['', passwordValidators],
       confirmPassword: ['', this.editMode ? [] : [Validators.required]],
-      valorHora: ['', [Validators.min(0)]]
-    }, { validators: this.createPasswordMatchValidator() });
+      valorHora: ['', [Validators.min(0)]],
+      banco: ['', [Validators.maxLength(100)]],
+      tipoCuenta: [''],
+      numeroCuenta: ['', [Validators.pattern(/^[0-9]{6,20}$/)]]
+    }, { validators: [this.createPasswordMatchValidator(), FormUser.cuentaCompleta] });
 
     // Hacer el campo de colegio requerido solo para ciertos roles
     this.updateSchoolValidation();
@@ -202,8 +300,12 @@ export class FormUser implements OnInit {
       return;
     }
 
-    this.isSubmitting = true;
     this.errorMessage = '';
+    if (this.esDocente && this.cuentaDisponible && this.cuentaInvalida()) {
+      this.notificationService.showError('Cuenta bancaria incompleta', this.errorMessage);
+      return;
+    }
+    this.isSubmitting = true;
 
     if (this.editMode) {
       this.updateUser();
@@ -221,6 +323,7 @@ export class FormUser implements OnInit {
       password: this.userForm.get('password')?.value,
       role: this.selectedRole?.id
     };
+    if (this.usaClaveTemporal) userData.debe_cambiar_clave = true;
 
     // Solo agregar colegio_id si se seleccionó uno
     const schoolId = this.userForm.get('schoolId')?.value;
@@ -234,9 +337,11 @@ export class FormUser implements OnInit {
       userData.valor_hora = parseFloat(valorHora);
     }
 
+    if (this.esDocente && this.cuentaDisponible) Object.assign(userData, this.datosCuenta());
+
     this.userService.createUser(userData).subscribe({
       next: (response) => {
-        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} creado exitosamente`);
+        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} creado exitosamente.${this.avisoClave()}`);
         this.userCreated.emit(response.data);
         this.resetForm();
         this.isSubmitting = false;
@@ -286,6 +391,7 @@ export class FormUser implements OnInit {
     const password = this.userForm.get('password')?.value?.trim();
     if (password) {
       userData.password = password;
+      if (this.usaClaveTemporal) userData.debe_cambiar_clave = true;
     }
 
     // Solo agregar valor_hora si se proporcionó (para docentes)
@@ -293,6 +399,8 @@ export class FormUser implements OnInit {
     if (valorHora !== null && valorHora !== undefined && valorHora !== '') {
       userData.valor_hora = parseFloat(valorHora);
     }
+
+    if (this.esDocente && this.cuentaDisponible) Object.assign(userData, this.datosCuenta());
 
     // Verificar que al menos un campo tenga valor
     if (Object.keys(userData).length === 0) {
@@ -304,7 +412,7 @@ export class FormUser implements OnInit {
 
     this.userService.updateUser(this.userData.id, userData).subscribe({
       next: (response) => {
-        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} actualizado exitosamente`);
+        this.notificationService.showSuccess('Éxito', `${this.selectedRole?.name || 'Usuario'} actualizado exitosamente.${this.avisoClave()}`);
         this.userUpdated.emit(response.data);
         this.isSubmitting = false;
       },
@@ -350,6 +458,36 @@ export class FormUser implements OnInit {
     this.cancel.emit();
   }
 
+  /** Clave fácil de dictar (sin 0/O ni 1/l/I), por ejemplo «KmPa-4827». */
+  generarClaveTemporal(): void {
+    const letras = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz';
+    const numeros = '23456789';
+    const elegir = (texto: string, n: number) =>
+      Array.from(crypto.getRandomValues(new Uint32Array(n)), (v) => texto[v % texto.length]).join('');
+    const clave = `${elegir(letras, 4)}-${elegir(numeros, 4)}`;
+    this.claveTemporal = clave;
+    this.claveCopiada = false;
+    this.userForm.patchValue({ password: clave, confirmPassword: clave });
+    this.userForm.get('password')?.markAsTouched();
+    this.userForm.get('confirmPassword')?.markAsTouched();
+    this.cdr.detectChanges();
+  }
+
+  copiarClaveTemporal(): void {
+    if (!this.claveTemporal) return;
+    const listo = () => { this.claveCopiada = true; this.cdr.detectChanges(); };
+    navigator.clipboard?.writeText(this.claveTemporal).then(listo).catch(() => {});
+  }
+
+  /** La clave del formulario sigue siendo la temporal generada (no la cambiaron a mano). */
+  private get usaClaveTemporal(): boolean {
+    return !!this.claveTemporal && this.userForm.get('password')?.value === this.claveTemporal;
+  }
+
+  private avisoClave(): string {
+    return this.usaClaveTemporal ? ` Clave temporal: ${this.claveTemporal}` : '';
+  }
+
   togglePasswordVisibility(): void {
     this.showPassword = !this.showPassword;
   }
@@ -387,6 +525,7 @@ export class FormUser implements OnInit {
 
   private resetForm(): void {
     this.userForm.reset();
+    this.claveTemporal = null;
     this.isSchoolSelected = false;
     this.filteredSchools = this.schools;
     this.errorMessage = '';
@@ -401,4 +540,5 @@ export class FormUser implements OnInit {
   get password() { return this.userForm.get('password'); }
   get confirmPassword() { return this.userForm.get('confirmPassword'); }
   get valorHora() { return this.userForm.get('valorHora'); }
+  get numeroCuenta() { return this.userForm.get('numeroCuenta'); }
 }

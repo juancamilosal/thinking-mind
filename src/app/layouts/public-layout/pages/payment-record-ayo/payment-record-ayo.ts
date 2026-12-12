@@ -13,16 +13,15 @@ import { environment } from '../../../../../environments/environment';
 import * as CryptoJS from 'crypto-js';
 import { NotificationModalComponent, NotificationData } from '../../../../components/notification-modal/notification-modal';
 import {PaymentModalData} from '../../../../core/models/PaymentModalData';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 declare var WidgetCheckout: any;
 
 @Component({
     selector: 'app-payment-record-ayo',
     standalone: true,
-    imports: [ReactiveFormsModule, CommonModule, RouterModule, NotificationModalComponent, AppButtonComponent],
+    imports: [ReactiveFormsModule, CommonModule, RouterModule, NotificationModalComponent],
     templateUrl: './payment-record-ayo.html',
-    styleUrls: ['./payment-record-ayo.css']
+    styleUrls: ['../payment-record/payment-record.css', './payment-record-ayo.css']
 })
 export class PaymentRecordAyoComponent implements OnInit {
     paymentForm!: FormGroup;
@@ -35,6 +34,10 @@ export class PaymentRecordAyoComponent implements OnInit {
     isSearchingStudent = false;
     clientData: any = null;
     studentData: any = null;
+
+    /** Se muestran los formularios/programas solo después de consultar el documento del acudiente. */
+    mostrarDatos = false;
+    private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
 
     // Confirmation flag
     public showConfirmation: boolean = false;
@@ -225,6 +228,7 @@ export class PaymentRecordAyoComponent implements OnInit {
 
     private searchGuardianPayment(documentType: string, documentNumber: string): void {
         this.isSearchingClient = true;
+        this.mostrarDatos = false;
         this.programaAYOService.consultarAcudiente(documentType, documentNumber).subscribe({
             next: (data: any) => {
                 this.isSearchingClient = false;
@@ -248,11 +252,11 @@ export class PaymentRecordAyoComponent implements OnInit {
                     this.showRegisteredCourses = false;
                     this.registeredCourses = [];
                 }
-                this.cdRef.detectChanges();
+                this.mostrarResultadoConsulta();
             },
             error: () => {
                 this.isSearchingClient = false;
-                this.cdRef.detectChanges();
+                this.mostrarResultadoConsulta();
             }
         });
     }
@@ -503,15 +507,89 @@ export class PaymentRecordAyoComponent implements OnInit {
     onContinue(): void {
         if (this.paymentForm.invalid) {
             this.paymentForm.markAllAsTouched();
+            this.notificationData = { type: 'warning', title: 'Faltan datos', message: 'Completa los campos marcados para continuar.', duration: 5000 };
+            this.showNotification = true;
             return;
         }
         this.showConfirmation = true;
-        window.scrollTo(0, 0);
     }
 
     onEdit(): void {
+        if (this.isLoading) return;
         this.showConfirmation = false;
-        window.scrollTo(0, 0);
+    }
+
+    /** «Continuar» del paso 1: consulta el documento del acudiente y muestra el resultado. */
+    buscarAcudiente(): void {
+        const tipo = this.paymentForm.get('tipoDocumento');
+        const num = this.paymentForm.get('numeroDocumento');
+        if (!tipo?.valid || !num?.valid) { tipo?.markAsTouched(); num?.markAsTouched(); return; }
+        if (this.isSearchingClient) return;
+        const key = `${tipo.value}-${num.value}`;
+        if (key === this.lastSearchedGuardianDoc && this.mostrarDatos) { this.mostrarResultadoConsulta(); return; }
+        this.lastSearchedGuardianDoc = key;
+        this.searchGuardianPayment(tipo.value, num.value);
+    }
+
+    private mostrarResultadoConsulta(): void {
+        this.mostrarDatos = true;
+        this.cdRef.detectChanges();
+        if (typeof document === 'undefined') return;
+        setTimeout(() => {
+            const destino = document.getElementById(this.showRegisteredCourses && !this.showAddCourseForm ? 'pr-estado' : 'pr-datos');
+            destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+    }
+
+    /** «Consultar mis pagos»: lleva al campo del documento del acudiente. */
+    irADocumento(): void {
+        if (typeof document === 'undefined') return;
+        document.getElementById('pr-documento')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        (document.getElementById('numeroDocumento') as HTMLInputElement | null)?.focus({ preventScroll: true });
+    }
+
+    /** Valor del programa AYO (precio especial si aplica). Es fijo: no se edita. */
+    get precioAyo(): number {
+        const p = this.precioPrograma;
+        return (p?.tiene_precio_especial && p?.precio_especial) ? p.precio_especial : (p?.precio || 0);
+    }
+
+    seccionCompleta(seccion: 'acudiente' | 'estudiante'): boolean {
+        const campos = seccion === 'acudiente'
+            ? ['tipoDocumento', 'numeroDocumento', 'nombre', 'apellido', 'celular', 'email', 'direccion']
+            : ['studentTipoDocumento', 'studentNumeroDocumento', 'studentNombre', 'studentApellido', 'studentEmail', 'studentFechaNacimiento'];
+        return campos.every(k => !this.paymentForm.get(k) || this.paymentForm.get(k)!.valid);
+    }
+
+    /** Mensaje de error de un campo (solo cuando ya fue tocado). */
+    err(nombre: string): string {
+        const c = this.paymentForm.get(nombre);
+        if (!c || !c.touched || !c.errors) return '';
+        const e = c.errors;
+        if (e['required']) return 'Este campo es obligatorio';
+        if (e['email']) return 'Ingrese un correo electrónico válido';
+        if (e['minlength']) return `Debe tener al menos ${e['minlength'].requiredLength} caracteres`;
+        if (e['maxlength']) return `Máximo ${e['maxlength'].requiredLength} caracteres`;
+        if (e['pattern']) return nombre === 'celular' ? 'Ingrese un celular válido de 10 dígitos' : 'Solo se permiten números';
+        return '';
+    }
+
+    iniciales(nombre: string | null | undefined): string {
+        const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
+        return ((partes[0]?.charAt(0) || '') + (partes[1]?.charAt(0) || '')).toUpperCase();
+    }
+
+    colorEstudiante(nombre: string | null | undefined): string {
+        const nombres = Array.from(new Set((this.registeredCourses || []).map((c: any) => c.studentName)));
+        const i = Math.max(0, nombres.indexOf(nombre));
+        return this.coloresAvatar[i % this.coloresAvatar.length];
+    }
+
+    porcentajePagado(curso: any): number {
+        const valor = Number(curso?.coursePriceNumber) || 0;
+        const pagado = Number(curso?.balanceNumber) || 0;
+        if (valor <= 0) return pagado > 0 ? 100 : 0;
+        return Math.max(0, Math.min(100, Math.round((pagado / valor) * 100)));
     }
 
     showAddCourseFormView(): void {
@@ -624,9 +702,10 @@ export class PaymentRecordAyoComponent implements OnInit {
             clientEmail: this.clientData?.email || this.paymentForm.get('email')?.value,
             clientPhone: this.clientData?.celular || this.paymentForm.get('celular')?.value,
             // Información del estudiante
-            studentName: this.paymentForm.get('studentNombre')?.value + ' ' + this.paymentForm.get('studentApellido')?.value,
-            studentDocumentType: this.paymentForm.get('studentTipoDocumento')?.value,
-            studentDocumentNumber: this.paymentForm.get('studentNumeroDocumento')?.value
+            // Datos del estudiante de la cuenta (no del formulario, que puede estar vacío)
+            studentName: courseData.studentName,
+            studentDocumentType: courseData.studentDocumentType,
+            studentDocumentNumber: courseData.studentDocumentNumber
         };
 
         this.showPaymentModal = true;

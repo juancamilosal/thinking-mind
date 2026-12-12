@@ -29,7 +29,8 @@ interface StudentStat {
   selector: 'app-student-evaluation-ayo',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './student-evaluation-ayo.html'
+  templateUrl: './student-evaluation-ayo.html',
+  styleUrl: './student-evaluation-ayo.css'
 })
 export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
   isLoading = true;
@@ -47,7 +48,7 @@ export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
   // Pagination for student list (server-side, via Directus)
   currentPage = 1;
   itemsPerPage = 10;
-  itemsPerPageOptions = [10, 25, 50, 100];
+  itemsPerPageOptions = [10, 25, 50, 100, 200, 300];
   totalItems = 0;
   Math = Math;
 
@@ -57,7 +58,7 @@ export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
   // Pagination for attendance history (server-side, via Directus)
   attendanceCurrentPage = 1;
   attendanceItemsPerPage = 10;
-  attendanceItemsPerPageOptions = [10, 25, 50, 100];
+  attendanceItemsPerPageOptions = [10, 25, 50, 100, 200, 300];
   attendanceTotalItems = 0;
 
   // Filters for detail view
@@ -457,8 +458,8 @@ export class StudentEvaluationAyoComponent implements OnInit, OnDestroy {
         const hasNivel = typeof nivelId === 'object' ? !!nivelId?.id : !!nivelId;
         if (!hasNivel) {
           this.notificationService.showWarning(
-            'Sin Curso Asignado',
-            'El estudiante debe estar asignado a un curso AYO para poder ser calificado.'
+            'Sin Programa Asignado',
+            'El estudiante debe estar asignado a un programa AYO para poder ser calificado.'
           );
           this.cdr.detectChanges();
           return;

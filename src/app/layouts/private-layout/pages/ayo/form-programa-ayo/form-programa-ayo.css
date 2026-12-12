@@ -1,0 +1,30 @@
+/* Crear programa AYO (rediseño). Usa tm-* globales y pg-* de courses/programas.css */
+.ayf-sec { margin-bottom: 16px; overflow: visible; }
+.ayf-sec .pg-ico img { width: 20px; height: 20px; object-fit: contain; }
+.ayf-rel { position: relative; }
+.ayf-desplegable { position: absolute; z-index: 20; left: 0; right: 0; }
+.ayf-desplegable .pg-lista-item b { font-weight: 600; color: var(--tm-noche); }
+.ayf-solo-lectura { background: #F8FAFC !important; color: var(--tm-gris) !important; cursor: not-allowed; }
+.pg-ctrl:disabled.ayf-solo-lectura { cursor: not-allowed; }
+.ayf-enlace { color: var(--tm-azul); cursor: pointer; }
+.ayf-enlace:hover { text-decoration: underline; }
+.ayf-galeria { margin-top: 12px; }
+.pg-subir { cursor: default; }
+.pg-subir-img img { max-width: 100%; }
+.ayf-pdf { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--tm-borde); border-radius: 12px; background: #fff; max-width: 100%; }
+.ayf-pdf > svg { width: 28px; height: 28px; color: var(--tm-rojo); flex-shrink: 0; }
+.ayf-pdf > span { font-size: 13px; font-weight: 600; color: var(--tm-noche); word-break: break-all; text-align: left; }
+.ayf-plan { margin-top: 0; }
+.ayf-lista-plan { margin: 0; padding-left: 20px; list-style: decimal; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--tm-noche); }
+.ayf-vacio { font-size: 13px; color: var(--tm-gris); }
+.ayf-leyendo { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--tm-gris); }
+.ayf-cargando { display: flex; justify-content: center; padding: 40px 0; }
+.ayf-galeria-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.ayf-galeria-item { border: 1px solid var(--tm-borde); border-radius: 12px; overflow: hidden; background: #fff; padding: 0; cursor: pointer; text-align: left; transition: box-shadow .15s, border-color .15s; }
+.ayf-galeria-item:hover { border-color: var(--tm-azul); box-shadow: 0 10px 24px -16px rgba(15, 23, 42, .5); }
+.ayf-galeria-item img { width: 100%; height: 120px; object-fit: cover; display: block; background: #EEF2F7; }
+.ayf-galeria-item span { display: block; padding: 8px 10px; font-size: 12px; color: var(--tm-noche); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ayf-todo { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .ayf-galeria-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

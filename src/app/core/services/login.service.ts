@@ -243,7 +243,9 @@ export class LoginService {
             id: userData.id,
             first_name: userData.first_name,
             last_name: userData.last_name,
-            role: userData.role
+            role: userData.role,
+            // El administrador le asignó una clave temporal: debe crear la suya al entrar
+            debe_cambiar_clave: userData.debe_cambiar_clave === true
           };
 
           // Si el rol es rector, agregar celular y colegio_id

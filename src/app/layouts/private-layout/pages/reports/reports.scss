@@ -1,0 +1,138 @@
+// Rediseño Thinking Mind: estilos propios de Reportes (lo común está en las clases tm-* globales)
+
+.rp-bloque { margin-top: 16px; }
+.rp-der { margin-left: auto; }
+.rp-nowrap { white-space: nowrap; }
+.rp-fuerte { font-weight: 600; }
+
+.tm-vacio b { display: block; color: #0F172A; font-weight: 600; margin-bottom: 4px; }
+
+// Formulario de generación
+.rp-campos {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.rp-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #334155;
+  flex: 1 1 170px;
+
+  .tm-campo { width: 100%; }
+}
+
+.rp-tipo { flex: 2 1 260px; }
+
+.rp-botones {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+// Inscripciones por colegio
+.rp-esqueleto {
+  padding: 14px 0;
+  border-bottom: 1px solid #EEF2F7;
+}
+
+.rp-colegio {
+  padding: 16px 18px;
+  border-bottom: 1px solid #EEF2F7;
+
+  &:last-child { border-bottom: 0; }
+}
+
+.rp-colegio-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rp-colegio-est {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rp-cursos {
+  margin-top: 12px;
+  margin-left: 45px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rp-curso {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+
+  b { font-weight: 600; white-space: nowrap; }
+}
+
+.rp-curso-nom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #0F172A;
+}
+
+.rp-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, .2);
+}
+
+// Paginación y totales de cartera
+.rp-pag-izq { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.rp-por-pagina {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  .tm-campo { padding: 5px 8px; font-size: 12.5px; }
+}
+.tm-pag-bot button:disabled { opacity: .45; cursor: not-allowed; }
+
+.rp-totales {
+  border-top: 1px solid #E2E8F0;
+  padding: 16px 18px;
+  background: #FAFBFD;
+
+  .tm-rejilla { gap: 0 24px; }
+}
+
+.rp-total-principal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 13.5px;
+  color: #64748B;
+
+  b { font-size: 20px; font-weight: 700; color: #047857; }
+}
+
+@media (max-width: 760px) {
+  .rp-cursos { margin-left: 0; }
+  .rp-curso { grid-template-columns: 1fr auto; }
+  .rp-curso-barra { grid-column: 1 / -1; grid-row: 2; }
+  .rp-der { margin-left: 0; }
+}
+
+// El avatar va dentro de .tm-per, cuya regla de <span> lo pintaría gris: se fuerza el texto blanco
+.tm-per .tm-avatar { color: #fff; font-size: 12px; }

@@ -163,4 +163,20 @@ export class UserService {
     const params: any = { fields };
     return this.http.get<ResponseAPI<User>>(`${this.apiUrl}/${id}`, { params });
   }
+
+  /** Campos de la cuenta bancaria de los colaboradores de AYO (en directus_users). */
+  static readonly CAMPOS_BANCARIOS = 'id,banco,tipo_cuenta_bancaria,numero_cuenta_bancaria';
+
+  /**
+   * Cuenta bancaria de uno o varios usuarios. Va en una consulta aparte porque no todos los
+   * roles pueden leer estos campos: si se pidieran junto al resto, Directus rechazaría toda la consulta.
+   */
+  getDatosBancarios(ids: string[]): Observable<ResponseAPI<User[]>> {
+    const params: any = {
+      'filter[id][_in]': ids.join(','),
+      'fields': UserService.CAMPOS_BANCARIOS,
+      'limit': -1
+    };
+    return this.http.get<ResponseAPI<User[]>>(this.apiUrl, { params });
+  }
 }

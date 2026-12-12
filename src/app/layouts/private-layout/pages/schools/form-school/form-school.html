@@ -1,32 +1,32 @@
 <div>
-  <div class="max-w-6xl mx-auto">
+  <div>
     <div>
       <!-- Información del Colegio -->
-      <div class="bg-gradient-to-r from-purple-50 to-violet-50 p-8 rounded-xl border-l-4 border-purple-500 shadow-lg">
-        <div class="flex items-center mb-6">
-          <div class="bg-gradient-to-r from-purple-500 to-violet-500 rounded-full p-3 mr-4">
-            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div class="tm-tarjeta tm-tarjeta-cuerpo">
+        <div class="tm-bloque-tit" style="margin-bottom: 14px">
+          <span class="tm-bloque-ico">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
             </svg>
-          </div>
-          <h3 class="text-2xl font-bold text-gray-800">Información del Colegio</h3>
+          </span>
+          <h3 style="font-size: 15px; font-weight: 600">Información del colegio</h3>
         </div>
 
-        <form [formGroup]="schoolForm" (ngSubmit)="onSubmit()" class="space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form [formGroup]="schoolForm" (ngSubmit)="onSubmit()" class="tm-form">
+          <div class="tm-form-rejilla">
             <!-- Nombre del Colegio -->
-            <div class="space-y-3">
-              <label for="schoolName" class="block text-sm font-semibold text-gray-700">Nombre del Colegio *</label>
+            <div>
+              <label for="schoolName" class="tm-etiqueta">Nombre del Colegio *</label>
               <input
                 (input)="onSchoolNameChange($event)"
                 type="text"
                 id="schoolName"
                 formControlName="schoolName"
                 placeholder="Ingrese el nombre del colegio"
-                class="w-full px-4 py-3 rounded-lg border border-gray-300 shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-200 transition-all duration-200">
+                class="tm-campo tm-input">
               @if(schoolForm.get('schoolName')?.touched && schoolForm.get('schoolName')?.errors?.['required']) {
-                <p class="text-red-500 text-sm mt-2 flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <p class="tm-error">
+                  <svg fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                   </svg>
                   El nombre del colegio es obligatorio
@@ -35,18 +35,18 @@
             </div>
 
             <!-- Ciudad -->
-            <div class="space-y-3">
-              <label for="city" class="block text-sm font-semibold text-gray-700">Ciudad *</label>
+            <div>
+              <label for="city" class="tm-etiqueta">Ciudad *</label>
               <input
                 (input)="onCityNameChange($event)"
                 type="text"
                 id="city"
                 formControlName="city"
                 placeholder="Ingrese la ciudad"
-                class="w-full px-4 py-3 rounded-lg border border-gray-300 shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-200 transition-all duration-200">
+                class="tm-campo tm-input">
               @if(schoolForm.get('city')?.touched && schoolForm.get('city')?.errors?.['required']) {
-                <p class="text-red-500 text-sm mt-2 flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <p class="tm-error">
+                  <svg fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                   </svg>
                   La ciudad es obligatoria
@@ -55,25 +55,25 @@
             </div>
 
             <!-- Número de Celular -->
-            <div class="space-y-3">
-              <label for="phoneNumber" class="block text-sm font-semibold text-gray-700">Número de Celular *</label>
+            <div>
+              <label for="phoneNumber" class="tm-etiqueta">Número de Celular *</label>
               <input
                 type="tel"
                 id="phoneNumber"
                 formControlName="phoneNumber"
                 placeholder="Ingrese el número de celular"
-                class="w-full px-4 py-3 rounded-lg border border-gray-300 shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-200 transition-all duration-200">
+                class="tm-campo tm-input">
               @if(schoolForm.get('phoneNumber')?.touched && schoolForm.get('phoneNumber')?.errors?.['required']) {
-                <p class="text-red-500 text-sm mt-2 flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <p class="tm-error">
+                  <svg fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                   </svg>
                   El número de celular es obligatorio
                 </p>
               }
               @if(schoolForm.get('phoneNumber')?.touched && schoolForm.get('phoneNumber')?.errors?.['pattern']) {
-                <p class="text-red-500 text-sm mt-2 flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <p class="tm-error">
+                  <svg fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                   </svg>
                   Ingrese un número de celular válido (10 dígitos)
@@ -82,18 +82,18 @@
             </div>
 
             <!-- Dirección -->
-            <div class="space-y-3">
-              <label for="address" class="block text-sm font-semibold text-gray-700">Dirección *</label>
+            <div>
+              <label for="address" class="tm-etiqueta">Dirección *</label>
               <input
                 (input)="onAddressChange($event)"
                 type="text"
                 id="address"
                 formControlName="address"
                 placeholder="Ingrese la dirección"
-                class="w-full px-4 py-3 rounded-lg border border-gray-300 shadow-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-200 transition-all duration-200">
+                class="tm-campo tm-input">
               @if(schoolForm.get('address')?.touched && schoolForm.get('address')?.errors?.['required']) {
-                <p class="text-red-500 text-sm mt-2 flex items-center">
-                  <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                <p class="tm-error">
+                  <svg fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                   </svg>
                   La dirección es obligatoria
@@ -103,46 +103,28 @@
           </div>
 
           <!-- Botones de Submit y Eliminar -->
-          <div class="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-            <app-button
-              class="w-full sm:w-auto"
-              type="submit"
-              [disabled]="schoolForm.invalid || isSubmitting"
-              [loading]="isSubmitting"
-              [fullWidth]="true"
-              size="lg"
-              variant="primary">
-              @if (!isSubmitting) {
-                @if (editMode) {
-                  <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                  </svg>
-                } @else {
-                  <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                  </svg>
-                }
-              }
-              <span>{{ editMode ? 'Actualizar Colegio' : 'Registrar Colegio' }}</span>
-            </app-button>
-
-            @if(editMode) {
-              <app-button
-                class="w-full sm:w-auto"
+          <div class="tm-form-botones">
+            @if (editMode) {
+              <button
                 type="button"
-                (btnClick)="deleteSchool()"
-                [disabled]="isDeleting"
-                [loading]="isDeleting"
-                variant="danger"
-                size="lg">
-                @if (!isDeleting) {
-                  <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                  </svg>
-                }
-                <span>Eliminar Colegio</span>
-              </app-button>
+                class="tm-btn tm-btn-peligro"
+                (click)="deleteSchool()"
+                [disabled]="isDeleting">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                {{ isDeleting ? 'Eliminando…' : 'Eliminar colegio' }}
+              </button>
             }
+            <button
+              type="submit"
+              class="tm-btn tm-btn-prim"
+              [disabled]="schoolForm.invalid || isSubmitting">
+              @if (editMode) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
+              }
+              {{ isSubmitting ? 'Guardando…' : (editMode ? 'Actualizar colegio' : 'Registrar colegio') }}
+            </button>
           </div>
         </form>
       </div>

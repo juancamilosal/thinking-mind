@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { map, of } from 'rxjs';
 
 import { Router } from '@angular/router';
 import { SchoolService } from '../../../../core/services/school.service';
@@ -8,6 +9,8 @@ import { School } from '../../../../core/models/School';
 import { AccountReceivable } from '../../../../core/models/AccountReceivable';
 import { Student } from '../../../../core/models/Student';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
+import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 import { StudentDetail } from '../students/student-detail/student-detail';
 import { Client } from '../../../../core/models/Clients';
 import { Roles } from '../../../../core/const/Roles';
@@ -19,17 +22,19 @@ import {
   CourseWithSchools,
   SchoolInCourse
 } from '../../../../core/models/SchoolModels';
-import {AppButtonComponent} from '../../../../components/app-button/app-button.component';
+import { coincideEdicion, numeroEdicion, textoEdicion } from '../../../../core/utils/edicion';
 
 @Component({
   selector: 'app-list-schools',
   standalone: true,
-  imports: [StudentDetail, AppButtonComponent],
-  templateUrl: './list.school.html'
+  imports: [StudentDetail],
+  templateUrl: './list.school.html',
+  styleUrls: ['../students/tm-comun.css', './list.school.css']
 })
 
 
 export class ListSchool implements OnInit {
+  private readonly descargaExcel = inject(DescargaExcelService);
   schoolsWithAccounts: SchoolWithAccounts[] = [];
   schoolsWithCourses: SchoolWithCourses[] = [];
   coursesWithSchools: CourseWithSchools[] = [];
@@ -65,14 +70,61 @@ export class ListSchool implements OnInit {
 
   // Para usar Math en el template
   Math = Math;
+  readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
 
   constructor(
     private schoolService: SchoolService,
     private accountReceivableService: AccountReceivableService,
     private schoolWithPaymentsService: SchoolWithPaymentsService,
     private notificationService: NotificationService,
-    private router: Router
+    private router: Router,
+    private archivadas: EdicionesArchivadasService
   ) { }
+
+  /** Estudiante que se va a archivar (ventana de confirmación). */
+  archivando: StudentWithAccount | null = null;
+  guardandoArchivo = false;
+
+  pedirArchivar(sw: StudentWithAccount): void {
+    this.archivando = sw;
+  }
+
+  cancelarArchivar(): void {
+    if (!this.guardandoArchivo) this.archivando = null;
+  }
+
+  confirmarArchivar(): void {
+    const sw = this.archivando;
+    if (!sw || this.guardandoArchivo) return;
+    this.guardandoArchivo = true;
+    this.archivadas.archivarEstudiante(sw.account).subscribe({
+      next: () => {
+        this.guardandoArchivo = false;
+        this.archivando = null;
+        this.quitarCuentaDeListas((sw.account as any).id);
+        this.notificationService.showSuccess('Estudiante archivado', `${sw.student?.nombre || ''} ${sw.student?.apellido || ''} pasó al Historial de programas.`.trim());
+      },
+      error: (e) => {
+        this.guardandoArchivo = false;
+        this.notificationService.showError('No se pudo archivar', e?.error?.errors?.[0]?.message || 'Intenta de nuevo.');
+      }
+    });
+  }
+
+  /** Quita la cuenta archivada de las listas que ya están en pantalla. */
+  private quitarCuentaDeListas(id: string): void {
+    for (const sd of this.schoolsWithAccounts as any[]) {
+      const antes = sd.students?.length || 0;
+      if (sd.accounts) sd.accounts = sd.accounts.filter((a: any) => a.id !== id);
+      if (sd.students) sd.students = sd.students.filter((x: any) => x.account?.id !== id);
+      if ((sd.students?.length || 0) < antes && sd.studentsCount > 0) sd.studentsCount--;
+    }
+    for (const sd of (this.schoolsWithCourses || []) as any[]) {
+      for (const cd of sd.courses || []) {
+        if (cd.students) cd.students = cd.students.filter((x: any) => x.account?.id !== id);
+      }
+    }
+  }
 
   // Método público para usar en el template
   isWillGoCourse(courseName: string): boolean {
@@ -334,7 +386,7 @@ export class ListSchool implements OnInit {
   private isAccountInEdition(account: AccountReceivable, targetEdition: string): boolean {
     const value = this.getEditionValue(account);
     if (value === null || value === undefined) return false;
-    return String(value).trim() === targetEdition;
+    return coincideEdicion(value, targetEdition);
   }
 
   private getTargetInscriptionYear(): number | null {
@@ -356,9 +408,13 @@ export class ListSchool implements OnInit {
   }
 
   // Método para formatear el número de edición mostrado cuando un colegio/curso se divide en varios listados
+  /** Edición corta para los indicadores: «edición 1 · 2026». */
+  edicionCorta(edicion: string): string {
+    return 'edición ' + numeroEdicion(edicion);
+  }
+
   formatEdition(edicion: string | number | null | undefined): string {
-    if (edicion === null || edicion === undefined || edicion === '') return 'Sin edición';
-    return `Edición ${edicion}`;
+    return textoEdicion(edicion);
   }
 
   getEffectiveSaldo(account: AccountReceivable): number {
@@ -687,20 +743,35 @@ export class ListSchool implements OnInit {
     return false;
   }
 
+  /** Colegio elegido (o el del rector): las camisetas solo se consultan para un colegio. */
+  get colegioParaCamisetas(): string | null {
+    if (this.selectedSchoolId) return this.selectedSchoolId;
+    if (this.isRector) {
+      const usuario = JSON.parse(sessionStorage.getItem('current_user') || 'null');
+      const colegio = usuario?.colegio_id;
+      return (typeof colegio === 'object' ? colegio?.id : colegio) || null;
+    }
+    return null;
+  }
+
   navigateToShirts(): void {
-    this.router.navigate(['/private/shirt-colors']);
+    const colegio = this.colegioParaCamisetas;
+    if (colegio) this.navigateToShirtsForSchool(colegio);
   }
 
   navigateToShirtsForSchool(schoolId: string): void {
     const school = this.schoolsWithAccounts.find(s => s.school.id === schoolId) ||
       this.schoolsWithCourses.find(s => s.school.id === schoolId);
-
-    this.router.navigate(['/private/shirt-colors'], {
-      queryParams: {
-        schoolId: schoolId,
-        schoolName: school?.school.nombre || ''
-      }
-    });
+    const queryParams: any = {
+      schoolId: schoolId,
+      schoolName: school?.school.nombre || (this.selectedSchoolId === schoolId ? this.searchTerm : '') || ''
+    };
+    // Solo la edición y el año que se están viendo
+    const edicion = (this.editionFilter || '').toString().trim();
+    const anio = (this.yearFilter || '').toString().trim();
+    if (edicion) queryParams.edicion = edicion;
+    if (anio) queryParams.anio = anio;
+    this.router.navigate(['/private/shirt-colors'], { queryParams });
   }
 
   updatePinEntregado(account: AccountReceivable, event: any): void {
@@ -895,6 +966,85 @@ export class ListSchool implements OnInit {
     }
   }
 
+  // ===== Rediseño: cifras y ayudas visuales (solo con las cuentas ya cargadas) =====
+  /** Inscripciones (cuentas con abono) que se muestran en el listado. */
+  get kpiInscripciones(): number {
+    return this.schoolsWithAccounts.reduce((sum, s) => sum + (s.accountsCount || 0), 0);
+  }
+
+  /** Colegios distintos con inscritos en el listado. */
+  get kpiColegios(): number {
+    return new Set(this.schoolsWithAccounts.map(s => s.school?.id)).size;
+  }
+
+  /** Programas distintos con inscritos (WILL-GO cuenta como uno solo, igual que la vista por programas). */
+  get kpiProgramas(): number {
+    const ids = new Set<string>();
+    this.schoolsWithCourses.forEach(s => (s.courses || []).forEach((c: any) => {
+      if (c?.course?.id) ids.add(String(c.course.id));
+    }));
+    return ids.size;
+  }
+
+  /** Cuentas en estado PENDIENTE dentro del listado. */
+  get kpiPendientes(): number {
+    return this.schoolsWithAccounts.reduce(
+      (sum, s) => sum + (s.accounts || []).filter(a => String(a.estado || '').toUpperCase() === 'PENDIENTE').length, 0);
+  }
+
+  get kpiPorcentajePagado(): number {
+    const total = this.kpiInscripciones;
+    if (!total) return 0;
+    const pagadas = this.schoolsWithAccounts.reduce((sum, s) => sum + this.contarPagadas(s.accounts), 0);
+    return Math.round((pagadas / total) * 100);
+  }
+
+  private contarPagadas(accounts: AccountReceivable[] | undefined): number {
+    return (accounts || []).filter(a => {
+      const estado = String(a.estado || '').toUpperCase();
+      return estado === 'PAGADA' || estado === 'PAGADO';
+    }).length;
+  }
+
+  /** Porcentaje de cuentas pagadas del grupo (colegio o colegio + edición). */
+  porcentajePagado(schoolData: SchoolWithAccounts): number {
+    const total = schoolData.accounts?.length || 0;
+    return total ? Math.round((this.contarPagadas(schoolData.accounts) / total) * 100) : 0;
+  }
+
+  /** Fecha de la inscripción más reciente del grupo. */
+  ultimaInscripcion(schoolData: SchoolWithAccounts): string {
+    let ultima: AccountReceivable | null = null;
+    let ultimaFecha = 0;
+    (schoolData.accounts || []).forEach(a => {
+      const t = a.fecha_inscripcion ? new Date(a.fecha_inscripcion).getTime() : NaN;
+      if (!isNaN(t) && t > ultimaFecha) {
+        ultimaFecha = t;
+        ultima = a;
+      }
+    });
+    return ultima ? this.formatInscriptionDate(ultima) : '—';
+  }
+
+  claseEstado(estado: string | undefined): string {
+    const e = String(estado || '').toUpperCase();
+    if (e === 'PENDIENTE') return 'tm-estado tm-pend';
+    if (e === 'PAGADA' || e === 'PAGADO') return 'tm-estado tm-ok';
+    return 'tm-estado tm-mal';
+  }
+
+  iniciales(texto?: string, otro?: string): string {
+    if (otro !== undefined) {
+      return (((texto || '').trim().charAt(0)) + ((otro || '').trim().charAt(0))).toUpperCase() || '?';
+    }
+    const palabras = (texto || '').trim().split(/\s+/).filter(p => p.length > 0);
+    return palabras.slice(0, 2).map(p => p.charAt(0)).join('').toUpperCase() || '?';
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[Math.abs(indice) % this.coloresAvatar.length];
+  }
+
   // Método para formatear fecha de inscripción
   formatInscriptionDate(account: AccountReceivable): string {
     if (account.fecha_inscripcion) {
@@ -918,8 +1068,57 @@ export class ListSchool implements OnInit {
     }
   }
 
+  /** Filtros aplicados al listado de un colegio, para la ventana de descarga del Excel. */
+  private filtrosParaExcel(schoolData?: SchoolWithAccounts): string[] {
+    const f: string[] = [];
+    const edicion = (this.editionFilter || '').toString().trim();
+    const anio = (this.yearFilter || '').toString().trim();
+    if (edicion) f.push(textoEdicion(edicion));
+    else if (schoolData?.edicionPrograma !== undefined) f.push(this.formatEdition(schoolData.edicionPrograma));
+    if (anio) f.push(`Año de inscripción ${anio}`);
+    return f;
+  }
+
+  /**
+   * Pregunta si se descarga lo filtrado o todo y devuelve las inscripciones del colegio a exportar.
+   * - Filtrado: lo que se ve en pantalla (edición, año y el listado de esa edición si el colegio se divide).
+   * - Todo: todas las inscripciones del colegio, sin esos filtros (el rector sigue viendo solo programas vigentes).
+   * Devuelve null si la persona cierra la ventana o si falla la consulta.
+   */
+  private async inscripcionesParaExcel(schoolData: SchoolWithAccounts): Promise<SchoolWithAccounts | null> {
+    const alcance = await this.descargaExcel.preguntar({ que: 'las inscripciones de este colegio', filtros: this.filtrosParaExcel(schoolData) });
+    if (!alcance) return null;
+    if (alcance === 'filtrado') return schoolData;
+
+    const schoolId = schoolData.school.id!;
+    try {
+      // La consulta completa del colegio ya pagina por dentro (y quita ediciones archivadas): se pide una sola vez.
+      const todas = await this.descargaExcel.traerTodo<AccountReceivable>((pagina) => pagina === 1
+        ? this.schoolWithPaymentsService
+            .getAccountsWithPaymentsBySchoolAll(schoolId, undefined, undefined, this.sortByInscriptionDate, false, undefined, this.isRector)
+            .pipe(map(r => ({ data: r.data || [], meta: { filter_count: (r.data || []).length } })))
+        : of({ data: [] as AccountReceivable[] }));
+      // Mismas reglas base que la pantalla: el rector no ve programas finalizados y solo cuentan las inscripciones con abono.
+      const accounts = (this.isRector ? todas.filter(a => !this.isProgramFinished(a)) : todas)
+        .filter(a => this.hasPositiveSaldo(a));
+      return {
+        ...schoolData,
+        accounts,
+        accountsCount: accounts.length,
+        studentsCount: this.countStudentsWithAccounts(accounts),
+        totalAmount: accounts.reduce((sum, a) => sum + this.toNumber(a.monto), 0),
+        edicionPrograma: undefined
+      };
+    } catch (err: any) {
+      this.notificationService.showError('Error al descargar', err?.message || 'No se pudieron cargar las inscripciones del colegio');
+      return null;
+    }
+  }
+
   // Descargar Excel por colegio (vista de listado completo)
-  async downloadSchoolExcel(schoolData: SchoolWithAccounts): Promise<void> {
+  async downloadSchoolExcel(schoolDataPantalla: SchoolWithAccounts): Promise<void> {
+    const schoolData = await this.inscripcionesParaExcel(schoolDataPantalla);
+    if (!schoolData) return;
     try {
       // Importación robusta de ExcelJS
       let ExcelJS: any;
@@ -949,7 +1148,7 @@ export class ListSchool implements OnInit {
         { header: 'Tipo Documento', key: 'tipo_documento', width: 16 },
         { header: 'Número Documento', key: 'numero_documento', width: 18 },
         { header: 'Grado', key: 'grado', width: 12 },
-        { header: 'Curso', key: 'curso', width: 24 },
+        { header: 'Programa', key: 'curso', width: 24 },
         { header: 'Estado de la Cuenta', key: 'estado', width: 18 },
         { header: 'Fecha de Inscripción', key: 'fecha_inscripcion', width: 20 },
         { header: 'Pin Entregado', key: 'pin_entregado', width: 16 },
@@ -985,7 +1184,7 @@ export class ListSchool implements OnInit {
           tipo_documento: student?.tipo_documento || '',
           numero_documento: student?.numero_documento || '',
           grado: student?.grado || '',
-          curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin curso',
+          curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin programa',
           estado: account.estado || '',
           fecha_inscripcion: account.fecha_inscripcion ? new Date(account.fecha_inscripcion).toLocaleDateString('es-CO') : '',
           pin_entregado: account.pin_entregado || 'NO',
@@ -1063,12 +1262,24 @@ export class ListSchool implements OnInit {
 
   // Descargar Excel por colegio desde la vista por cursos (por ID)
   async downloadSchoolExcelById(schoolId: string): Promise<void> {
-    const schoolAccData = this.schoolsWithAccounts.find(s => s.school.id === schoolId);
-    if (!schoolAccData) {
+    // Un colegio puede venir dividido en varios listados (uno por edición): se juntan todos.
+    const grupos = this.schoolsWithAccounts.filter(s => s.school.id === schoolId);
+    if (!grupos.length) {
       this.notificationService.showError('No disponible', 'No se encontró información de cuentas para este colegio');
       return;
     }
-    await this.downloadSchoolExcelByCourseTabs(schoolAccData);
+    const accounts = grupos.flatMap(g => g.accounts);
+    const schoolAccData: SchoolWithAccounts = {
+      ...grupos[0],
+      accounts,
+      accountsCount: accounts.length,
+      studentsCount: this.countStudentsWithAccounts(accounts),
+      totalAmount: accounts.reduce((sum, a) => sum + this.toNumber(a.monto), 0),
+      edicionPrograma: undefined
+    };
+    const elegido = await this.inscripcionesParaExcel(schoolAccData);
+    if (!elegido) return;
+    await this.downloadSchoolExcelByCourseTabs(elegido);
   }
 
   private async downloadSchoolExcelByCourseTabs(schoolData: SchoolWithAccounts): Promise<void> {
@@ -1096,8 +1307,8 @@ export class ListSchool implements OnInit {
 
       for (const account of schoolData.accounts) {
         const course = (account.curso_id && typeof account.curso_id === 'object') ? account.curso_id : null;
-        const courseName = course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || 'Sin curso')) : 'Sin curso';
-        const key = courseName.trim() || 'Sin curso';
+        const courseName = course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || 'Sin programa')) : 'Sin programa';
+        const key = courseName.trim() || 'Sin programa';
 
         if (!courseGroups.has(key)) {
           courseGroups.set(key, []);
@@ -1112,7 +1323,7 @@ export class ListSchool implements OnInit {
         worksheet.getRow(1).font = { bold: true };
       } else {
         for (const [courseName, accounts] of courseGroups.entries()) {
-          const sheetBaseName = this.sanitizeFileName(courseName || 'Curso');
+          const sheetBaseName = this.sanitizeFileName(courseName || 'Programa');
           const sheetName = this.getUniqueWorksheetName(workbook, sheetBaseName);
           const worksheet = workbook.addWorksheet(sheetName);
           this.setSchoolExcelColumns(worksheet);
@@ -1146,7 +1357,7 @@ export class ListSchool implements OnInit {
       { header: 'Tipo Documento', key: 'tipo_documento', width: 16 },
       { header: 'Número Documento', key: 'numero_documento', width: 18 },
       { header: 'Grado', key: 'grado', width: 12 },
-      { header: 'Curso', key: 'curso', width: 24 },
+      { header: 'Programa', key: 'curso', width: 24 },
       { header: 'Estado de la Cuenta', key: 'estado', width: 18 },
       { header: 'Fecha de Inscripción', key: 'fecha_inscripcion', width: 20 },
       { header: 'Pin Entregado', key: 'pin_entregado', width: 16 },
@@ -1181,7 +1392,7 @@ export class ListSchool implements OnInit {
       tipo_documento: student?.tipo_documento || '',
       numero_documento: student?.numero_documento || '',
       grado: student?.grado || '',
-      curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin curso',
+      curso: course ? (this.isWillGoCourse(course.nombre) ? 'WILL - GO' : (course.nombre || '')) : 'Sin programa',
       estado: account.estado || '',
       fecha_inscripcion: account.fecha_inscripcion ? new Date(account.fecha_inscripcion).toLocaleDateString('es-CO') : '',
       pin_entregado: account.pin_entregado || 'NO',

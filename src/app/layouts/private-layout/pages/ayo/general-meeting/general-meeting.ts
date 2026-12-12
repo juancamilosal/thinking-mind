@@ -8,7 +8,6 @@ import { environment } from '../../../../../../environments/environment';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { CourseService } from '../../../../../core/services/course.service';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 import { UserService } from '../../../../../core/services/user.service';
 import { User } from '../../../../../core/models/User';
 
@@ -18,8 +17,9 @@ declare var google: any;
 @Component({
   selector: 'app-general-meeting',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent, ReactiveFormsModule, FormsModule],
-  templateUrl: './general-meeting.html'
+  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  templateUrl: './general-meeting.html',
+  styleUrls: ['../../courses/programas.css', './general-meeting.css']
 })
 export class GeneralMeetingComponent implements OnInit {
   reuniones: ReunionGeneral[] = [];

@@ -9,13 +9,13 @@ import { User } from '../../../../core/models/User';
 import { TeacherPayroll } from '../../../../core/models/Payroll';
 import { Roles } from '../../../../core/const/Roles';
 import { PAYMENT_METHOD } from '../../../../core/const/PaymentMethod';
-import { AppButtonComponent } from '../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'payroll-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppButtonComponent],
-  templateUrl: './payroll-admin.html'
+  imports: [CommonModule, FormsModule],
+  templateUrl: './payroll-admin.html',
+  styleUrl: './payroll-admin.scss'
 })
 export class PayrollAdmin implements OnInit, OnDestroy {
   // Data
@@ -27,7 +27,7 @@ export class PayrollAdmin implements OnInit, OnDestroy {
   itemsPerPage = 10;
   totalItems = 0;
   totalPages = 0;
-  itemsPerPageOptions = [5, 10, 15, 20, 50];
+  itemsPerPageOptions = [5, 10, 15, 20, 50, 100, 200, 300];
   Math = Math;
 
   // Filters
@@ -50,6 +50,10 @@ export class PayrollAdmin implements OnInit, OnDestroy {
   paymentMethod: string = '';
   paymentDate: string = '';
   selectedPayrollForPayment: string[] = [];
+  /** A quién se le paga en el pago que se está procesando: total por docente y su cuenta bancaria. */
+  cuentasPago: { id: string; nombre: string; total: number; registros: number; banco?: string | null; tipo?: string | null; numero?: string | null }[] = [];
+  cargandoCuentas = false;
+  errorCuentas = false;
   isProcessingPayment = false;
 
   // Search timeout
@@ -242,10 +246,57 @@ export class PayrollAdmin implements OnInit, OnDestroy {
     this.paymentMethod = '';
     this.setDefaultPaymentDate();
     this.showPaymentModal = true;
+    this.cargarCuentasPago();
+  }
+
+  /** Agrupa por docente los registros a pagar y trae la cuenta bancaria de cada uno. */
+  private cargarCuentasPago(): void {
+    const porDocente = new Map<string, { id: string; nombre: string; total: number; registros: number }>();
+    this.payrollRecords
+      .filter(r => r.id && this.selectedPayrollForPayment.includes(r.id))
+      .forEach(r => {
+        const id = typeof r.teacher_id === 'object' ? r.teacher_id?.id : r.teacher_id;
+        if (!id) return;
+        const g = porDocente.get(id) || { id, nombre: this.getTeacherName(r), total: 0, registros: 0 };
+        const total = typeof r.valor_total === 'string' ? parseFloat(r.valor_total) : r.valor_total;
+        g.total += total || 0; g.registros++;
+        porDocente.set(id, g);
+      });
+    this.cuentasPago = Array.from(porDocente.values()).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    this.errorCuentas = false;
+    if (!this.cuentasPago.length) return;
+    this.cargandoCuentas = true;
+    this.userService.getDatosBancarios(this.cuentasPago.map(c => c.id)).subscribe({
+      next: (r) => {
+        const datos = new Map((r.data || []).map(u => [u.id, u]));
+        this.cuentasPago = this.cuentasPago.map(c => {
+          const u = datos.get(c.id);
+          return { ...c, banco: u?.banco, tipo: u?.tipo_cuenta_bancaria, numero: u?.numero_cuenta_bancaria };
+        });
+        this.cargandoCuentas = false;
+      },
+      error: () => { this.cargandoCuentas = false; this.errorCuentas = true; }
+    });
+  }
+
+  textoTipoCuenta(tipo?: string | null): string {
+    return tipo === 'CORRIENTE' ? 'Corriente' : tipo === 'AHORROS' ? 'Ahorros' : '';
+  }
+
+  /** Copia el número de cuenta para pegarlo en la banca en línea. */
+  copiarCuenta(numero?: string | null): void {
+    if (!numero) return;
+    try {
+      navigator.clipboard?.writeText(numero).then(
+        () => this.notificationService.showSuccess('Número copiado', `Se copió la cuenta ${numero}.`),
+        () => {}
+      );
+    } catch { /* sin portapapeles */ }
   }
 
   closePaymentModal() {
     this.showPaymentModal = false;
+    this.cuentasPago = [];
     this.paymentMethod = '';
     this.selectedPayrollForPayment = [];
   }
@@ -359,9 +410,59 @@ export class PayrollAdmin implements OnInit, OnDestroy {
     });
   }
 
+  // Clase de estado del rediseño (tm-ok verde / tm-pend amarillo)
   getEstadoBadgeClass(estado: string): string {
-    return estado === 'Pagado'
-      ? 'bg-green-100 text-green-800 border-green-200'
-      : 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    return estado === 'Pagado' ? 'tm-ok' : 'tm-pend';
+  }
+
+  // ---- Apoyos visuales del rediseño: cifras calculadas de la página cargada ----
+  private readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  private aNumero(valor: number | string | undefined | null): number {
+    const n = typeof valor === 'string' ? parseFloat(valor) : valor;
+    return n || 0;
+  }
+
+  get horasPagina(): number {
+    return this.payrollRecords.reduce((suma, r) => suma + this.aNumero(r.duracion_horas), 0);
+  }
+
+  get totalPagadoPagina(): number {
+    return this.payrollRecords
+      .filter(r => r.estado_pago === 'Pagado')
+      .reduce((suma, r) => suma + this.aNumero(r.valor_total), 0);
+  }
+
+  get totalPendientePagina(): number {
+    return this.payrollRecords
+      .filter(r => r.estado_pago !== 'Pagado')
+      .reduce((suma, r) => suma + this.aNumero(r.valor_total), 0);
+  }
+
+  get pagadosPagina(): number {
+    return this.payrollRecords.filter(r => r.estado_pago === 'Pagado').length;
+  }
+
+  get pendientesPagina(): number {
+    return this.payrollRecords.filter(r => r.estado_pago !== 'Pagado').length;
+  }
+
+  get docentesPagina(): number {
+    return new Set(this.payrollRecords.map(r => this.getTeacherName(r))).size;
+  }
+
+  formatHoras(horas: number): string {
+    return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }).format(horas || 0);
+  }
+
+  iniciales(nombre: string): string {
+    const partes = (nombre || '').trim().split(/\s+/).filter(p => p && p !== 'N/A');
+    if (partes.length === 0) return '—';
+    const segunda = partes.length > 1 ? partes[1][0] : (partes[0][1] || '');
+    return (partes[0][0] + segunda).toUpperCase();
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[indice % this.coloresAvatar.length];
   }
 }

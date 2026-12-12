@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { SchoolService } from '../../../../core/services/school.service';
 import { AccountReceivableService } from '../../../../core/services/account-receivable.service';
 import { CourseService } from '../../../../core/services/course.service';
@@ -17,8 +18,24 @@ import { StorageServices } from '../../../../core/services/storage.services';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule],
-  templateUrl: './dashboard.html'
+  imports: [CommonModule, RouterLink],
+  templateUrl: './dashboard.html',
+  styles: [`
+    .tm-fecha { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #E2E8F0; background: #fff; border-radius: 12px; padding: 9px 14px; font-size: 13px; font-weight: 600; color: #0F172A; white-space: nowrap; }
+    .tm-fecha svg { width: 17px; height: 17px; color: #64748B; }
+    .tm-lista { list-style: none; margin: 0; padding: 4px 18px 14px; }
+    .tm-lista li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid #EEF2F7; font-size: 13.5px; }
+    .tm-lista li:last-child { border-bottom: 0; }
+    .tm-lista .tm-punto { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .tm-lista .tm-barra { margin-top: 6px; }
+    .tm-porc { font-size: 34px; font-weight: 700; letter-spacing: -.02em; color: #0F172A; line-height: 1.1; }
+    .tm-cargando { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #E2E8F0; border-top-color: #2563EB; margin: 0 auto 14px; animation: tm-giro .8s linear infinite; }
+    @keyframes tm-giro { to { transform: rotate(360deg); } }
+    .tm-reunion { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .tm-reunion div { background: #F8FAFC; border: 1px solid #EEF2F7; border-radius: 12px; padding: 10px 12px; min-width: 0; }
+    .tm-reunion span { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #64748B; font-weight: 600; }
+    .tm-reunion b { display: block; font-size: 13.5px; font-weight: 600; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  `]
 })
 export class Dashboard implements OnInit {
   paymentProgressFromFlow: number | null = null;
@@ -54,6 +71,14 @@ export class Dashboard implements OnInit {
   isAyoStudent: boolean = false;
   isAyoTeacher: boolean = false;
   rol = Roles;
+
+  /** Nombre del usuario para el saludo «Hola, …». */
+  nombreUsuario = '';
+  /** Últimos pagos registrados (se piden con el método getPayments que ya existe en PaymentService). */
+  ultimosPagos: PaymentModel[] = [];
+  cargandoPagos = false;
+  errorPagos = false;
+  readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
 
   ceoStats: any = {};
 
@@ -106,6 +131,7 @@ export class Dashboard implements OnInit {
     const user = StorageServices.getItemObjectFromSessionStorage('current_user');
 
     if (user) {
+      this.nombreUsuario = (user.first_name || user.email || '').trim();
       this.userRole = user.role;
       this.userColegioId = user.colegio_id;
       this.isRector = user.role === this.rol.RECTOR;
@@ -116,6 +142,7 @@ export class Dashboard implements OnInit {
 
       if (this.isCEO) {
         this.loadCEOData();
+        this.loadUltimosPagos();
         return;
       }
 
@@ -170,6 +197,7 @@ export class Dashboard implements OnInit {
     } else {
       // Usuario es administrador - cargar todos los datos
       this.loadAdminData();
+      this.loadUltimosPagos();
     }
   }
 
@@ -397,6 +425,92 @@ export class Dashboard implements OnInit {
 
     // Actualizar el valor en las estadísticas
     this.stats.monthlyPayments = monthlyTotal;
+  }
+
+  /** Últimos 5 pagos, ordenados por fecha de pago (más reciente primero). */
+  private loadUltimosPagos(): void {
+    this.cargandoPagos = true;
+    this.errorPagos = false;
+    this.paymentService.getPayments(1, 5).subscribe({
+      next: (response) => {
+        this.ultimosPagos = response?.data || [];
+        this.cargandoPagos = false;
+      },
+      error: () => {
+        this.ultimosPagos = [];
+        this.errorPagos = true;
+        this.cargandoPagos = false;
+      }
+    });
+  }
+
+  get mesActual(): string {
+    const texto = this.currentDate.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  }
+
+  get maxEstudiantesCurso(): number {
+    return Math.max(1, ...this.coursesWithStudents.map(c => c.studentCount));
+  }
+
+  get cursosConEstudiantes(): CourseWithStudents[] {
+    return [...this.coursesWithStudents].filter(c => c.studentCount > 0).sort((a, b) => b.studentCount - a.studentCount).slice(0, 6);
+  }
+
+  /** Avance de cuentas pagadas sobre el total (pagadas + pendientes) del rector / ventas. */
+  get avanceCuentasRector(): number {
+    const total = this.rectorStats.totalStudentsWithPaidStatus + this.rectorStats.totalStudentsWithPendingStatus;
+    return total > 0 ? (this.rectorStats.totalStudentsWithPaidStatus / total) * 100 : 0;
+  }
+
+  iniciales(nombre: string | undefined | null): string {
+    const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
+    if (!partes.length) return '?';
+    return ((partes[0][0] || '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+  }
+
+  claseEstadoPago(estado: string | undefined): string {
+    switch ((estado || '').toUpperCase()) {
+      case 'PAGADO':
+      case 'COMPLETADO':
+        return 'tm-ok';
+      case 'PENDIENTE':
+        return 'tm-pend';
+      case 'RECHAZADA':
+      case 'RECHAZADO':
+      case 'CANCELADO':
+      case 'DEVOLUCION':
+        return 'tm-mal';
+      default:
+        return 'tm-neu';
+    }
+  }
+
+  textoEstadoPago(estado: string | undefined): string {
+    const e = (estado || '').toUpperCase();
+    if (e === 'DEVOLUCION') return 'Devolución';
+    return e ? e.charAt(0) + e.slice(1).toLowerCase() : '—';
+  }
+
+  metodoPago(metodo: string | undefined): string {
+    if (!metodo) return '—';
+    const m = metodo.replace(/_/g, ' ').toLowerCase();
+    return m.charAt(0).toUpperCase() + m.slice(1);
+  }
+
+  /** «Hace 3 min», «Hace 2 h», «Hace 4 días» o la fecha si es más antigua. */
+  haceCuanto(fecha: string | undefined): string {
+    if (!fecha) return '';
+    const d = new Date(fecha);
+    if (isNaN(d.getTime())) return '';
+    const min = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (min < 1) return 'Hace un momento';
+    if (min < 60) return `Hace ${min} min`;
+    const h = Math.floor(min / 60);
+    if (h < 24) return `Hace ${h} h`;
+    const dias = Math.floor(h / 24);
+    if (dias < 8) return dias === 1 ? 'Hace 1 día' : `Hace ${dias} días`;
+    return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   formatCurrency(amount: number): string {

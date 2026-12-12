@@ -16,7 +16,8 @@ import { StudentAccountReceivable, CourseWithStudents } from '../../../../core/m
   selector: 'app-students-school',
   standalone: true,
   imports: [CommonModule, StudentDetail],
-  templateUrl: './students-school.html'
+  templateUrl: './students-school.html',
+  styleUrls: ['../students/tm-comun.css', './students-school.css']
 })
 export class StudentsSchool implements OnInit, OnDestroy {
   students: Student[] = [];
@@ -41,6 +42,8 @@ export class StudentsSchool implements OnInit, OnDestroy {
 
   // Propiedad para controlar el modo de vista
   viewMode: 'accordion' | 'cards' = 'accordion';
+
+  readonly coloresAvatar = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
 
   constructor(
     private route: ActivatedRoute,
@@ -365,5 +368,54 @@ export class StudentsSchool implements OnInit, OnDestroy {
     if (this.searchTimeout) {
       clearTimeout(this.searchTimeout);
     }
+  }
+
+  // ===== Rediseño: cifras de la cabecera (con las cuentas ya cargadas del colegio) =====
+  private get todasLasCuentas(): AccountReceivable[] {
+    const vistas = new Set<string>();
+    const cuentas: AccountReceivable[] = [];
+    this.studentAccountsReceivable.forEach(sa => (sa.accountsReceivable || []).forEach(a => {
+      const clave = String(a.id);
+      if (!vistas.has(clave)) {
+        vistas.add(clave);
+        cuentas.push(a);
+      }
+    }));
+    return cuentas;
+  }
+
+  get kpiCuentas(): number {
+    return this.todasLasCuentas.length;
+  }
+
+  get kpiPagadas(): number {
+    return this.todasLasCuentas.filter(a => {
+      const e = String(a.estado || '').toUpperCase();
+      return e === 'PAGADA' || e === 'PAGADO';
+    }).length;
+  }
+
+  get kpiPendientes(): number {
+    return this.todasLasCuentas.filter(a => String(a.estado || '').toUpperCase() === 'PENDIENTE').length;
+  }
+
+  get kpiPorcentajePagadas(): number {
+    const total = this.kpiCuentas;
+    return total ? Math.round((this.kpiPagadas / total) * 100) : 0;
+  }
+
+  claseEstado(estado: string | undefined): string {
+    const e = String(estado || '').toUpperCase();
+    if (e === 'PENDIENTE') return 'tm-estado tm-pend';
+    if (e === 'PAGADA' || e === 'PAGADO') return 'tm-estado tm-ok';
+    return 'tm-estado tm-mal';
+  }
+
+  iniciales(nombre?: string, apellido?: string): string {
+    return (((nombre || '').trim().charAt(0)) + ((apellido || '').trim().charAt(0))).toUpperCase() || '?';
+  }
+
+  colorAvatar(indice: number): string {
+    return this.coloresAvatar[Math.abs(indice) % this.coloresAvatar.length];
   }
 }

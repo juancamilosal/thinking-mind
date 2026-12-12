@@ -1,450 +1,281 @@
-<div class="p-4 md:p-6 bg-gray-50 min-h-full">
-  <!-- Header -->
-  <div class="mb-6 md:mb-8">
-      <h1 class="text-xl md:text-xl font-bold text-gray-800 mb-2">Gestión de Reportes</h1>
-      <p class="text-sm md:text-base text-gray-600">Genera y descarga tus reportes</p>
+<div class="tm-pagina">
+  <!-- Título -->
+  <div class="tm-titulo">
+    <div>
+      <h1>Reportes</h1>
+      <p>Recaudo, comisiones e impuestos, listos para contabilidad.</p>
+    </div>
+    <div class="tm-acciones">
+      <button type="button" class="tm-btn" (click)="navigateToPresupuesto()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+        Gestión de presupuesto
+      </button>
+    </div>
   </div>
 
-  <!-- Form Reportes -->
-  <div class="flex justify-center px-2 md:px-0">
-    <form [formGroup]="reportForm" class="space-y-6 w-full max-w-[600px]">
-      <div class="bg-gradient-to-r from-purple-50 to-violet-50 p-4 md:p-8 rounded-xl border-l-4 border-purple-500 shadow-lg mb-6 md:mb-8">
-      <div class="flex flex-col gap-2 px-2 md:px-4 py-3">
-        <div class="flex items-center mb-4 md:mb-6">
-          <div class="bg-gradient-to-r from-purple-500 to-violet-500 rounded-full p-2 md:p-3 mr-3 md:mr-4">
-            <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18h18M9 17V9m4 8V5m4 12v-6"/>
-            </svg>
-          </div>
-          <h3 class="text-base md:text-lg font-bold text-gray-800">Generación de Reportes</h3>
-        </div>
-        <!-- Tipo de Reporte -->
-        <label class="text-[#0d141c] text-base font-medium leading-normal pb-2">Tipo de Reporte</label>
+  <!-- Cifras: totales del servicio de pagos (o de la página filtrada en Cartera) -->
+  <div class="tm-kpis">
+    <div class="tm-kpi tm-kpi-verde">
+      <div class="tm-kpi-eti">Recaudo bruto
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>
+      </div>
+      <div class="tm-kpi-val">{{ formatCurrency(calculateColumnTotal('valor_bruto')) }}</div>
+      <div class="tm-kpi-sub">{{ origenCifras }}</div>
+    </div>
+    <div class="tm-kpi tm-kpi-azul">
+      <div class="tm-kpi-eti">Comisiones Wompi
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
+      </div>
+      <div class="tm-kpi-val">{{ formatCurrency(calculateColumnTotal('comision')) }}</div>
+      <div class="tm-kpi-sub">{{ porcentajeDelRecaudo(calculateColumnTotal('comision')) }} del recaudo</div>
+    </div>
+    <div class="tm-kpi tm-kpi-morado">
+      <div class="tm-kpi-eti">IVA de comisiones
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg></span>
+      </div>
+      <div class="tm-kpi-val">{{ formatCurrency(calculateColumnTotal('iva')) }}</div>
+      <div class="tm-kpi-sub">Retención: {{ formatCurrency(calculateColumnTotal('retencion_fuente')) }}</div>
+    </div>
+    <div class="tm-kpi tm-kpi-naranja">
+      <div class="tm-kpi-eti">Valor neto
+        <span class="tm-kpi-ico"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span>
+      </div>
+      <div class="tm-kpi-val">{{ formatCurrency(calculateColumnTotal('valor_neto')) }}</div>
+      <div class="tm-kpi-sub">Después de comisiones e impuestos</div>
+    </div>
+  </div>
+
+  <!-- Generación de reportes -->
+  <form [formGroup]="reportForm" class="tm-tarjeta rp-form">
+    <div class="tm-tarjeta-cab">
+      <div>
+        <h3>Generar reporte</h3>
+        <span class="tm-sub">Elige el tipo de reporte y, para cartera, el rango de fechas.</span>
+      </div>
+    </div>
+    <div class="tm-tarjeta-cuerpo">
+      <div class="rp-campos">
+        <label class="rp-campo rp-tipo">
+          <span>Tipo de reporte</span>
           <select
             id="reportType"
+            class="tm-campo"
             formControlName="reportType"
-            (change)="onReportTypeChange($event)"
-            class="flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-[#0d141c] focus:outline-0 focus:ring-0 border border-[#cedbe8] bg-slate-50 focus:border-[#cedbe8] h-14 bg-[image:--select-button-svg] placeholder:text-[#49739c] p-[15px] text-base font-normal leading-normal">
+            (change)="onReportTypeChange($event)">
             <option value="">Selecciona el tipo de reporte</option>
             @for(type of REPORT_TYPE; track type.value) {
-                   <option [value]="type.value">{{ type.name }}</option>
-                 }
-          </select>
-      </div>
-      <!-- Filtro Fechas-->
-      @if(reportForm.value.reportType === 'CARTERA') {
-      <div class="flex flex-col md:flex-row md:max-w-[480px] flex-wrap items-end gap-4 px-2 md:px-4 py-3">
-        <div class="flex flex-col w-full md:min-w-40 md:flex-1">
-          <label class="text-[#0d141c] text-sm md:text-base font-medium leading-normal pb-2">Rango de Fechas</label>
-          <label class="block text-xs md:text-sm font-medium text-gray-700 mb-2">Fecha Inicio</label>
-          <input
-            type="date"
-            id="startDate"
-            formControlName="startDate"
-            (change)="onDateChange()"
-            class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-[#0d141c] focus:outline-0 focus:ring-0 border border-[#cedbe8] bg-slate-50 focus:border-[#cedbe8] h-12 md:h-14 placeholder:text-[#49739c] p-3 md:p-[15px] text-sm md:text-base font-normal leading-normal"/>
-        </div>
-        <div class="flex flex-col w-full md:min-w-40 md:flex-1">
-          <label class="block text-xs md:text-sm font-medium text-gray-700 mb-2">Fecha Final</label>
-          <input
-            type="date"
-            id="endDate"
-            formControlName="endDate"
-            (change)="onDateChange()"
-            class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-[#0d141c] focus:outline-0 focus:ring-0 border border-[#cedbe8] bg-slate-50 focus:border-[#cedbe8] h-12 md:h-14 placeholder:text-[#49739c] p-3 md:p-[15px] text-sm md:text-base font-normal leading-normal"/>
-        </div>
-      </div>
-    }
-        <!-- Botones -->
-        <div class="flex flex-col md:flex-row gap-3 md:gap-4 px-2 md:px-4 py-3 justify-center">
-          <app-button
-            (btnClick)="generateReport()"
-            variant="primary"
-            size="lg"
-            customClass="w-full md:w-auto whitespace-nowrap">
-            Generar Reporte
-          </app-button>
-          <app-button
-            (btnClick)="clearForm()"
-            variant="secondary"
-            size="lg"
-            customClass="w-full md:w-auto whitespace-nowrap">
-            Limpiar
-          </app-button>
-          <app-button
-            (btnClick)="navigateToPresupuesto()"
-            variant="primary"
-            size="lg"
-            customClass="w-full md:w-auto whitespace-nowrap bg-gradient-to-r from-purple-500 to-purple-600 border-none hover:from-purple-600 hover:to-purple-700">
-            Gestión de Presupuesto
-          </app-button>
-        </div>
-      </div>
-    </form>
-  </div>
-
-
-
-  <!-- Sección de Inscripciones por Colegio y Curso -->
-  @if(reportGenerated && reportForm.value.reportType === 'INSCRIPCIONES') {
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden mb-6 md:mb-8 mx-2 md:mx-0">
-      <div class="px-4 md:px-6 py-3 md:py-4 border-b border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 md:gap-0">
-        <h2 class="text-base md:text-base font-semibold text-gray-800">Inscripciones por Colegio y Programas</h2>
-        @if(!loadingSchoolsData && schoolsData.length > 0) {
-          <div class="flex d-flex gap-2">
-              <app-button 
-                variant="success" 
-                (btnClick)="downloadExcelIns()"
-                size="sm">
-                <div class="flex items-center gap-2">
-                  <i class="fa fa-download"></i> 
-                  <span>Descargar Excel</span>
-                </div>
-              </app-button>
-              <app-button 
-                variant="primary" 
-                (btnClick)="downloadPDFIns()"
-                size="sm">
-                <div class="flex items-center gap-2">
-                  <i class="fa fa-file-pdf-o"></i> 
-                  <span>Descargar PDF</span>
-                </div>
-              </app-button>
-            </div>
-        }
-      </div>
-      <div class="p-4 md:p-6">
-
-        <!-- Skeleton Loader -->
-        @if(loadingSchoolsData) {
-          <div class="space-y-4">
-            @for(item of [1,2,3]; track item) {
-              <div class="border border-gray-200 rounded-lg overflow-hidden animate-pulse">
-                <div class="bg-gray-50 p-4">
-                  <div class="flex items-center space-x-3">
-                    <div class="bg-gray-300 rounded-full w-9 h-9"></div>
-                    <div class="flex-1">
-                      <div class="h-4 bg-gray-300 rounded w-3/4 mb-2"></div>
-                      <div class="h-3 bg-gray-300 rounded w-1/2"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <option [value]="type.value">{{ type.name }}</option>
             }
-          </div>
+          </select>
+        </label>
+
+        @if(reportForm.value.reportType === 'CARTERA') {
+          <label class="rp-campo">
+            <span>Fecha inicio</span>
+            <input type="date" id="startDate" class="tm-campo" formControlName="startDate" (change)="onDateChange()"/>
+          </label>
+          <label class="rp-campo">
+            <span>Fecha final</span>
+            <input type="date" id="endDate" class="tm-campo" formControlName="endDate" (change)="onDateChange()"/>
+          </label>
         }
 
-        <!-- Contenido Real -->
+        <div class="rp-botones">
+          <button type="button" class="tm-btn tm-btn-prim" (click)="generateReport()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17V11M12 17V7M16 17v-4"/></svg>
+            Generar reporte
+          </button>
+          <button type="button" class="tm-btn" (click)="clearForm()">Limpiar</button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <!-- Inscripciones por colegio y programa -->
+  @if(reportGenerated && reportForm.value.reportType === 'INSCRIPCIONES') {
+    <div class="tm-tarjeta rp-bloque">
+      <div class="tm-tarjeta-cab">
+        <div>
+          <h3>Inscripciones por colegio y programa</h3>
+          @if(!loadingSchoolsData) {
+            <span class="tm-sub">{{ schoolsData.length }} colegio{{ schoolsData.length !== 1 ? 's' : '' }}</span>
+          }
+        </div>
         @if(!loadingSchoolsData && schoolsData.length > 0) {
-        @for(school of schoolsData; track school.id; let schoolIndex = $index) {
-          <!-- Card del Colegio -->
-          <div class="mb-4 md:mb-6 border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200">
-            <div
-              class="bg-gradient-to-r from-blue-50 to-indigo-50 p-4 md:p-6">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-3 md:space-x-4 flex-1 min-w-0">
-                  <div class="bg-blue-500 rounded-full p-2 md:p-3 flex-shrink-0">
-                    <svg class="w-5 h-5 md:w-6 md:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-col space-y-3">
-                      <h3 class="text-lg md:text-xl font-semibold text-gray-800 truncate">{{ school.colegio }}</h3>
-
-                      <!-- Lista de cursos con estudiantes - Disposición vertical -->
-                      <div class="flex flex-col gap-3">
-                        @for(course of school.cursos; track course.id) {
-                          <div class="relative">
-                            <div class="bg-blue-50 text-blue-800 px-4 py-3 rounded-lg text-base md:text-lg font-semibold inline-flex items-center w-full">
-                              <svg class="w-4 h-4 md:w-5 md:h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C20.832 18.477 19.246 18 17.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                              </svg>
-                              <span>{{ course.curso }}</span>
-                              <span class="bg-orange-100 text-orange-800 px-3 py-2 rounded-lg text-lg md:text-xl font-bold ml-2">{{ course.total_estudiantes }} estudiante{{ course.total_estudiantes !== 1 ? 's' : '' }}</span>
-                            </div>
-                            @if(course.nuevos_hoy > 0) {
-                              <span class="absolute -top-1 -right-1 h-3 w-3 bg-green-400 rounded-full animate-ping"></span>
-                            }
-                          </div>
-                        }
-                      </div>
-
-                      <div class="flex flex-col md:flex-row md:items-center md:space-x-6 space-y-2 md:space-y-0 text-sm md:text-base text-gray-600">
-                         <span class="font-medium">{{ school.cursos.length }} programa{{ school.cursos.length !== 1 ? 's' : '' }} disponible{{ school.cursos.length !== 1 ? 's' : '' }}</span>
-                         <div class="flex flex-wrap gap-3">
-                           <span class="bg-orange-100 text-orange-800 px-3 py-2 rounded-lg text-base md:text-lg font-bold inline-flex items-center">
-                             <svg class="w-4 h-4 md:w-5 md:h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                               <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3z"/>
-                             </svg>
-                             Total: {{ getTotalStudentsInSchool(school) }} estudiante{{ getTotalStudentsInSchool(school) !== 1 ? 's' : '' }}
-                           </span>
-                           @if(hasNewStudentsToday(school)) {
-                             <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium inline-flex items-center animate-pulse">
-                               <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                               </svg>
-                               Nuevos estudiantes
-                             </span>
-                           }
-                         </div>
-                       </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        }
-        }
-
-        <!-- Mensaje cuando no hay datos -->
-        @if(!loadingSchoolsData && schoolsData.length === 0) {
-          <div class="text-center py-16">
-            <div class="bg-gray-100 rounded-full p-6 mx-auto w-24 h-24 flex items-center justify-center mb-4">
-              <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-              </svg>
-            </div>
-            <h3 class="text-lg font-medium text-gray-900 mb-2">No hay datos disponibles</h3>
-            <p class="text-gray-500">No se encontraron colegios con inscripciones</p>
+          <div class="tm-acciones rp-der">
+            <button type="button" class="tm-btn tm-btn-sm" (click)="downloadExcelIns()">
+              <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+              Descargar Excel
+            </button>
+            <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="downloadPDFIns()">
+              <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+              Descargar PDF
+            </button>
           </div>
         }
       </div>
+
+      @if(loadingSchoolsData) {
+        <div class="tm-tarjeta-cuerpo">
+          @for(item of [1,2,3]; track item) {
+            <div class="rp-esqueleto animate-pulse">
+              <div class="h-3 bg-slate-200 rounded w-1/2 mb-2"></div>
+              <div class="h-3 bg-slate-200 rounded w-1/3"></div>
+            </div>
+          }
+        </div>
+      }
+
+      @if(!loadingSchoolsData && schoolsData.length > 0) {
+        <div class="rp-colegios">
+          @for(school of schoolsData; track school.id; let schoolIndex = $index) {
+            <div class="rp-colegio">
+              <div class="rp-colegio-cab">
+                <div class="tm-per">
+                  <span class="tm-avatar" [style.background]="colorAvatar(schoolIndex)">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="16" height="16"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+                  </span>
+                  <div>
+                    <b>{{ school.colegio }}</b>
+                    <span>{{ school.cursos.length }} programa{{ school.cursos.length !== 1 ? 's' : '' }} disponible{{ school.cursos.length !== 1 ? 's' : '' }}</span>
+                  </div>
+                </div>
+                <div class="rp-colegio-est">
+                  @if(hasNewStudentsToday(school)) {
+                    <span class="tm-estado tm-ok">Nuevos estudiantes</span>
+                  }
+                  <span class="tm-estado tm-info">Total: {{ getTotalStudentsInSchool(school) }} estudiante{{ getTotalStudentsInSchool(school) !== 1 ? 's' : '' }}</span>
+                </div>
+              </div>
+              <div class="rp-cursos">
+                @for(course of school.cursos; track course.id) {
+                  <div class="rp-curso">
+                    <span class="rp-curso-nom">
+                      {{ course.curso }}
+                      @if(course.nuevos_hoy > 0) {
+                        <i class="rp-punto" title="Nuevos hoy"></i>
+                      }
+                    </span>
+                    <div class="tm-barra rp-curso-barra">
+                      <i [style.width.%]="getTotalStudentsInSchool(school) ? (course.total_estudiantes / getTotalStudentsInSchool(school)) * 100 : 0"></i>
+                    </div>
+                    <b>{{ course.total_estudiantes }} estudiante{{ course.total_estudiantes !== 1 ? 's' : '' }}</b>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if(!loadingSchoolsData && schoolsData.length === 0) {
+        <div class="tm-vacio">
+          <b>No hay datos disponibles</b>
+          <p>No se encontraron colegios con inscripciones.</p>
+        </div>
+      }
     </div>
   }
 
-
-    <!-- Resultados del Reporte -->
-     <!-- Cartera -->
-    @if(reportGenerated && reportForm.valid && reportForm.value.reportType === 'CARTERA') {
-      <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-          <h2 class="text-xl font-semibold text-gray-800">Reporte de Pagos</h2>
-          @if(payments.length > 0) {
-          <app-button
-            (btnClick)="downloadExcelCart()"
-            variant="success"
-            size="md">
-            <div class="flex items-center space-x-2">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-              </svg>
-              <span>Descargar Excel</span>
-            </div>
-          </app-button>
-        }
+  <!-- Cartera: detalle de pagos -->
+  @if(reportGenerated && reportForm.valid && reportForm.value.reportType === 'CARTERA') {
+    <div class="tm-tarjeta rp-bloque">
+      <div class="tm-tarjeta-cab">
+        <div>
+          <h3>Detalle de pagos</h3>
+          <span class="tm-sub">{{ totalItems }} pago{{ totalItems !== 1 ? 's' : '' }}{{ isFiltered ? ' en el rango seleccionado' : '' }}</span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200">
-            <thead class="bg-gray-50">
-                    <tr>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pagador</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Método de Pago</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Comisión</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">IVA</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tarifa</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Retención en la Fuente</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor Neto</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha de Pago</th>
-                      <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                    </tr>
-                  </thead>
-            <tbody class="bg-white divide-y divide-gray-200">
-              @if (payments.length === 0) {
+        @if(payments.length > 0) {
+          <div class="tm-acciones rp-der">
+            <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="downloadExcelCart()">
+              <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+              Descargar Excel
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (payments.length === 0) {
+        <div class="tm-vacio">
+          <b>No hay pagos registrados</b>
+          <p>No se encontraron pagos en el rango de fechas seleccionadas.</p>
+        </div>
+      } @else {
+        <div class="tm-tabla-cont">
+          <table class="tm-tabla tm-tabla-cel">
+            <thead>
               <tr>
-                <td colspan="10" class="px-6 py-16">
-                  <div class="flex flex-col items-center justify-center space-y-4 text-center">
-                    <div class="bg-gray-100 rounded-full p-6">
-                      <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 class="text-lg font-medium text-gray-900 mb-2">No hay pagos registrados</h3>
-                      <p class="text-gray-500">No se encontraron pagos en el rango de fechas seleccionadas</p>
-                    </div>
-                  </div>
-                </td>
+                <th>Pagador</th>
+                <th>Medio de pago</th>
+                <th>Fecha de pago</th>
+                <th class="tm-num">Valor</th>
+                <th class="tm-num">Comisión</th>
+                <th class="tm-num">IVA</th>
+                <th class="tm-num">Tarifa</th>
+                <th class="tm-num">Retención</th>
+                <th class="tm-num">Valor neto</th>
+                <th>Estado</th>
               </tr>
-              } @else {
-                @for (payment of payments; track payment.id) {
-                <tr class="hover:bg-gray-50">
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs font-medium text-gray-900">{{ payment.pagador }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ formatPaymentMethod(payment.metodo_pago) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs font-medium text-gray-900">{{ formatCurrency(payment.valor) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ formatCurrency(payment.comision || 0) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ formatCurrency(payment.iva || 0) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ formatCurrency(payment.tarifa || 0) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ formatCurrency(payment.retencion_fuente || 0) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs font-medium text-gray-900">{{ formatCurrency(payment.valor_neto || 0) }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <div class="text-xs text-gray-900">{{ payment.fecha_pago | date:'dd/MM/yyyy' }}</div>
-                  </td>
-                  <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full"
-                          [class]="payment.estado === 'PAGADO' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'">
-                      {{ payment.estado }}
-                    </span>
-                  </td>
+            </thead>
+            <tbody>
+              @for (payment of payments; track payment.id) {
+                <tr>
+                  <td><b class="rp-fuerte">{{ payment.pagador }}</b></td>
+                  <td>{{ formatPaymentMethod(payment.metodo_pago) }}</td>
+                  <td class="rp-nowrap">{{ payment.fecha_pago | date:'dd/MM/yyyy' }}</td>
+                  <td class="tm-num"><b>{{ formatCurrency(payment.valor) }}</b></td>
+                  <td class="tm-num">{{ formatCurrency(payment.comision || 0) }}</td>
+                  <td class="tm-num">{{ formatCurrency(payment.iva || 0) }}</td>
+                  <td class="tm-num">{{ formatCurrency(payment.tarifa || 0) }}</td>
+                  <td class="tm-num">{{ formatCurrency(payment.retencion_fuente || 0) }}</td>
+                  <td class="tm-num"><b>{{ formatCurrency(payment.valor_neto || 0) }}</b></td>
+                  <td><span class="tm-estado" [ngClass]="payment.estado === 'PAGADO' ? 'tm-ok' : 'tm-mal'">{{ payment.estado }}</span></td>
                 </tr>
-                }
               }
             </tbody>
           </table>
         </div>
 
-        <!-- Paginador -->
-        @if (payments.length > 0) {
-          <div class="bg-gradient-to-r from-white to-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200 sm:px-8 shadow-inner">
-            @if (totalPages > 1) {
-              <div class="flex-1 flex justify-between sm:hidden">
-                <app-button
-                  variant="primary"
-                  size="sm"
-                  (btnClick)="onPageChange(currentPage - 1)"
-                  [disabled]="currentPage === 1">
-                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                  </svg>
-                  Anterior
-                </app-button>
-                <app-button
-                  variant="primary"
-                  size="sm"
-                  (btnClick)="onPageChange(currentPage + 1)"
-                  [disabled]="currentPage === totalPages">
-                  Siguiente
-                  <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                  </svg>
-                </app-button>
-              </div>
-            }
-            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-              <div class="flex items-center space-x-6">
-                <div class="bg-white rounded-lg px-4 py-2 shadow-md border border-gray-100">
-                  <p class="text-sm text-gray-600">
-                    Mostrando
-                    <span class="font-bold text-indigo-600 mx-1">{{ (currentPage - 1) * itemsPerPage + 1 }}</span>
-                    a
-                    <span class="font-bold text-indigo-600 mx-1">{{ Math.min(currentPage * itemsPerPage, totalItems) }}</span>
-                    de
-                    <span class="font-bold text-purple-600 mx-1">{{ totalItems }}</span>
-                    resultados
-                  </p>
-                </div>
-                <div class="flex items-center space-x-3">
-                  <label for="itemsPerPage" class="text-sm font-medium text-gray-700">Mostrar:</label>
-                  <select
-                    id="itemsPerPage"
-                    [value]="itemsPerPage"
-                    (change)="onItemsPerPageChange($event)"
-                    class="border-2 border-gray-200 rounded-lg px-4 py-2 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-sm hover:border-indigo-300 transition-all duration-200">
-                    @for (option of itemsPerPageOptions; track option) {
-                      <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
-                    }
-                  </select>
-                </div>
-              </div>
-              @if (totalPages > 1) {
-                 <div class="flex gap-1">
-                   <app-button
-                     variant="ghost"
-                     size="sm"
-                     (btnClick)="onPageChange(currentPage - 1)"
-                     [disabled]="currentPage === 1">
-                     <span class="sr-only">Anterior</span>
-                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                     </svg>
-                   </app-button>
-                   @for (page of getPaginationArray(); track page) {
-                     <app-button
-                       [variant]="page === currentPage ? 'primary' : 'ghost'"
-                       size="sm"
-                       (btnClick)="onPageChange(page)">
-                       {{ page }}
-                     </app-button>
-                   }
-                   <app-button
-                     variant="ghost"
-                     size="sm"
-                     (btnClick)="onPageChange(currentPage + 1)"
-                     [disabled]="currentPage === totalPages">
-                     <span class="sr-only">Siguiente</span>
-                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                     </svg>
-                   </app-button>
-                 </div>
-               }
-            </div>
+        <!-- Paginación -->
+        <div class="tm-pag">
+          <div class="rp-pag-izq">
+            <span>Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }}–{{ Math.min(currentPage * itemsPerPage, totalItems) }} de {{ totalItems }}</span>
+            <label class="rp-por-pagina">
+              Mostrar
+              <select class="tm-campo" id="itemsPerPage" [value]="itemsPerPage" (change)="onItemsPerPageChange($event)">
+                @for (option of itemsPerPageOptions; track option) {
+                  <option [value]="option" [selected]="option === itemsPerPage">{{ option }}</option>
+                }
+              </select>
+            </label>
           </div>
-        }
+          @if (totalPages > 1) {
+            <div class="tm-pag-bot">
+              <button type="button" (click)="onPageChange(currentPage - 1)" [disabled]="currentPage === 1" aria-label="Anterior">‹</button>
+              @for (page of getPaginationArray(); track page) {
+                <button type="button" [class.on]="page === currentPage" (click)="onPageChange(page)">{{ page }}</button>
+              }
+              <button type="button" (click)="onPageChange(currentPage + 1)" [disabled]="currentPage === totalPages" aria-label="Siguiente">›</button>
+            </div>
+          }
+        </div>
 
-        @if (payments.length > 0) {
-        <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
-          <div class="flex justify-between items-center mb-4 pb-4 border-b border-gray-300">
-            <span class="text-sm font-medium text-gray-700">Total de Pagos Realizados:</span>
-            <span class="text-lg font-bold text-green-600">{{ formatCurrency(calculateTotal()) }}</span>
+        <!-- Totales -->
+        <div class="rp-totales">
+          <div class="rp-total-principal">
+            <span>Total de pagos realizados (valor neto)</span>
+            <b>{{ formatCurrency(calculateTotal()) }}</b>
           </div>
-
-          <!-- Totales Detallados -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div class="flex justify-between items-center">
-              <span class="text-sm font-medium text-gray-700">Total Valor Bruto:</span>
-              <span class="text-sm font-semibold text-blue-600">{{ formatCurrency(calculateColumnTotal('valor_bruto')) }}</span>
-            </div>
-            
-            <div class="flex justify-between items-center">
-              <span class="text-sm font-medium text-gray-700">Total Comisión Wompi:</span>
-              <span class="text-sm font-semibold text-orange-600">{{ formatCurrency(calculateColumnTotal('comision')) }}</span>
-            </div>
-            
-            <div class="flex justify-between items-center">
-              <span class="text-sm font-medium text-gray-700">Total IVA:</span>
-              <span class="text-sm font-semibold text-purple-600">{{ formatCurrency(calculateColumnTotal('iva')) }}</span>
-            </div>
-            
-            <div class="flex justify-between items-center">
-              <span class="text-sm font-medium text-gray-700">Total Tarifa Wompi:</span>
-              <span class="text-sm font-semibold text-indigo-600">{{ formatCurrency(calculateColumnTotal('tarifa')) }}</span>
-            </div>
-            
-            <div class="flex justify-between items-center">
-              <span class="text-sm font-medium text-gray-700">Total Retención en la Fuente:</span>
-              <span class="text-sm font-semibold text-red-600">{{ formatCurrency(calculateColumnTotal('retencion_fuente')) }}</span>
-            </div>
-            
-            <div class="flex justify-between items-center">
-              <span class="text-sm font-medium text-gray-700">Total Valor Neto:</span>
-              <span class="text-sm font-semibold text-green-600">{{ formatCurrency(calculateColumnTotal('valor_neto')) }}</span>
-            </div>
+          <div class="tm-rejilla tm-g3">
+            <div class="tm-dato"><span>Total valor bruto</span><b>{{ formatCurrency(calculateColumnTotal('valor_bruto')) }}</b></div>
+            <div class="tm-dato"><span>Total comisión Wompi</span><b>{{ formatCurrency(calculateColumnTotal('comision')) }}</b></div>
+            <div class="tm-dato"><span>Total IVA</span><b>{{ formatCurrency(calculateColumnTotal('iva')) }}</b></div>
+            <div class="tm-dato"><span>Total tarifa Wompi</span><b>{{ formatCurrency(calculateColumnTotal('tarifa')) }}</b></div>
+            <div class="tm-dato"><span>Total retención en la fuente</span><b>{{ formatCurrency(calculateColumnTotal('retencion_fuente')) }}</b></div>
+            <div class="tm-dato"><span>Total valor neto</span><b>{{ formatCurrency(calculateColumnTotal('valor_neto')) }}</b></div>
           </div>
         </div>
-        }
-      </div>
-    }
-
-
+      }
+    </div>
+  }
 </div>
-

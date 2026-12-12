@@ -1,3 +1,4 @@
+import { firstValueFrom } from 'rxjs';
 import {Component, EventEmitter, Input, Output, ChangeDetectorRef, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, NgZone} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,12 +11,16 @@ import {AccountReceivableService} from '../../../../../core/services/account-rec
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { StorageServices } from '../../../../../core/services/storage.services';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
+import { ClientService } from '../../../../../core/services/client.service';
+import { DOCUMENT_TYPE } from '../../../../../core/const/DocumentTypeConst';
+import { TrasladoFondosComponent } from '../traslado-fondos/traslado-fondos';
+import { ESTADO_PAGO_TRASLADADO, ESTADO_TRASLADADA, METODO_TRASLADO } from '../../../../../core/services/traslado-fondos.service';
 
 @Component({
   selector: 'app-account-receivable-detail',
-  imports: [CommonModule, FormsModule, PaymentDetailComponent, AppButtonComponent],
+  imports: [CommonModule, FormsModule, PaymentDetailComponent, TrasladoFondosComponent],
   templateUrl: './account-receivable-detail.html',
+  styleUrl: './account-receivable-detail.css',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default
 })
@@ -25,6 +30,57 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   @Output() llamarFuncion = new EventEmitter<void>();
   @Output() addPayment = new EventEmitter<PaymentModel>();
   isLoading = false;
+  readonly METODO_TRASLADO = METODO_TRASLADO;
+  /** Pago que se está trasladando desde el historial (traslado de un pago específico). */
+  pagoATrasladar: PaymentModel | null = null;
+
+  /** Pagos aprobados: son los que se pueden trasladar. */
+  get pagosAprobados(): PaymentModel[] {
+    return this.payments.filter(p => p.estado === 'PAGADO');
+  }
+
+  /** Con devoluciones no se traslada todo de una vez (el valor devuelto ya salió de la cuenta). */
+  get bloqueoTraslado(): string {
+    return this.payments.some(p => p.estado === 'DEVOLUCION')
+      ? 'Esta cuenta tiene devoluciones registradas, por eso no se pueden trasladar todos los pagos de una vez. Traslade los pagos uno a uno desde el historial.'
+      : '';
+  }
+
+  /** Pagos trasladados a otra cuenta y pagos recibidos por traslado: forman el historial de traslados. */
+  get movimientosTraslado(): { pago: PaymentModel; tipo: 'enviado' | 'recibido' }[] {
+    return this.payments
+      .filter(p => p.estado === ESTADO_PAGO_TRASLADADO || p.metodo_pago === METODO_TRASLADO)
+      .map(p => ({ pago: p, tipo: p.estado === ESTADO_PAGO_TRASLADADO ? 'enviado' as const : 'recibido' as const }));
+  }
+
+  /** Última nota de traslado guardada en las observaciones del pago. */
+  notaTraslado(p: PaymentModel): string {
+    const lineas = String(p.observaciones || '').split('\n').map(l => l.trim()).filter(Boolean);
+    return [...lineas].reverse().find(l => /^Traslad/.test(l)) || lineas[lineas.length - 1] || '';
+  }
+
+  /** Lo que se pagó de más (por ejemplo, después de recibir un traslado mayor al saldo pendiente). */
+  getSaldoFavor(): number {
+    const v = this.getTotalPaid() - this.finalAmount;
+    return v > 0 ? v : 0;
+  }
+
+  get esTrasladada(): boolean {
+    return (this.account?.estado || '').toUpperCase() === ESTADO_TRASLADADA;
+  }
+
+  abrirTrasladoPago(p: PaymentModel): void {
+    this.pagoATrasladar = p;
+    this.cdr.detectChanges();
+  }
+
+  onTrasladoRealizado(): void {
+    this.pagoATrasladar = null;
+    this.showAddPaymentForm = false;
+    this.resetPaymentForm();
+    this.refreshAccountData();
+    this.llamarFuncion.emit();
+  }
 
   ngOnInit() {
     if (this.account) {
@@ -86,6 +142,45 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     return this.account?.pagos || [];
   }
 
+  // ===== Pagos compartidos: un mismo pago (misma transacción) repartido entre varias cuentas =====
+  /** Otros pagos de la misma transacción, por número de transacción. */
+  compartidos: Record<string, any[]> = {};
+  private turnoCompartidos = 0;
+
+  private cargarPagosCompartidos(): void {
+    const turno = ++this.turnoCompartidos;
+    this.compartidos = {};
+    const numeros = [...new Set(this.payments
+      .filter(p => p.numero_transaccion && String(p.estado || '').toUpperCase() !== 'TRASLADADO')
+      .map(p => String(p.numero_transaccion).trim()))].filter(Boolean);
+    if (!numeros.length) return;
+    const propios = new Set(this.payments.map(p => String(p.id)));
+    this.paymentService.pagosPorTransaccion(numeros).subscribe({
+      next: (r) => {
+        if (turno !== this.turnoCompartidos) return;
+        const mapa: Record<string, any[]> = {};
+        for (const p of r?.data || []) {
+          if (propios.has(String(p.id))) continue;
+          const n = String(p.numero_transaccion || '').trim();
+          (mapa[n] = mapa[n] || []).push(p);
+        }
+        this.compartidos = mapa;
+        this.cdr.detectChanges();
+      },
+      error: () => {} // Es informativo: si falla, la lista de pagos se ve igual
+    });
+  }
+
+  otrosDelPago(payment: PaymentModel): any[] {
+    if (!payment?.numero_transaccion || String(payment.estado || '').toUpperCase() === 'TRASLADADO') return [];
+    return this.compartidos[String(payment.numero_transaccion).trim()] || [];
+  }
+
+  esPagoCompartido(payment: PaymentModel): boolean {
+    return this.otrosDelPago(payment).length > 0;
+  }
+
+
   selectedPayment: PaymentModel | null = null;
   showPaymentDetailView = false;
   showAddPaymentForm = false;
@@ -105,6 +200,14 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   PAYMENT_METHOD = PAYMENT_METHOD;
   isEditingAmount = false;
   editedAmount: number = 0;
+
+  // Modal "Editar": valor de la cuenta y datos del acudiente
+  readonly tiposDocumento = DOCUMENT_TYPE;
+  mostrarEdicion = false;
+  guardandoEdicion = false;
+  edicion = { tipo_documento: '', numero_documento: '', nombre: '', apellido: '', celular: '', email: '', direccion: '' };
+  /** Cliente que ya tiene el número de documento que se intentó guardar. */
+  documentoDuplicado: { id: any; nombre: string; documento: string } | null = null;
 
   // Propiedades para el descuento
   discountPercentage: number = 0;
@@ -131,8 +234,111 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     private confirmationService: ConfirmationService,
     private notificationService: NotificationService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private clientService: ClientService
   ) {}
+
+  abrirEdicion(): void {
+    const c = this.client || {};
+    this.edicion = {
+      tipo_documento: c.tipo_documento || 'CC',
+      numero_documento: c.numero_documento || '',
+      nombre: c.nombre || '',
+      apellido: c.apellido || '',
+      celular: c.celular || '',
+      email: c.email || '',
+      direccion: c.direccion || ''
+    };
+    this.documentoDuplicado = null;
+    this.mostrarEdicion = true;
+    this.cdr.detectChanges();
+  }
+
+  cerrarEdicion(): void {
+    if (this.guardandoEdicion) return;
+    this.mostrarEdicion = false;
+    this.cdr.detectChanges();
+  }
+
+  soloDigitos(event: KeyboardEvent): void {
+    if (event.key.length === 1 && !/\d/.test(event.key)) event.preventDefault();
+  }
+
+  async guardarEdicion(): Promise<void> {
+    if (this.guardandoEdicion) return;
+    const e = this.edicion;
+    const limpio = (v: any) => String(v ?? '').trim();
+    const datos = {
+      tipo_documento: limpio(e.tipo_documento),
+      numero_documento: limpio(e.numero_documento),
+      nombre: limpio(e.nombre),
+      apellido: limpio(e.apellido),
+      celular: limpio(e.celular),
+      email: limpio(e.email).toLowerCase(),
+      direccion: limpio(e.direccion)
+    };
+    if (!datos.numero_documento || !datos.nombre || !datos.apellido) {
+      this.notificationService.showWarning('Advertencia', 'Documento, nombre y apellido del acudiente son obligatorios');
+      return;
+    }
+    if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) {
+      this.notificationService.showWarning('Advertencia', 'El email no es válido');
+      return;
+    }
+
+    const actual = this.client || {};
+    const cambios: any = {};
+    (Object.keys(datos) as (keyof typeof datos)[]).forEach(k => {
+      if (datos[k] !== limpio(actual[k])) cambios[k] = datos[k];
+    });
+    if (!Object.keys(cambios).length) {
+      this.cerrarEdicion();
+      return;
+    }
+
+    this.guardandoEdicion = true;
+    this.cdr.detectChanges();
+    try {
+      {
+        if (!actual.id) throw new Error('sin cliente');
+        if ('numero_documento' in cambios) {
+          const r = await firstValueFrom(this.clientService.buscarPorNumeroDocumento(datos.numero_documento));
+          const otro = (r?.data || []).find(x => String(x.id) !== String(actual.id));
+          if (otro) {
+            this.documentoDuplicado = {
+              id: otro.id,
+              nombre: `${otro.nombre || ''} ${otro.apellido || ''}`.trim() || 'Cliente',
+              documento: `${otro.tipo_documento || ''} ${otro.numero_documento || ''}`.trim()
+            };
+            return;
+          }
+        }
+        await firstValueFrom(this.clientService.updateClient(actual.id, cambios));
+        Object.assign(actual, cambios);
+      }
+      this.notificationService.showSuccess('Éxito', 'La información del acudiente se actualizó.');
+      this.llamarFuncion.emit();
+      this.mostrarEdicion = false;
+    } catch {
+      this.notificationService.showError('Error', 'No se pudo guardar la información. Inténtalo nuevamente.');
+    } finally {
+      this.guardandoEdicion = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  cerrarDuplicado(): void {
+    this.documentoDuplicado = null;
+    this.cdr.detectChanges();
+  }
+
+  verClienteDuplicado(): void {
+    const id = this.documentoDuplicado?.id;
+    if (!id) return;
+    this.documentoDuplicado = null;
+    this.mostrarEdicion = false;
+    this.router.navigate(['/private/clients'], { queryParams: { cliente: id } });
+  }
 
 
   capitalizeText(text: string): string {
@@ -168,7 +374,13 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     return totalPagado - totalDevoluciones;
   }
 
+  /** Casilla "Comisión": si está marcada se puede devolver el total pagado, sin descontar la tarifa de Wompi. */
+  incluirComision = false;
+
   getMaxRefundAvailable(): number {
+    if (this.incluirComision) {
+      return this.getTotalPaidAmount();
+    }
     const totalValorNeto = this.payments
       .filter(payment => payment.estado === 'PAGADO')
       .reduce((total, payment) => {
@@ -494,13 +706,13 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     const nombre = ((this.account?.curso_id as any)?.nombre || '').toString().trim();
     const isInscripcion = this.isInscripcion();
 
-    const base = nombre || 'Sin curso';
+    const base = nombre || 'Sin programa';
     return isInscripcion ? `Inscripción - ${base}`.trim() : base;
   }
 
   // Devuelve etiqueta del tipo de cuenta: "Inscripción" o "Curso"
   getAccountTypeLabel(): string {
-    return this.isInscripcion() ? 'Inscripción' : 'Curso';
+    return this.isInscripcion() ? 'Inscripción' : 'Programa';
   }
 
   // Normaliza distintos formatos del backend para el flag de inscripción
@@ -680,6 +892,8 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   }
 
   canDeletePayment(payment: PaymentModel): boolean {
+    // Un pago trasladado ya está registrado en la otra cuenta: borrarlo descuadraría los saldos
+    if (payment.estado === ESTADO_PAGO_TRASLADADO) return false;
     const allowedMethods = ['EFECTIVO', 'TRANSFERENCIA', 'DATÁFONO', 'CHEQUE'];
 
     // Permitir eliminar si es un método permitido O si es TRANSACCIÓN y estado DEVOLUCION
@@ -706,6 +920,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     this.refundAmount = 0;
     this.refundFile = null;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
     this.refundAmountDisplay = '';
     this.cdr.detectChanges();
   }
@@ -716,6 +931,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     this.refundAmountDisplay = '';
     this.refundFile = null;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
     this.isProcessingRefund = false;
     this.cdr.detectChanges();
   }
@@ -732,6 +948,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       this.refundAmount = 0;
       this.refundAmountDisplay = '';
     }
+    this.cdr.detectChanges();
   }
 
   onRefundAmountChange(event: any): void {
@@ -820,6 +1037,20 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
 
     // Actualizar el valor del input
     event.target.value = this.newPaymentAmountDisplay;
+  }
+
+  private textoMontoDevolucion(valor: number): string {
+    return this.formatRefundNumber(valor);
+  }
+
+  /** Al marcar o desmarcar "Comisión" cambia el máximo; el monto se ajusta a él. */
+  onComisionChange(): void {
+    const max = this.getMaxRefundAvailable();
+    if (this.returnTotalPaid || this.refundAmount > max) {
+      this.refundAmount = max > 0 ? max : 0;
+      this.refundAmountDisplay = this.refundAmount > 0 ? this.textoMontoDevolucion(this.refundAmount) : '';
+    }
+    this.cdr.detectChanges();
   }
 
   onRefundFileSelected(event: any): void {
@@ -969,6 +1200,9 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   }
 
   private initializeComponentProperties(): void {
+    this.documentoHermano = null;
+    this.cargarPagosCompartidos();
+    this.cargarValidacionHermano();
     this.showRefundModal = false;
     this.showAddPaymentForm = false;
     this.showPaymentDetailView = false;
@@ -1087,7 +1321,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     // Only update if the status needs to change
     if (shouldBePaid && this.account.estado === 'PENDIENTE') {
       this.updateAccountStatus('PAGADA');
-    } else if (!shouldBePaid && this.account.estado === 'PAGADA') {
+    } else if (!shouldBePaid && (this.account.estado === 'PAGADA' || this.account.estado === 'POR VALIDAR')) {
       this.updateAccountStatus('PENDIENTE');
     }
   }
@@ -1102,6 +1336,254 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
         this.llamarFuncion.emit();
       }
     });
+  }
+
+  // ===== Segundo / tercer hermano: validación de parentesco =====
+  /** Documento ya registrado para este estudiante con este acudiente (sirve para inscripciones futuras). */
+  validacionPrevia: any = null;
+  documentoHermano: File | null = null;
+  validandoHermano = false;
+
+  get esCuentaHermano(): boolean {
+    return /(segundo|tercer)\s+hermano/i.test(String((this.account?.curso_id as any)?.nombre || ''));
+  }
+
+  get cuentaHermanoValidada(): boolean {
+    return (this.account as any)?.validacion_hermano === 'VALIDADA';
+  }
+
+  get pagoHermanoCompleto(): boolean {
+    return this.finalAmount > 0 && this.getTotalPaid() >= this.finalAmount;
+  }
+
+  get puedeValidarHermano(): boolean {
+    const estado = (this.account?.estado || '').toUpperCase();
+    return this.esCuentaHermano && !this.cuentaHermanoValidada && this.pagoHermanoCompleto && !this.validandoHermano &&
+      (estado === 'POR VALIDAR' || estado === 'PENDIENTE' || estado === 'PAGADA') &&
+      (!!this.documentoHermano || !!this.validacionPrevia);
+  }
+
+  /** Qué le falta a la cuenta para poder validarla (texto de ayuda bajo el botón). */
+  get faltaParaValidar(): string {
+    if (this.cuentaHermanoValidada) return '';
+    if (!this.pagoHermanoCompleto) return 'Se habilita cuando el total pagado sea igual al valor de la cuenta.';
+    if (!this.documentoHermano && !this.validacionPrevia) return 'Anexa el documento que verifica la identidad del estudiante y que es hijo del acudiente.';
+    return '';
+  }
+
+  private idDe(v: any): string {
+    return v && typeof v === 'object' ? v.id : (v || '');
+  }
+
+  cargarValidacionHermano(): void {
+    this.validacionPrevia = null;
+    const estudiante = this.idDe(this.account?.estudiante_id);
+    const cliente = this.idDe(this.account?.cliente_id);
+    if (!this.esCuentaHermano || !estudiante || !cliente) return;
+    this.accountService.getValidacionHermano(estudiante, cliente).subscribe(v => {
+      this.validacionPrevia = v;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    });
+  }
+
+  urlDocumentoHermano(): string {
+    const id = this.validacionPrevia?.documento?.id;
+    return id ? `${this.paymentService.getDirectusUrl()}/assets/${id}` : '';
+  }
+
+  onDocumentoHermano(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files && input.files[0];
+    if (!archivo) return;
+    const tipoValido = archivo.type === 'application/pdf' || archivo.type.startsWith('image/');
+    if (!tipoValido) {
+      this.notificationService.showError('Archivo no válido', 'Anexa un PDF o una imagen (JPG, PNG).');
+      input.value = '';
+      return;
+    }
+    if (archivo.size > 10 * 1024 * 1024) {
+      this.notificationService.showError('Archivo muy grande', 'El documento no puede pesar más de 10 MB.');
+      input.value = '';
+      return;
+    }
+    this.documentoHermano = archivo;
+    this.cdr.detectChanges();
+  }
+
+  quitarDocumentoHermano(input?: HTMLInputElement): void {
+    this.documentoHermano = null;
+    if (input) input.value = '';
+    this.cdr.detectChanges();
+  }
+
+  validarCuentaHermano(): void {
+    if (!this.puedeValidarHermano) return;
+    const estudiante = this.student ? `${this.student.nombre || ''} ${this.student.apellido || ''}`.trim() : 'el estudiante';
+    this.confirmationService.showConfirmation({
+      title: 'Validar cuenta',
+      message: `La cuenta de ${estudiante} quedará pagada y al acudiente le llegará la confirmación de la inscripción. ` +
+        'El documento queda guardado: si vuelve a inscribirlo como hermano, la cuenta pasará a pagada automáticamente.',
+      confirmText: 'Validar cuenta',
+      cancelText: 'Cancelar',
+      type: 'info'
+    }, () => this.ejecutarValidacionHermano());
+  }
+
+  private ejecutarValidacionHermano(): void {
+    this.validandoHermano = true;
+    this.cdr.detectChanges();
+    const cuenta = { id: this.account.id, estudianteId: this.idDe(this.account.estudiante_id), clienteId: this.idDe(this.account.cliente_id) };
+    const terminar = (ok: boolean, mensaje?: string) => {
+      this.ngZone.run(() => {
+        this.validandoHermano = false;
+        if (ok) {
+          this.account.estado = 'PAGADA';
+          (this.account as any).validacion_hermano = 'VALIDADA';
+          this.documentoHermano = null;
+          this.cargarValidacionHermano();
+          this.llamarFuncion.emit();
+          this.notificationService.showSuccess('Cuenta validada', 'La cuenta quedó pagada y se envió la confirmación al acudiente.');
+        } else {
+          this.notificationService.showError('No se pudo validar', mensaje || 'Intenta de nuevo.');
+        }
+        this.cdr.detectChanges();
+      });
+    };
+    const validar = (documentoId: string | null) => this.accountService.validarCuentaHermano(cuenta, documentoId).subscribe({
+      next: () => terminar(true),
+      error: (e) => terminar(false, this.getErrorMessage(e))
+    });
+    if (!this.documentoHermano) {
+      validar(null);
+      return;
+    }
+    const formData = new FormData();
+    formData.append('file', this.documentoHermano);
+    this.paymentService.uploadFile(formData).subscribe({
+      next: (r: any) => {
+        const id = r?.data?.id;
+        if (!id) { terminar(false, 'No se pudo subir el documento.'); return; }
+        validar(id);
+      },
+      error: (e) => terminar(false, this.getErrorMessage(e))
+    });
+  }
+
+  // ===== Rediseño: ayudas visuales (solo lectura de datos ya cargados) =====
+  private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  get student(): any {
+    const s: any = this.account?.estudiante_id as any;
+    return s && typeof s === 'object' ? s : null;
+  }
+
+  getInitials(name?: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '')).toUpperCase();
+  }
+
+  getAvatarColor(seed?: string): string {
+    const text = seed || '';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return this.avatarColors[hash % this.avatarColors.length];
+  }
+
+  getStudentSubtitle(): string {
+    const partes: string[] = [];
+    if (this.account?.schoolName) partes.push(this.account.schoolName);
+    const grado = this.student?.grado;
+    if (grado !== null && grado !== undefined && String(grado).trim() !== '') partes.push(`Grado ${grado}`);
+    return partes.join(' · ') || 'Sin colegio';
+  }
+
+  getClientFullName(): string {
+    const c = this.client;
+    if (!c) return this.account?.clientName || 'N/A';
+    return `${c.nombre || ''} ${c.apellido || ''}`.trim() || 'N/A';
+  }
+
+  getRemainingBalanceDisplay(): number {
+    if (this.esTrasladada) return 0;
+    const pendiente = this.getRemainingBalance();
+    return pendiente > 0 ? pendiente : 0;
+  }
+
+  getPaymentProgressRounded(): number {
+    const p = this.getPaymentProgress();
+    return Number.isFinite(p) ? Math.round(p) : 0;
+  }
+
+  getApprovedPaymentsCount(): number {
+    return this.payments.filter(p => p.estado === 'PAGADO').length;
+  }
+
+  getDeadlineText(): string {
+    if (this.esTrasladada) return 'Fondos trasladados';
+    const raw = this.account?.fecha_finalizacion;
+    if (!raw) return 'Sin fecha límite';
+    if (this.getRemainingBalance() <= 0) return 'Cuenta al día';
+    const [y, m, d] = raw.toString().substring(0, 10).split('-').map(Number);
+    if (!y || !m || !d) return 'Sin fecha límite';
+    const limite = new Date(y, m - 1, d);
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const dias = Math.round((limite.getTime() - hoy.getTime()) / 86400000);
+    if (dias > 1) return `Vence en ${dias} días`;
+    if (dias === 1) return 'Vence mañana';
+    if (dias === 0) return 'Vence hoy';
+    return dias === -1 ? 'Venció hace 1 día' : `Venció hace ${Math.abs(dias)} días`;
+  }
+
+  getAccountEstadoLabel(): string {
+    const estado = (this.account?.estado || '').toUpperCase();
+    switch (estado) {
+      case 'PAGADA': return 'Pagada';
+      case 'PENDIENTE': return 'Pendiente';
+      case 'DEVOLUCION': return 'Devolución';
+      case 'SALDO_0': return 'Saldo 0';
+      case 'POR VALIDAR': return 'Por validar';
+      case ESTADO_TRASLADADA: return 'Traslado de fondos';
+      default: return this.account?.estado || 'N/A';
+    }
+  }
+
+  getAccountEstadoClass(): string {
+    const estado = (this.account?.estado || '').toUpperCase();
+    switch (estado) {
+      case 'PAGADA': return 'tm-ok';
+      case 'PENDIENTE': return 'tm-pend';
+      case 'DEVOLUCION': return 'tm-mal';
+      case ESTADO_TRASLADADA: return 'cxc-trasladada';
+      case 'POR VALIDAR': return 'tm-porvalidar';
+      default: return 'tm-neu';
+    }
+  }
+
+  getPaymentEstadoClass(payment: PaymentModel): string {
+    const estado = (payment?.estado || '').toUpperCase();
+    if (estado === 'PAGADO') return 'tm-ok';
+    if (estado === 'RECHAZADA' || estado === 'RECHAZADO' || estado === 'DEVOLUCION') return 'tm-mal';
+    if (estado === ESTADO_PAGO_TRASLADADO) return 'cxc-trasladada';
+    return 'tm-pend';
+  }
+
+  getPaymentsWithObservations(): PaymentModel[] {
+    return this.payments.filter(p => {
+      const raw = (p as any)?.observaciones;
+      return raw !== null && raw !== undefined && String(raw).trim() !== '';
+    });
+  }
+
+  getPaymentLabel(payment: PaymentModel, index: number): string {
+    if (payment.estado === 'DEVOLUCION') return 'Devolución';
+    if (payment.estado === ESTADO_PAGO_TRASLADADO) return 'Pago trasladado';
+    if (payment.metodo_pago === METODO_TRASLADO) return 'Traslado recibido';
+    return `Pago ${index + 1}`;
   }
 
   getDiscountAmount(): number {

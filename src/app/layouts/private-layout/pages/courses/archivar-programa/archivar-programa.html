@@ -1,0 +1,59 @@
+<div class="ae-fondo" (click)="!guardando && cerrar.emit()">
+  <div class="ae-modal" (click)="$event.stopPropagation()">
+    <div class="ae-cab">
+      <span class="ae-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+      </span>
+      <div>
+        <h3>Archivar estudiantes del programa</h3>
+        <p class="tm-sub">{{ course?.nombre }} · todos los colegios</p>
+      </div>
+    </div>
+
+    <div class="ae-cuerpo">
+      @if (cargando) {
+        <p class="ae-mini">Contando estudiantes por edición…</p>
+      } @else if (errorCarga) {
+        <p class="ae-error">No se pudo consultar los estudiantes del programa. Cierra e intenta de nuevo.</p>
+      } @else if (!grupos.length) {
+        <div class="tm-vacio">Este programa no tiene estudiantes activos para archivar.</div>
+      } @else {
+        <span class="ae-eti">¿Qué edición terminó?</span>
+        <div class="ap-lista" role="radiogroup">
+          @for (g of grupos; track g.clave) {
+            <button type="button" class="ap-op" role="radio" [attr.aria-checked]="elegido === g" [class.ap-on]="elegido === g" (click)="elegir(g)">
+              <span class="ap-radio"></span>
+              <span class="ap-info">
+                <b>{{ texto(g) }}</b>
+                <span>{{ colegios(g) }}</span>
+                @if (g.fechaInicio) { <span>Inscritos desde {{ g.fechaInicio | date:'dd/MM/yyyy' }}</span> }
+              </span>
+              <span class="ae-cifras ap-cifras">
+                <span><b>{{ g.inscritos }}</b><small>Inscritos</small></span>
+                <span><b class="ae-ok">{{ g.pagados }}</b><small>Pagados</small></span>
+                <span><b [class.ae-pend]="g.pendientes > 0">{{ g.pendientes }}</b><small>Con saldo</small></span>
+              </span>
+            </button>
+          }
+        </div>
+        @if (elegido && elegido.pendientes > 0) {
+          <p class="ae-aviso">Hay {{ elegido.pendientes }} estudiante(s) con saldo pendiente. Sus cuentas siguen en Cuentas por cobrar y se pueden seguir pagando.</p>
+        }
+        <p class="ae-nota">
+          Los <b>{{ elegido?.inscritos }}</b> estudiantes de <b>{{ texto(elegido) }}</b> dejarán de verse en Inscripciones y quedarán en el
+          Historial de programas, en todos los colegios. Las nuevas inscripciones del programa empiezan en una lista limpia.
+        </p>
+      }
+      @if (error) { <p class="ae-error">{{ error }}</p> }
+    </div>
+
+    <div class="ae-pie">
+      <button type="button" class="tm-btn" (click)="cerrar.emit()" [disabled]="guardando">Cancelar</button>
+      @if (grupos.length) {
+        <button type="button" class="tm-btn tm-btn-prim" (click)="confirmar()" [disabled]="!elegido || guardando">
+          {{ guardando ? 'Archivando…' : 'Archivar ' + texto(elegido) }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

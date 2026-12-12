@@ -1,3 +1,4 @@
+import { firstValueFrom } from 'rxjs';
 import {Component, EventEmitter, Input, Output, ChangeDetectorRef, OnInit, OnChanges, SimpleChanges, ChangeDetectionStrategy, NgZone} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,13 +11,15 @@ import {AccountReceivableService} from '../../../../../core/services/account-rec
 import { UserService } from '../../../../../core/services/user.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
+import { ClientService } from '../../../../../core/services/client.service';
+import { DOCUMENT_TYPE } from '../../../../../core/const/DocumentTypeConst';
 import { StorageServices } from '../../../../../core/services/storage.services';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-account-receivable-detail-ayo',
-  imports: [CommonModule, FormsModule, PaymentDetailComponent, AppButtonComponent],
+  imports: [CommonModule, FormsModule, PaymentDetailComponent],
   templateUrl: './account-receivable-detail.html',
+  styleUrls: ['../../accounts-receivable/accout-receivable-detail/account-receivable-detail.css', './account-receivable-detail.css'],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default
 })
@@ -127,6 +130,14 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
   showPaymentObservationsModal = false;
   paymentObservationsText: string = '';
 
+  // Modal "Editar": valor de la cuenta y datos del acudiente
+  readonly tiposDocumento = DOCUMENT_TYPE;
+  mostrarEdicion = false;
+  guardandoEdicion = false;
+  edicion = { tipo_documento: '', numero_documento: '', nombre: '', apellido: '', celular: '', email: '', direccion: '' };
+  /** Cliente que ya tiene el número de documento que se intentó guardar. */
+  documentoDuplicado: { id: any; nombre: string; documento: string } | null = null;
+
   constructor(
     private paymentService: PaymentService,
     private cdr: ChangeDetectorRef,
@@ -136,9 +147,111 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     private confirmationService: ConfirmationService,
     private notificationService: NotificationService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private clientService: ClientService
   ) {}
 
+  abrirEdicion(): void {
+    const c = this.client || {};
+    this.edicion = {
+      tipo_documento: c.tipo_documento || 'CC',
+      numero_documento: c.numero_documento || '',
+      nombre: c.nombre || '',
+      apellido: c.apellido || '',
+      celular: c.celular || '',
+      email: c.email || '',
+      direccion: c.direccion || ''
+    };
+    this.documentoDuplicado = null;
+    this.mostrarEdicion = true;
+    this.cdr.detectChanges();
+  }
+
+  cerrarEdicion(): void {
+    if (this.guardandoEdicion) return;
+    this.mostrarEdicion = false;
+    this.cdr.detectChanges();
+  }
+
+  soloDigitos(event: KeyboardEvent): void {
+    if (event.key.length === 1 && !/\d/.test(event.key)) event.preventDefault();
+  }
+
+  async guardarEdicion(): Promise<void> {
+    if (this.guardandoEdicion) return;
+    const e = this.edicion;
+    const limpio = (v: any) => String(v ?? '').trim();
+    const datos = {
+      tipo_documento: limpio(e.tipo_documento),
+      numero_documento: limpio(e.numero_documento),
+      nombre: limpio(e.nombre),
+      apellido: limpio(e.apellido),
+      celular: limpio(e.celular),
+      email: limpio(e.email).toLowerCase(),
+      direccion: limpio(e.direccion)
+    };
+    if (!datos.numero_documento || !datos.nombre || !datos.apellido) {
+      this.notificationService.showWarning('Advertencia', 'Documento, nombre y apellido del acudiente son obligatorios');
+      return;
+    }
+    if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) {
+      this.notificationService.showWarning('Advertencia', 'El email no es válido');
+      return;
+    }
+
+    const actual = this.client || {};
+    const cambios: any = {};
+    (Object.keys(datos) as (keyof typeof datos)[]).forEach(k => {
+      if (datos[k] !== limpio(actual[k])) cambios[k] = datos[k];
+    });
+    if (!Object.keys(cambios).length) {
+      this.cerrarEdicion();
+      return;
+    }
+
+    this.guardandoEdicion = true;
+    this.cdr.detectChanges();
+    try {
+      {
+        if (!actual.id) throw new Error('sin cliente');
+        if ('numero_documento' in cambios) {
+          const r = await firstValueFrom(this.clientService.buscarPorNumeroDocumento(datos.numero_documento));
+          const otro = (r?.data || []).find(x => String(x.id) !== String(actual.id));
+          if (otro) {
+            this.documentoDuplicado = {
+              id: otro.id,
+              nombre: `${otro.nombre || ''} ${otro.apellido || ''}`.trim() || 'Cliente',
+              documento: `${otro.tipo_documento || ''} ${otro.numero_documento || ''}`.trim()
+            };
+            return;
+          }
+        }
+        await firstValueFrom(this.clientService.updateClient(actual.id, cambios));
+        Object.assign(actual, cambios);
+      }
+      this.notificationService.showSuccess('Éxito', 'La información del acudiente se actualizó.');
+      this.llamarFuncion.emit();
+      this.mostrarEdicion = false;
+    } catch {
+      this.notificationService.showError('Error', 'No se pudo guardar la información. Inténtalo nuevamente.');
+    } finally {
+      this.guardandoEdicion = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  cerrarDuplicado(): void {
+    this.documentoDuplicado = null;
+    this.cdr.detectChanges();
+  }
+
+  verClienteDuplicado(): void {
+    const id = this.documentoDuplicado?.id;
+    if (!id) return;
+    this.documentoDuplicado = null;
+    this.mostrarEdicion = false;
+    this.router.navigate(['/private/clients'], { queryParams: { cliente: id } });
+  }
 
   capitalizeText(text: string): string {
     if (!text) return '';
@@ -173,7 +286,13 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     return totalPagado - totalDevoluciones;
   }
 
+  /** Casilla "Comisión": si está marcada se puede devolver el total pagado, sin descontar la tarifa de Wompi. */
+  incluirComision = false;
+
   getMaxRefundAvailable(): number {
+    if (this.incluirComision) {
+      return this.getTotalPaidAmount();
+    }
     const totalValorNeto = this.payments
       .filter(payment => payment.estado === 'PAGADO')
       .reduce((total, payment) => {
@@ -550,13 +669,13 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     const nombre = ((this.account?.curso_id as any)?.nombre || '').toString().trim();
     const isInscripcion = this.isInscripcion();
 
-    const base = nombre || 'Sin curso';
+    const base = nombre || 'Sin programa';
     return isInscripcion ? `Inscripción - ${base}`.trim() : base;
   }
 
   // Devuelve etiqueta del tipo de cuenta: "Inscripción" o "Curso"
   getAccountTypeLabel(): string {
-    return this.isInscripcion() ? 'Inscripción' : 'Curso';
+    return this.isInscripcion() ? 'Inscripción' : 'Programa';
   }
 
   // Normaliza distintos formatos del backend para el flag de inscripción
@@ -566,6 +685,69 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     if (typeof flag === 'number') return flag === 1;
     const normalized = (flag ?? '').toString().trim().toUpperCase();
     return normalized === 'TRUE' || normalized === 'SI' || normalized === 'YES' || normalized === 'Y' || normalized === '1';
+  }
+
+  // Vista (diseño tm-*)
+  private readonly avatarColors = ['#0D9488', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#0891B2', '#4F46E5', '#059669'];
+
+  getInitials(name?: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[1].charAt(0) : '')).toUpperCase();
+  }
+
+  getAvatarColor(seed?: string): string {
+    const text = seed || '';
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    }
+    return this.avatarColors[hash % this.avatarColors.length];
+  }
+
+  getClientFullName(): string {
+    const c = this.client;
+    const nombre = `${c?.nombre || ''} ${c?.apellido || ''}`.trim();
+    return nombre || 'N/A';
+  }
+
+  /** Saldo pendiente para mostrar (nunca negativo). */
+  getRemainingBalanceDisplay(): number {
+    const saldo = this.getRemainingBalance();
+    return saldo > 0 ? saldo : 0;
+  }
+
+  getPaymentProgressRounded(): number {
+    const p = this.getPaymentProgress();
+    return Number.isFinite(p) ? Math.round(p) : 0;
+  }
+
+  getApprovedPaymentsCount(): number {
+    return this.payments.filter(p => p.estado === 'PAGADO').length;
+  }
+
+  getPaymentEstadoClass(payment: PaymentModel): string {
+    switch (payment?.estado) {
+      case 'PAGADO': return 'tm-ok';
+      case 'DEVOLUCION': return 'tm-pend';
+      case 'RECHAZADO': case 'DECLINED': case 'ERROR': return 'tm-mal';
+      default: return 'tm-neu';
+    }
+  }
+
+  getPaymentEstadoLabel(payment: PaymentModel): string {
+    if (payment?.estado === 'PAGADO') return 'Aprobado';
+    if (payment?.estado === 'DEVOLUCION') return 'Devolución';
+    return payment?.estado || 'N/A';
+  }
+
+  getAccountEstadoClass(): string {
+    switch ((this.account?.estado || '').toUpperCase()) {
+      case 'PAGADA': return 'tm-ok';
+      case 'PENDIENTE': return 'tm-pend';
+      case 'DEVOLUCION': return 'tm-mal';
+      default: return 'tm-neu';
+    }
   }
 
   getStatusColor(): string {
@@ -914,6 +1096,7 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     this.refundAmountDisplay = '';
     this.refundFile = null;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
   }
 
   closeRefundModal() {
@@ -927,6 +1110,7 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
     this.refundFile = null;
     this.isProcessingRefund = false;
     this.returnTotalPaid = false;
+    this.incluirComision = false;
   }
 
   onRefundAmountChange(event: any) {
@@ -952,6 +1136,21 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
       this.refundAmount = 0;
       this.refundAmountDisplay = '';
     }
+    this.cdr.detectChanges();
+  }
+
+  private textoMontoDevolucion(valor: number): string {
+    return new Intl.NumberFormat('es-CO').format(valor);
+  }
+
+  /** Al marcar o desmarcar "Comisión" cambia el máximo; el monto se ajusta a él. */
+  onComisionChange(): void {
+    const max = this.getMaxRefundAvailable();
+    if (this.returnTotalPaid || this.refundAmount > max) {
+      this.refundAmount = max > 0 ? max : 0;
+      this.refundAmountDisplay = this.refundAmount > 0 ? this.textoMontoDevolucion(this.refundAmount) : '';
+    }
+    this.cdr.detectChanges();
   }
 
   onRefundFileSelected(event: any) {

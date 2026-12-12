@@ -26,6 +26,11 @@ export class ClientService {
     return this.http.get<ResponseAPI<Client[]>>(this.apiCliente, { params });
   }
 
+  getClientById(id: number | string): Observable<ResponseAPI<Client>> {
+    const params = { fields: '*,estudiantes.*,estudiantes.colegio_id.*' };
+    return this.http.get<ResponseAPI<Client>>(`${this.apiCliente}/${id}`, { params });
+  }
+
   searchClient(searchTerm?: string, page: number = 1, limit: number = 15): Observable<ResponseAPI<Client[]>> {
     if (!searchTerm) {
       return this.getAllClients(page, limit);
@@ -48,6 +53,16 @@ export class ClientService {
     const params = {
       'filter[tipo_documento][_eq]': documentType,
       'filter[numero_documento][_eq]': documentNumber
+    };
+    return this.http.get<ResponseAPI<Client[]>>(this.apiCliente, { params });
+  }
+
+  /** Clientes con ese número de documento (cualquier tipo), para detectar duplicados al editar. */
+  buscarPorNumeroDocumento(numeroDocumento: string): Observable<ResponseAPI<Client[]>> {
+    const params = {
+      'filter[numero_documento][_eq]': numeroDocumento,
+      'fields': 'id,tipo_documento,numero_documento,nombre,apellido',
+      'limit': '5'
     };
     return this.http.get<ResponseAPI<Client[]>>(this.apiCliente, { params });
   }

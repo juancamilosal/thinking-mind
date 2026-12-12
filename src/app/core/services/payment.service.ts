@@ -13,8 +13,23 @@ export class PaymentService {
   private manualPayment: string = environment.manual_payment;
   private total: string =  environment.total_payment;
   private recordatorioPagi: string = environment.recordatorio_pagi;
+  private pagoAgrupadoUrl: string = environment.pago_agrupado;
 
   constructor(private http: HttpClient) {}
+
+  /**
+   * Pagos que comparten número de transacción (pago compartido entre varias cuentas, p. ej. «Pagar
+   * varias cuentas» con Wompi). Solo lectura; trae la cuenta, el estudiante y el programa de cada uno.
+   */
+  pagosPorTransaccion(numeros: string[]): Observable<ResponseAPI<any[]>> {
+    const params: any = {
+      'filter[numero_transaccion][_in]': numeros.join(','),
+      'filter[estado][_neq]': 'TRASLADADO',
+      fields: 'id,valor,estado,metodo_pago,fecha_pago,numero_transaccion,cuenta_cobrar_id.id,cuenta_cobrar_id.es_inscripcion,cuenta_cobrar_id.estudiante_id.nombre,cuenta_cobrar_id.estudiante_id.apellido,cuenta_cobrar_id.curso_id.nombre',
+      limit: '200'
+    };
+    return this.http.get<ResponseAPI<any[]>>(this.apiUrl, { params });
+  }
 
   getPayments(page: number = 1, limit: number = 10, searchTerm?: string, startDate?: string, endDate?: string): Observable<ResponseAPI<PaymentModel[]>> {
     let params: any = {
@@ -77,5 +92,15 @@ export class PaymentService {
 
   recordatorioPago(payload: any): Observable<any> {
     return this.http.post<any>(this.recordatorioPagi, payload);
+  }
+
+  /** Cuentas pendientes de un acudiente que pueden pagarse juntas en un solo pago Wompi. */
+  consultarPagoAgrupado(clienteId: string): Observable<any> {
+    return this.http.post<any>(this.pagoAgrupadoUrl, { accion: 'consultar', cliente_id: clienteId });
+  }
+
+  /** Crea el pago agrupado con el valor que va a cada cuenta; devuelve su id para la referencia de Wompi. */
+  crearPagoAgrupado(clienteId: string, cuentas: { id: string; valor: number }[]): Observable<any> {
+    return this.http.post<any>(this.pagoAgrupadoUrl, { accion: 'crear', cliente_id: clienteId, cuentas });
   }
 }

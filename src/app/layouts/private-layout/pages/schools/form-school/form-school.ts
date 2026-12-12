@@ -4,15 +4,14 @@ import {SchoolService} from '../../../../../core/services/school.service';
 import {School} from '../../../../../core/models/School';
 import {NotificationService} from '../../../../../core/services/notification.service';
 import { ConfirmationService } from '../../../../../core/services/confirmation.service';
-import { AppButtonComponent } from '../../../../../components/app-button/app-button.component';
 
 @Component({
   selector: 'app-form-school',
   imports: [
-    ReactiveFormsModule,
-    AppButtonComponent
+    ReactiveFormsModule
   ],
   templateUrl: './form-school.html',
+  styleUrls: ['../../students/tm-comun.css'],
 })
 export class FormSchool implements OnInit, OnChanges {
 
