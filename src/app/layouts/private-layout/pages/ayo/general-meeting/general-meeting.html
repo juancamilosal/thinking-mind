@@ -1,227 +1,140 @@
-<div class="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-6">
-  <div class="mb-8 max-w-5xl mx-auto">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 bg-clip-text text-transparent">
-          Reuniones Generales
-        </h1>
-        <p class="text-gray-600 mt-2">
-          Gestión de las reuniones generales del programa AYO
-        </p>
-      </div>
-      <div class="flex items-center gap-3">
-        <app-button
-          variant="primary"
-          size="md"
-          (btnClick)="createNewGeneralMeeting()"
-        >
-          Crear Reunión General
-        </app-button>
-        <app-button
-          variant="secondary"
-          size="md"
-          (btnClick)="goBack()"
-        >
-          Volver
-        </app-button>
-      </div>
+<div class="tm-pagina">
+  <p class="tm-migas">
+    <a href="javascript:void(0)" (click)="goBack()">AYO 2.0</a>
+    @if (selectedLanguage) { / {{ selectedLanguage === 'FRANCES' ? 'Francés' : 'Inglés' }} }
+    / <b>Reunión general</b>
+  </p>
+  <div class="tm-titulo">
+    <div>
+      <h1>Reuniones generales</h1>
+      <p>Gestión de las reuniones generales del programa AYO.</p>
+    </div>
+    <div class="tm-acciones">
+      <button type="button" class="tm-btn" (click)="goBack()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Volver
+      </button>
+      <button type="button" class="tm-btn tm-btn-prim" (click)="createNewGeneralMeeting()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Crear reunión general
+      </button>
     </div>
   </div>
 
-  <div class="max-w-5xl mx-auto">
-    @if (isLoading) {
-      <div class="flex justify-center items-center py-20">
-        <div class="w-10 h-10 border-4 border-purple-200 border-t-purple-500 rounded-full animate-spin"></div>
-      </div>
-    } @else {
-      @if (!reuniones.length) {
-        <div class="bg-white rounded-2xl shadow-lg p-10 text-center border border-dashed border-purple-200">
-          <img src="assets/icons/grupo.png" alt="Reunión General" class="w-20 h-20 mx-auto mb-4 opacity-70">
-          <h2 class="text-xl font-semibold text-gray-800 mb-2">No hay reuniones generales registradas</h2>
-          <p class="text-gray-500">
-            Crea una nueva reunión general desde el formulario correspondiente.
-          </p>
-        </div>
-      } @else {
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          @for (reunion of reuniones; track reunion.id) {
-            <div
-              class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100"
-            >
-              <div class="relative overflow-hidden flex flex-col items-center justify-center bg-black">
-                <img
-                  [src]="getImageUrl(reunion)"
-                  [alt]="reunion.tematica"
-                  class="w-full max-h-64 object-contain"
-                />
-                <h2 class="absolute bottom-4 left-1/2 -translate-x-1/2 text-xl font-bold text-white mb-1 drop-shadow-lg text-center px-4">
-                  {{ reunion.tematica || 'Reunión General' }}
-                </h2>
-              </div>
-              <div class="p-6">
-                <div class="flex justify-between items-center mb-3">
-                  <p class="text-gray-500 leading-relaxed text-sm">
-                    Reunión general asociada a {{ reunion.id_reuniones_meet?.length || 0 }} encuentro(s) en Meet.
-                  </p>
-                  <div class="flex gap-2">
-                    <button
-                      type="button"
-                      (click)="editReunionGeneral(reunion)"
-                      class="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-100"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      (click)="deleteReunionGeneral(reunion)"
-                      class="px-3 py-1 text-xs font-semibold rounded-lg bg-red-50 text-red-700 hover:bg-red-100 border border-red-100"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </div>
-                @if (reunion.id_reuniones_meet && reunion.id_reuniones_meet.length > 0) {
-                  <div class="mt-4 pt-4 border-t border-gray-100 text-left">
-                    <div class="flex items-center gap-2 mb-3">
-                      <img src="assets/icons/calendario-de-google.png" class="w-5 h-5 object-contain" alt="Calendario Google">
-                      <h3 class="text-sm font-semibold text-gray-700">Reuniones programadas</h3>
-                      <span class="text-xs text-gray-500">({{ reunion.id_reuniones_meet.length }})</span>
-                    </div>
-
-                    <div class="space-y-3">
-                      @for (meet of reunion.id_reuniones_meet; track meet.id) {
-                        <div class="flex items-start justify-between bg-gray-50 rounded-xl p-3 border border-gray-100">
-                          <div class="flex-1">
-                            <div class="text-xs font-semibold text-gray-500">
-                              Día: {{ meet.fecha_inicio | date:'EEEE' }}
-                            </div>
-                            <div class="text-xs text-gray-600">
-                              Docente:
-                              <span class="font-semibold">
-                                {{ meet.id_docente?.first_name }} {{ meet.id_docente?.last_name }}
-                              </span>
-                            </div>
-                            <div class="text-xs text-gray-600">
-                              Horario:
-                              <span class="font-semibold">
-                                {{ meet.fecha_inicio | date:'shortTime' }} - {{ meet.fecha_finalizacion | date:'shortTime' }}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div class="flex items-center gap-3 ml-4">
-                            @if (getMeetingLink(meet.link_reunion)) {
-                              <a
-                                class="flex items-center justify-center w-9 h-9 rounded-full bg-green-100 hover:bg-green-200 transition-colors"
-                                [href]="getMeetingLink(meet.link_reunion) || undefined"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="Unirse a reunión"
-                              >
-                                <img src="assets/icons/meet.png" class="w-5 h-5 object-contain" alt="Meet">
-                              </a>
-                            }
-                            <div class="flex ml-2 gap-5">
-                              <img  (click)="editMeeting(meet)" src="assets/icons/editar.png" class="w-6 h-6 object-contain cursor-pointer" alt="Editar">
-                              <img (click)="deleteMeeting(meet)" src="assets/icons/eliminar.png" class="w-5 h-5 object-contain cursor-pointer" alt="Eliminar">
-                            </div>
-
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  </div>
-                }
-              </div>
+  @if (isLoading) {
+    <div class="gm-rejilla">
+      @for (i of [1, 2]; track i) { <div class="tm-tarjeta gm-esqueleto"></div> }
+    </div>
+  } @else if (!reuniones.length) {
+    <div class="tm-tarjeta gm-vacio">
+      <span class="gm-vacio-ico">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </span>
+      <h3>No hay reuniones generales registradas</h3>
+      <p>Crea una nueva reunión general con el botón «Crear reunión general».</p>
+    </div>
+  } @else {
+    <div class="gm-rejilla">
+      @for (reunion of reuniones; track reunion.id) {
+        <article class="tm-tarjeta gm-tarjeta">
+          <div class="gm-imagen">
+            <img [src]="getImageUrl(reunion)" [alt]="reunion.tematica">
+          </div>
+          <div class="gm-cab">
+            <div class="gm-cab-txt">
+              <h3>{{ reunion.tematica || 'Reunión general' }}</h3>
+              <span class="tm-estado tm-info">{{ reunion.id_reuniones_meet?.length || 0 }} encuentro(s) en Meet</span>
             </div>
-          }
-        </div>
-      }
-    }
-  </div>
+            <div class="gm-cab-acc">
+              <button type="button" class="tm-btn tm-btn-sm" (click)="editReunionGeneral(reunion)">Editar</button>
+              <button type="button" class="tm-btn tm-btn-sm tm-btn-peligro" (click)="deleteReunionGeneral(reunion)">Eliminar</button>
+            </div>
+          </div>
 
-  @if (showEditModal) {
-    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden">
-        <div class="bg-gradient-to-r from-[#13486e] to-[#1a5f8f] px-6 py-4 flex justify-between items-center">
-          <h3 class="text-lg font-bold text-white flex items-center gap-2">
-            <img src="assets/icons/editar.png" class="w-5 h-5 object-contain" alt="Editar">
-            Editar reunión programada
-          </h3>
-          <button (click)="closeEditModal()" class="text-white/80 hover:text-white transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <form class="px-6 py-5 space-y-5" [formGroup]="editForm" (ngSubmit)="saveEditedMeeting()">
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1.5">Docente</label>
-            <div class="relative">
-              <input
-                type="text"
-                formControlName="teacherSearchTerm"
-                (input)="onTeacherSearch($event)"
-                (focus)="onTeacherInputFocus()"
-                placeholder="Buscar docente..."
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#13486e]/30 focus:border-[#13486e] text-sm"
-              />
-              @if (filteredTeachers.length > 0) {
-                <div class="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-auto">
-                  @for (teacher of filteredTeachers; track teacher.id) {
-                    <button
-                      type="button"
-                      class="w-full text-left px-3 py-2 text-sm hover:bg-gray-100 flex flex-col"
-                      (click)="selectTeacher(teacher)"
-                    >
-                      <span class="font-medium text-gray-800">{{ teacher.first_name }} {{ teacher.last_name }}</span>
-                      <span class="text-xs text-gray-500">{{ teacher.email }}</span>
+          @if (reunion.id_reuniones_meet && reunion.id_reuniones_meet.length > 0) {
+            <div class="gm-meets">
+              <p class="gm-meets-tit">
+                <img src="assets/icons/calendario-de-google.png" alt="Google Calendar">
+                Reuniones programadas
+                <span>{{ reunion.id_reuniones_meet.length }}</span>
+              </p>
+              @for (meet of reunion.id_reuniones_meet; track meet.id) {
+                <div class="gm-meet">
+                  <div class="gm-meet-dia">
+                    <b>{{ meet.fecha_inicio | date:'EEE' }}</b>
+                    <span>{{ meet.fecha_inicio | date:'d MMM' }}</span>
+                  </div>
+                  <div class="gm-meet-txt">
+                    <b>{{ meet.id_docente?.first_name }} {{ meet.id_docente?.last_name }}</b>
+                    <span>{{ meet.fecha_inicio | date:'EEEE' }} · {{ meet.fecha_inicio | date:'shortTime' }} – {{ meet.fecha_finalizacion | date:'shortTime' }}</span>
+                  </div>
+                  <div class="gm-meet-acc">
+                    @if (getMeetingLink(meet.link_reunion)) {
+                      <a class="tm-btn tm-btn-icono gm-meet-link" [href]="getMeetingLink(meet.link_reunion) || undefined"
+                         target="_blank" rel="noopener noreferrer" title="Unirse a la reunión" aria-label="Unirse a la reunión">
+                        <img src="assets/icons/meet.png" alt="Meet">
+                      </a>
+                    }
+                    <button type="button" class="tm-btn tm-btn-icono" (click)="editMeeting(meet)" title="Editar" aria-label="Editar reunión programada">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                     </button>
-                  }
+                    <button type="button" class="tm-btn tm-btn-icono tm-btn-peligro" (click)="deleteMeeting(meet)" title="Eliminar" aria-label="Eliminar reunión programada">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
                 </div>
               }
             </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Inicio</label>
-              <input
-                type="datetime-local"
-                formControlName="fecha_inicio"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#13486e]/30 focus:border-[#13486e] text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-gray-600 mb-1.5">Fin</label>
-              <input
-                type="datetime-local"
-                formControlName="fecha_finalizacion"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#13486e]/30 focus:border-[#13486e] text-sm"
-              />
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2 pb-2">
-            <app-button
-              variant="secondary"
-              size="sm"
-              type="button"
-              (btnClick)="closeEditModal()"
-            >
-              Cancelar
-            </app-button>
-            <app-button
-              variant="primary"
-              size="sm"
-              type="submit"
-            >
-              Guardar cambios
-            </app-button>
-          </div>
-        </form>
-      </div>
+          }
+        </article>
+      }
     </div>
   }
 </div>
+
+@if (showEditModal) {
+  <div class="pg-modal-fondo" (click)="closeEditModal()">
+    <div class="pg-modal gm-modal" role="dialog" aria-modal="true" aria-labelledby="gm-editar-tit" (click)="$event.stopPropagation()">
+      <div class="pg-modal-cab">
+        <div>
+          <h3 id="gm-editar-tit">Editar reunión programada</h3>
+          <p>Cambia el docente o el horario de la sesión.</p>
+        </div>
+        <button type="button" class="tm-btn tm-btn-icono" (click)="closeEditModal()" aria-label="Cerrar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+      <form [formGroup]="editForm" (ngSubmit)="saveEditedMeeting()">
+        <div class="pg-modal-cuerpo gm-modal-cuerpo">
+          <div class="gm-rel">
+            <label class="pg-eti" for="gm-docente">Docente</label>
+            <input id="gm-docente" type="text" formControlName="teacherSearchTerm" (input)="onTeacherSearch($event)"
+              (focus)="onTeacherInputFocus()" placeholder="Buscar docente..." class="tm-campo pg-ctrl" autocomplete="off">
+            @if (filteredTeachers.length > 0) {
+              <div class="pg-lista gm-desplegable">
+                @for (teacher of filteredTeachers; track teacher.id) {
+                  <button type="button" class="pg-lista-item" (click)="selectTeacher(teacher)">
+                    <b>{{ teacher.first_name }} {{ teacher.last_name }}</b>
+                    <small>{{ teacher.email }}</small>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <div class="gm-fechas">
+            <div>
+              <label class="pg-eti" for="gm-inicio">Inicio</label>
+              <input id="gm-inicio" type="datetime-local" formControlName="fecha_inicio" class="tm-campo pg-ctrl">
+            </div>
+            <div>
+              <label class="pg-eti" for="gm-fin">Fin</label>
+              <input id="gm-fin" type="datetime-local" formControlName="fecha_finalizacion" class="tm-campo pg-ctrl">
+            </div>
+          </div>
+        </div>
+        <div class="pg-modal-pie" style="justify-content:flex-end">
+          <button type="button" class="tm-btn" (click)="closeEditModal()">Cancelar</button>
+          <button type="submit" class="tm-btn tm-btn-prim">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
