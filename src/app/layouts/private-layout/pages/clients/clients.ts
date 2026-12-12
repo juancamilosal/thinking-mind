@@ -1,4 +1,5 @@
 import {AfterViewInit, Component, OnInit} from '@angular/core';
+import {ActivatedRoute} from '@angular/router';
 import {FormBuilder, FormGroup, Validators, ReactiveFormsModule} from '@angular/forms';
 
 import {ClientService} from '../../../../core/services/client.service';
@@ -45,11 +46,20 @@ export class Clients implements OnInit {
   constructor(
     private fb: FormBuilder, 
     private clientServices: ClientService,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
     this.loadClientsPage();
+    // Enlace directo a un cliente (p. ej. desde "documento ya existe" en una cuenta por cobrar)
+    const id = this.route.snapshot.queryParamMap.get('cliente');
+    if (id) {
+      this.clientServices.getClientById(id).subscribe({
+        next: (r) => { if (r?.data) this.viewClient(r.data); },
+        error: () => this.notificationService.showError('Error', 'No se encontró el cliente.')
+      });
+    }
   }
 
   // Métodos de paginación

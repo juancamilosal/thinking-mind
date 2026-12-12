@@ -121,3 +121,25 @@
 .cxc-ref { font-size: 13px; overflow-wrap: anywhere; }
 .cxc-celda .cxc-compartido, .cxc-compartido { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; width: fit-content; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #EDE9FE; color: #6D28D9; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .cxc-celda .cxc-compartido svg, .cxc-compartido svg { width: 12px; height: 12px; }
+
+/* Modal Editar cuenta */
+.cxc-ed { display: grid; gap: 14px; }
+.cxc-ed-seccion { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748B; padding-bottom: 6px; border-bottom: 1px solid #E2E8F0; }
+.cxc-ed-rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cxc-ed-ancho { grid-column: 1 / -1; }
+.cxc-ed-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+@media (max-width: 560px) { .cxc-ed-rejilla { grid-template-columns: 1fr; } .cxc-ed-acciones .tm-btn { flex: 1; justify-content: center; } }
+
+/* Modal documento duplicado */
+.cxc-dup-fondo { z-index: 60; }
+.cxc-dup { text-align: center; }
+.cxc-dup-ico { width: 48px; height: 48px; border-radius: 50%; background: #FEF3C7; color: #B45309; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.cxc-dup-ico svg { width: 24px; height: 24px; }
+.cxc-dup h2 { font-size: 17px; font-weight: 700; color: #0F172A; }
+.cxc-dup p { font-size: 13.5px; color: #475569; margin-top: 6px; }
+.cxc-dup-cliente { margin: 14px 0 10px; padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 12px; background: #F8FAFC; display: grid; gap: 2px; }
+.cxc-dup-cliente b { font-size: 14px; color: #0F172A; }
+.cxc-dup-cliente span { font-size: 12.5px; color: #64748B; }
+.cxc-dup-enlace { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; color: #2563EB; text-decoration: none; }
+.cxc-dup-enlace:hover { text-decoration: underline; }
+.cxc-dup-enlace svg { width: 16px; height: 16px; }
