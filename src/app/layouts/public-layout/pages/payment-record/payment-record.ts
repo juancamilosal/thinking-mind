@@ -1700,6 +1700,7 @@ export class PaymentRecord implements OnInit {
         }
 
         // Si no hay error, proceder normalmente
+        this.guardarAutorizacionDatos(this.paymentForm.get('guardianDocumentType')?.value, this.paymentForm.get('guardianDocumentNumber')?.value);
         this.isSubmitting = false;
         this.showConfirmation = false;
         this.cdRef.detectChanges();
@@ -1715,6 +1716,14 @@ export class PaymentRecord implements OnInit {
         this.cdRef.detectChanges();
       }
     })
+  }
+
+  /** Deja constancia en el cliente de la autorización de datos aceptada (no bloquea el registro si falla). */
+  private guardarAutorizacionDatos(tipo: string, numero: string): void {
+    if (!this.aceptaDatos || !tipo || !numero) return;
+    this.accountReceivableService.registrarAutorizacionDatos(tipo, numero, POLITICA_DATOS.version).subscribe({
+      error: () => console.warn('No se pudo guardar la autorización de datos')
+    });
   }
 
   showSuccessNotification(type: 'course' | 'payment' = 'course') {

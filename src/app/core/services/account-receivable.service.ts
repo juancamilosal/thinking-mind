@@ -517,6 +517,16 @@ export class AccountReceivableService {
     return this.http.delete<ResponseAPI<any>>(`${this.apiUrl}/${id}`);
   }
 
+  /** Guarda en el cliente que aceptó la Política de Tratamiento de Datos Personales (fecha y versión). */
+  registrarAutorizacionDatos(tipoDocumento: string, numeroDocumento: string, version: string): Observable<any> {
+    return this.http.post(environment.autorizacion_datos, {
+      tipo_documento: String(tipoDocumento || '').trim(),
+      numero_documento: String(numeroDocumento || '').trim(),
+      version,
+      acepta: true
+    });
+  }
+
   createAccountRecord(paymentReceivable: PaymentReceivable): Observable<ResponseAPI<any>> {
 
     return this.http.post<ResponseAPI<any>>(this.apiUrlPaymentReceivable, paymentReceivable);
