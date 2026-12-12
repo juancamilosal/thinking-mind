@@ -388,7 +388,7 @@
                         <div class="cxc-celda">
                           <span class="cxc-ref">{{ payment.numero_transaccion || '—' }}</span>
                           @if (esPagoCompartido(payment)) {
-                            <span class="cxc-compartido" title="Este pago se repartió entre varias cuentas">
+                            <span class="cxc-compartido" title="Pago repartido entre varias cuentas: ábrelo para ver el detalle">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4M21 5a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zM21 19a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                               Compartido
                             </span>
@@ -435,32 +435,6 @@
                         </div>
                       </td>
                     </tr>
-                    @if (esPagoCompartido(payment)) {
-                      <tr class="cxc-compartido-fila">
-                        <td colspan="7">
-                          <div class="cxc-compartido-caja">
-                            <div class="cxc-compartido-cab">
-                              <b>Pago compartido · total {{ formatCurrency(totalPagoCompartido(payment)) }}</b>
-                              <span>Un solo pago ({{ formatPaymentMethod(payment.metodo_pago) }}, transacción {{ payment.numero_transaccion }}) repartido entre {{ otrosDelPago(payment).length + 1 }} cuentas</span>
-                            </div>
-                            <ul>
-                              <li class="cxc-compartido-esta">
-                                <span>{{ estaCuentaTexto }} <em>(esta cuenta)</em></span>
-                                <b>{{ formatCurrency(payment.valor) }}</b>
-                              </li>
-                              @for (o of otrosDelPago(payment); track o.id) {
-                                <li>
-                                  <span>{{ nombreCuentaCompartida(o) }} · {{ programaCuentaCompartida(o) }}
-                                    @if (o.cuenta_cobrar_id?.id) { <a href="javascript:void(0)" (click)="verCuentaCompartida(o, $event)">Ver cuenta</a> }
-                                  </span>
-                                  <b>{{ formatCurrency(o.valor) }}</b>
-                                </li>
-                              }
-                            </ul>
-                          </div>
-                        </td>
-                      </tr>
-                    }
                   }
                   @if (payments.length === 0) {
                     <tr>

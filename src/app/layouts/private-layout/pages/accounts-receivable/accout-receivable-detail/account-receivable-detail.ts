@@ -168,13 +168,6 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     });
   }
 
-  get estaCuentaTexto(): string {
-    const a: any = this.account;
-    const e = a?.estudiante_id;
-    const nombre = e && typeof e === 'object' ? `${e.nombre || ''} ${e.apellido || ''}`.trim() : '';
-    return `${nombre || 'Estudiante'} · ${a?.curso_id?.nombre || 'Programa'}`;
-  }
-
   otrosDelPago(payment: PaymentModel): any[] {
     if (!payment?.numero_transaccion || String(payment.estado || '').toUpperCase() === 'TRASLADADO') return [];
     return this.compartidos[String(payment.numero_transaccion).trim()] || [];
@@ -184,27 +177,6 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     return this.otrosDelPago(payment).length > 0;
   }
 
-  /** Valor total de la transacción: este pago más los de las otras cuentas. */
-  totalPagoCompartido(payment: PaymentModel): number {
-    return (Number(payment?.valor) || 0) + this.otrosDelPago(payment).reduce((t, p) => t + (Number(p.valor) || 0), 0);
-  }
-
-  nombreCuentaCompartida(p: any): string {
-    const e = p?.cuenta_cobrar_id?.estudiante_id;
-    return `${e?.nombre || ''} ${e?.apellido || ''}`.trim() || 'Sin estudiante';
-  }
-
-  programaCuentaCompartida(p: any): string {
-    const c = p?.cuenta_cobrar_id;
-    const nombre = c?.curso_id?.nombre || 'Programa';
-    return String(c?.es_inscripcion ?? '').toUpperCase() === 'TRUE' ? `Inscripción ${nombre}` : nombre;
-  }
-
-  verCuentaCompartida(p: any, event?: Event): void {
-    event?.stopPropagation();
-    const id = p?.cuenta_cobrar_id?.id;
-    if (id) this.router.navigate(['/private/accounts-receivable', id]);
-  }
 
   selectedPayment: PaymentModel | null = null;
   showPaymentDetailView = false;
