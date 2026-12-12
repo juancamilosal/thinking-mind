@@ -587,20 +587,22 @@ export class PaymentRecord implements OnInit {
   }
 
 
+  /** Fecha de hoy en Colombia (AAAA-MM-DD). */
+  private hoyColombia(): string {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  }
+
   private prepareRegisteredCoursesTable(client: any): void {
     this.registeredCourses = [];
     if (client.cuentas_cobrar && client.estudiantes) {
       client.cuentas_cobrar.forEach((cuenta: any, index: number) => {
-        // No mostrar programas archivados (edición terminada) ni cuya fecha de finalización ya pasó
+        // No mostrar programas archivados
         if (cuenta.fecha_archivado) {
           return;
         }
         // Se compara solo la fecha (AAAA-MM-DD) contra el día de hoy en Colombia: el último día aún se muestra
         const fin = String(cuenta.fecha_finalizacion || '').slice(0, 10);
-        const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
-        if (/^\d{4}-\d{2}-\d{2}$/.test(fin) && fin < hoy) {
-          return;
-        }
+        const finalizado = /^\d{4}-\d{2}-\d{2}$/.test(fin) && fin < this.hoyColombia();
 
         const student = client.estudiantes.find((est: any) => est.id === cuenta.estudiante_id.id);
 
@@ -631,6 +633,12 @@ export class PaymentRecord implements OnInit {
 
         const hasDiscount = discountPercentage > 0 || discountAmountNumber > 0;
         const pendingBalanceNumber = finalPriceNumber - totalPaidNumber;
+
+        // Programa finalizado: solo se sigue mostrando si está pendiente y con saldo, para poder pagarlo
+        const pendienteConSaldo = String(cuenta.estado || '').toUpperCase() === 'PENDIENTE' && pendingBalanceNumber > 0;
+        if (finalizado && !pendienteConSaldo) {
+          return;
+        }
 
         const isInscription = (() => {
           const val = cuenta.es_inscripcion;
@@ -663,6 +671,7 @@ export class PaymentRecord implements OnInit {
           courseId: cuenta.curso_id?.id,
           date: cuenta.created_at,
           endDate: this.fechaCorta(cuenta.fecha_finalizacion),
+          finished: finalizado,
         };
         this.registeredCourses.push(courseData);
       });
@@ -1287,9 +1296,13 @@ export class PaymentRecord implements OnInit {
   // Obtiene todas las coincidencias de colegios_cursos de un programa para un colegio (una por cada edición)
   private getMatchingColegioCursos(course: Course, schoolId: string | null): any[] {
     if (!course || !Array.isArray((course as any).colegios_cursos) || !schoolId) return [];
+    const hoy = this.hoyColombia();
     return (course as any).colegios_cursos.filter((cc: any) => {
       const ccSchoolId = typeof cc?.colegio_id === 'string' ? cc.colegio_id : cc?.colegio_id?.id;
-      return ccSchoolId && ccSchoolId === schoolId;
+      if (!ccSchoolId || ccSchoolId !== schoolId) return false;
+      // Solo ediciones vigentes: si su fecha de finalización ya pasó, no se ofrece para inscribir
+      const fin = String(cc?.fecha_finalizacion || '').slice(0, 10);
+      return !(/^\d{4}-\d{2}-\d{2}$/.test(fin) && fin < hoy);
     });
   }
 

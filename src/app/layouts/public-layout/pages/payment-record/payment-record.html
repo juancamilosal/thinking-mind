@@ -636,6 +636,12 @@
                     </div>
                     @if (courseData.isInscription) { <span class="pr-insc">Inscripción</span> }
                   </div>
+                  @if (courseData.finished) {
+                    <div class="pr-finalizado">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                      Programa finalizado · saldo pendiente
+                    </div>
+                  }
 
                   <div class="pr-curso-saldo">
                     <div>
@@ -650,7 +656,7 @@
                     <div><span class="pr-mini">Valor del programa</span><b>{{ courseData.coursePrice }}</b></div>
                     <div><span class="pr-mini">Pagado</span><b>{{ courseData.balance }}</b></div>
                     @if (courseData.endDate) {
-                      <div><span class="pr-mini">Finaliza</span><b>{{ courseData.endDate }}</b></div>
+                      <div><span class="pr-mini">{{ courseData.finished ? 'Finalizó' : 'Finaliza' }}</span><b>{{ courseData.endDate }}</b></div>
                     }
                   </div>
                   @if (courseData.hasDiscount) {

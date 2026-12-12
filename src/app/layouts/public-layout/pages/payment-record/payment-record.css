@@ -260,3 +260,7 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pr-curso-saldo b { font-size: 22px; }
 }
 .pr-cursos-vacio { padding: 22px; text-align: center; color: var(--tm-gris); font-size: 14px; }
+
+/* Programa cuya edición ya terminó pero sigue con saldo pendiente */
+.pr-finalizado { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; padding: 7px 10px; border-radius: 10px; background: #FEF3C7; color: #B45309; font-size: 12.5px; font-weight: 600; }
+.pr-finalizado svg { width: 15px; height: 15px; flex: none; }

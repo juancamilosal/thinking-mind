@@ -171,19 +171,91 @@ export class EdicionesArchivadasService {
   listarArchivadas(): Observable<any[]> {
     const params: any = {
       'filter[fecha_archivado][_nnull]': 'true',
-      fields: '*,curso_id.id,curso_id.nombre,curso_id.img_url,colegio_id.id,colegio_id.nombre,colegio_id.ciudad,id_colegios_cursos.programa_independiente',
+      // Cursos no tiene img_url: se arma con la imagen (img) y la URL de assets
+      fields: '*,curso_id.id,curso_id.nombre,curso_id.img,colegio_id.id,colegio_id.nombre,colegio_id.ciudad,id_colegios_cursos.programa_independiente',
       sort: '-fecha_archivado',
       limit: '-1'
     };
-    return this.http.get<ResponseAPI<any[]>>(environment.historial_programas, { params }).pipe(map(r => r.data || []));
+    return this.http.get<ResponseAPI<any[]>>(environment.historial_programas, { params }).pipe(
+      map(r => (r.data || []).map(h => EdicionesArchivadasService.conImagen(h)))
+    );
   }
 
-  /** Estudiantes (cuentas del programa) de una edición archivada. */
-  estudiantesDeEdicion(h: any): Observable<any[]> {
+  /** Fecha de hoy en Colombia (AAAA-MM-DD). */
+  static hoyColombia(): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  }
+
+  private static conImagen(h: any): any {
+    const img = h?.curso_id?.img;
+    if (h?.curso_id && img) h.curso_id.img_url = `${environment.assets}/${EdicionesArchivadasService.id(img)}`;
+    return h;
+  }
+
+  /**
+   * Ediciones que ya terminaron (fecha de finalización pasada) y aún no se han archivado.
+   * Solo lee: se arman con los datos del programa en el colegio y se cuentan sus estudiantes.
+   */
+  listarFinalizadas(): Observable<any[]> {
+    const params: any = {
+      'filter[fecha_finalizacion][_lt]': EdicionesArchivadasService.hoyColombia(),
+      fields: 'id,edicion,fecha_finalizacion,programa_independiente,curso_id.id,curso_id.nombre,curso_id.img,colegio_id.id,colegio_id.nombre,colegio_id.ciudad',
+      sort: '-fecha_finalizacion',
+      limit: '-1'
+    };
+    return forkJoin([
+      this.http.get<ResponseAPI<any[]>>(environment.colegio_cursos, { params }).pipe(map(r => r.data || [])),
+      this.obtenerClaves()
+    ]).pipe(
+      map(([filas, archivadas]) => {
+        const vistas = new Set<string>();
+        const ediciones: any[] = [];
+        for (const cc of filas) {
+          if (!cc?.curso_id) continue;
+          const colegio = cc.programa_independiente ? '*' : EdicionesArchivadasService.id(cc.colegio_id);
+          const clave = `${EdicionesArchivadasService.id(cc.curso_id)}|${colegio}|${EdicionesArchivadasService.claveEdicion(cc.edicion)}`;
+          // Ya archivada (está en el historial) o repetida (mismo programa, colegio y edición)
+          if (archivadas.has(clave) || vistas.has(clave)) continue;
+          vistas.add(clave);
+          ediciones.push(EdicionesArchivadasService.conImagen({
+            id: `fin-${cc.id}`,
+            finalizada: true,
+            curso_id: cc.curso_id,
+            colegio_id: cc.colegio_id,
+            edicion: cc.edicion,
+            fecha_inicio: null,
+            fecha_finalizacion: cc.fecha_finalizacion,
+            fecha_archivado: null,
+            id_colegios_cursos: { id: cc.id, programa_independiente: !!cc.programa_independiente },
+            inscritos: null,
+            pagados: null
+          }));
+        }
+        return ediciones;
+      }),
+      switchMap(ediciones => ediciones.length
+        ? forkJoin(ediciones.map(e => this.cuentasDeEdicion(e, 'id,estado,edicion_programa,fecha_inscripcion').pipe(
+            map(cuentas => {
+              const validas = cuentas.filter(c => String(c.estado || '').toUpperCase() !== 'FONDOS TRASLADADOS');
+              e.inscritos = validas.length;
+              e.pagados = validas.filter(c => String(c.estado || '').toUpperCase() === 'PAGADA').length;
+              const inicios = validas.map(c => c.fecha_inscripcion ? String(c.fecha_inscripcion).slice(0, 10) : '').filter(Boolean).sort();
+              e.fecha_inicio = inicios[0] || null;
+              return e;
+            }),
+            // Si no se pueden contar sus estudiantes, la edición se muestra igual
+            catchError(() => of(e))
+          )))
+        : of([]))
+    );
+  }
+
+  /** Cuentas del programa (no de inscripción) de una edición, archivada o finalizada. */
+  private cuentasDeEdicion(h: any, fields: string): Observable<any[]> {
     const params: any = {
       'filter[curso_id][_eq]': EdicionesArchivadasService.id(h.curso_id),
       'filter[es_inscripcion][_eq]': 'FALSE',
-      fields: EdicionesArchivadasService.CAMPOS_ESTUDIANTE,
+      fields,
       sort: 'estudiante_id.apellido',
       limit: '-1'
     };
@@ -200,6 +272,11 @@ export class EdicionesArchivadasService {
     return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(
       map(r => (r.data || []).filter(c => EdicionesArchivadasService.claveEdicion(c.edicion_programa) === clave))
     );
+  }
+
+  /** Estudiantes (cuentas del programa) de una edición archivada o finalizada. */
+  estudiantesDeEdicion(h: any): Observable<any[]> {
+    return this.cuentasDeEdicion(h, EdicionesArchivadasService.CAMPOS_ESTUDIANTE);
   }
 
   // ---------- Archivo por cuenta (fecha_archivado en cuentas_cobrar) ----------

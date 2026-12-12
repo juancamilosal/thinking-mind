@@ -3,20 +3,20 @@
   <div class="tm-titulo">
     <div>
       <h1>Historial de programas</h1>
-      <p>Ediciones de programas ya realizadas y archivadas, con sus estudiantes.</p>
+      <p>Ediciones de programas que ya terminaron o se archivaron, con sus estudiantes.</p>
     </div>
   </div>
 
   <div class="tm-kpis">
     <div class="tm-kpi tm-kpi-azul">
-      <div class="tm-kpi-eti">Ediciones archivadas</div>
+      <div class="tm-kpi-eti">Ediciones realizadas</div>
       <div class="tm-kpi-val">{{ cargando ? '…' : filtradas.length }}</div>
-      <div class="tm-kpi-sub">De {{ totalProgramas }} programa(s)</div>
+      <div class="tm-kpi-sub">De {{ totalProgramas }} programa(s) · {{ totalFinalizadas }} sin archivar</div>
     </div>
     <div class="tm-kpi tm-kpi-morado">
       <div class="tm-kpi-eti">Estudiantes</div>
       <div class="tm-kpi-val">{{ cargando ? '…' : totalEstudiantes }}</div>
-      <div class="tm-kpi-sub">Inscritos al archivar</div>
+      <div class="tm-kpi-sub">Inscritos en esas ediciones</div>
     </div>
     <div class="tm-kpi tm-kpi-verde">
       <div class="tm-kpi-eti">Pagados</div>
@@ -26,12 +26,12 @@
     <div class="tm-kpi tm-kpi-naranja">
       <div class="tm-kpi-eti">Con saldo</div>
       <div class="tm-kpi-val">{{ cargando ? '…' : (totalEstudiantes - totalPagados) }}</div>
-      <div class="tm-kpi-sub">Al momento de archivar</div>
+      <div class="tm-kpi-sub">Sin pagar el programa completo</div>
     </div>
   </div>
 
   <div class="hp-tabs">
-    <button type="button" class="tm-chip" [class.tm-chip-on]="vista === 'ediciones'" (click)="vista = 'ediciones'">Ediciones archivadas</button>
+    <button type="button" class="tm-chip" [class.tm-chip-on]="vista === 'ediciones'" (click)="vista = 'ediciones'">Ediciones realizadas</button>
     <button type="button" class="tm-chip" [class.tm-chip-on]="vista === 'estudiantes'" (click)="vista = 'estudiantes'">
       Estudiantes archivados{{ cargandoSueltos ? '' : ' (' + sueltos.length + ')' }}
     </button>
@@ -102,13 +102,13 @@
     } @else if (!filtradas.length) {
       <div class="tm-vacio">
         @if (ediciones.length) { No hay ediciones con esos filtros. }
-        @else { Aún no hay ediciones archivadas. Se archivan desde Programas con el botón «Archivar» del programa o «Archivar edición» de cada colegio. }
+        @else { Aún no hay ediciones terminadas ni archivadas. Aquí aparecen cuando pasa su fecha de finalización o cuando se archivan desde Programas. }
       </div>
     } @else {
       <div class="tm-tabla-cont">
         <table class="tm-tabla tm-tabla-cel">
           <thead>
-            <tr><th>Programa</th><th>Colegio</th><th>Edición</th><th>Periodo</th><th>Estudiantes</th><th>Archivado</th><th></th></tr>
+            <tr><th>Programa</th><th>Colegio</th><th>Edición</th><th>Periodo</th><th>Estudiantes</th><th>Estado</th><th></th></tr>
           </thead>
           <tbody>
             @for (e of filtradas; track e.id; let i = $index) {
@@ -129,13 +129,23 @@
                 </td>
                 <td><span class="tm-estado tm-info">{{ edicionTexto(e) }}</span></td>
                 <td class="hp-sub-td">
-                  {{ e.fecha_inicio ? (e.fecha_inicio | date:'dd/MM/yyyy') : '—' }} – {{ e.fecha_finalizacion ? (e.fecha_finalizacion | date:'dd/MM/yyyy') : '—' }}
+                  @if (e.fecha_inicio) {
+                    {{ e.fecha_inicio | date:'dd/MM/yyyy' }} – {{ e.fecha_finalizacion ? (e.fecha_finalizacion | date:'dd/MM/yyyy') : '—' }}
+                  } @else if (e.fecha_finalizacion) {
+                    Hasta {{ e.fecha_finalizacion | date:'dd/MM/yyyy' }}
+                  } @else { — }
                 </td>
                 <td>
                   <b>{{ e.inscritos ?? '—' }}</b><span class="hp-sub-inl">&nbsp;inscritos</span>
                   <span class="hp-sub">{{ e.pagados ?? 0 }} pagados</span>
                 </td>
-                <td class="hp-sub-td">{{ e.fecha_archivado | date:'dd/MM/yyyy' }}</td>
+                <td class="hp-sub-td">
+                  @if (e.finalizada) {
+                    <span class="tm-estado tm-pend">Finalizada</span><span class="hp-sub">Sin archivar</span>
+                  } @else {
+                    <span class="tm-estado tm-ok">Archivada</span><span class="hp-sub">{{ e.fecha_archivado | date:'dd/MM/yyyy' }}</span>
+                  }
+                </td>
                 <td class="hp-acc">
                   <button type="button" class="tm-btn tm-btn-sm" (click)="verEstudiantes(e)">Ver estudiantes</button>
                 </td>

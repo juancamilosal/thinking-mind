@@ -2,11 +2,13 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 
-/** Historial de programas realizados: ediciones archivadas por colegio y sus estudiantes. */
+/** Historial de programas realizados: ediciones finalizadas o archivadas por colegio y sus estudiantes. */
 @Component({
   selector: 'app-historial-programas',
   standalone: true,
@@ -42,8 +44,17 @@ export class HistorialProgramas implements OnInit {
   constructor(private archivadas: EdicionesArchivadasService, private cdr: ChangeDetectorRef, private notificationService: NotificationService) {}
 
   ngOnInit(): void {
-    this.archivadas.listarArchivadas().subscribe({
-      next: (r) => { this.ediciones = r; this.cargando = false; this.cdr.detectChanges(); },
+    // Ediciones archivadas + las que ya terminaron y siguen sin archivar
+    forkJoin([
+      this.archivadas.listarArchivadas(),
+      this.archivadas.listarFinalizadas().pipe(catchError(() => of([])))
+    ]).subscribe({
+      next: ([archivadas, finalizadas]) => {
+        const fecha = (e: any) => String(e.fecha_finalizacion || e.fecha_archivado || '');
+        this.ediciones = [...finalizadas, ...archivadas].sort((a, b) => fecha(b).localeCompare(fecha(a)));
+        this.cargando = false;
+        this.cdr.detectChanges();
+      },
       error: () => { this.error = true; this.cargando = false; this.cdr.detectChanges(); }
     });
     this.archivadas.estudiantesArchivados().subscribe({
@@ -103,6 +114,7 @@ export class HistorialProgramas implements OnInit {
 
   get totalEstudiantes(): number { return this.filtradas.reduce((s, e) => s + (Number(e.inscritos) || 0), 0); }
   get totalPagados(): number { return this.filtradas.reduce((s, e) => s + (Number(e.pagados) || 0), 0); }
+  get totalFinalizadas(): number { return this.filtradas.filter(e => e.finalizada).length; }
   get totalProgramas(): number { return new Set(this.filtradas.map(e => e.curso_id?.id)).size; }
 
   edicionTexto(e: any): string {
