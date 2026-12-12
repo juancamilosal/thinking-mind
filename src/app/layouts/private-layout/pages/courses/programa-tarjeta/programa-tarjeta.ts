@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Course } from '../../../../../core/models/Course';
+import { textoEdicion as textoEdicionGeneral } from '../../../../../core/utils/edicion';
 
 export type EstadoPrograma = 'activo' | 'finalizado' | 'sin-colegios';
 
@@ -140,7 +141,7 @@ export class ProgramaTarjetaComponent {
   onArchivarColegioCurso(colegioCurso: any) { this.archivarColegioCurso.emit(colegioCurso); }
 
   textoEdicion(edicion: any): string {
-    return edicion === null || edicion === undefined || String(edicion).trim() === '' ? 'Sin edición' : `Edición ${String(edicion).trim()}`;
+    return textoEdicionGeneral(edicion);
   }
 
   openColegiosModal() { this.showColegiosModal = true; }

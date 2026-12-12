@@ -8,6 +8,7 @@ import { SchoolService } from '../../../../../core/services/school.service';
 import { School } from '../../../../../core/models/School';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { ColegioCursosService } from '../../../../../core/services/colegio-cursos.service';
+import { textoEdicion } from '../../../../../core/utils/edicion';
 
 
 @Component({
@@ -78,7 +79,7 @@ export class ColegioCursosComponent implements OnInit {
   initForm(): void {
     this.fechaFinalizacionForm = this.fb.group({
       fecha_finalizacion: [null, Validators.required],
-      edicion: [null, [Validators.required, Validators.pattern(/^\d+$/)]], // Edición por colegio y programa: 1, 2, 3…
+      edicion: [null, Validators.required], // Automática: contador del año por colegio y programa (2026-1, 2026-2…)
       curso_id: [null, Validators.required],
       colegio_id: [null, Validators.required],
       precio_curso: [null, Validators.required],
@@ -95,6 +96,10 @@ export class ColegioCursosComponent implements OnInit {
 
     // La vista debe reflejar de inmediato cada cambio del formulario (casillas que muestran u ocultan secciones)
     this.fechaFinalizacionForm.valueChanges.subscribe(() => this.cdr.detectChanges());
+
+    // La edición se calcula sola al elegir programa y colegio
+    this.fechaFinalizacionForm.get('curso_id')?.valueChanges.subscribe(() => this.calcularEdicion());
+    this.fechaFinalizacionForm.get('colegio_id')?.valueChanges.subscribe(() => this.calcularEdicion());
 
     // Escuchar cambios en el checkbox de programa independiente
     this.fechaFinalizacionForm.get('programa_independiente')?.valueChanges.subscribe(value => {
@@ -118,6 +123,41 @@ export class ColegioCursosComponent implements OnInit {
 
       colegioControl?.updateValueAndValidity(); // Actualizar estado de validación
     });
+  }
+
+  calculandoEdicion = false;
+  private turnoEdicion = 0;
+
+  /** Texto de la edición asignada («Edición 1 · 2026»). */
+  get edicionTexto(): string {
+    const v = this.fechaFinalizacionForm?.get('edicion')?.value;
+    return v ? textoEdicion(v) : '';
+  }
+
+  /** Colegio contra el que se cuenta la edición (en programas independientes, el colegio fijo de ese tipo). */
+  private colegioParaEdicion(): string | null {
+    return this.fechaFinalizacionForm.get('colegio_id')?.value || null;
+  }
+
+  /** Asigna la siguiente edición del año del programa en el colegio elegido. */
+  async calcularEdicion(): Promise<void> {
+    const cursoId = this.fechaFinalizacionForm.get('curso_id')?.value;
+    const colegioId = this.colegioParaEdicion();
+    const control = this.fechaFinalizacionForm.get('edicion');
+    const turno = ++this.turnoEdicion;
+    if (!cursoId || !colegioId) {
+      control?.setValue(null, { emitEvent: false });
+      this.calculandoEdicion = false;
+      this.cdr.detectChanges();
+      return;
+    }
+    this.calculandoEdicion = true;
+    this.cdr.detectChanges();
+    const siguiente = await this.colegioCursosService.siguienteEdicion(cursoId, colegioId);
+    if (turno !== this.turnoEdicion) return; // cambió la selección mientras se consultaba
+    control?.setValue(siguiente, { emitEvent: false });
+    this.calculandoEdicion = false;
+    this.cdr.detectChanges();
   }
 
   loadCourses(): void {
@@ -233,10 +273,10 @@ export class ColegioCursosComponent implements OnInit {
   }
 
   async onSubmit(): Promise<void> {
-    if (this.fechaFinalizacionForm.valid) {
+    if (this.fechaFinalizacionForm.valid && !this.calculandoEdicion) {
       // La edición no se puede repetir en el mismo colegio y programa
       const errorEdicion = await this.colegioCursosService.validarEdicion({
-        colegioId: this.fechaFinalizacionForm.get('programa_independiente')?.value ? null : (this.fechaFinalizacionForm.get('colegio_id')?.value || null),
+        colegioId: this.colegioParaEdicion(),
         cursoId: this.fechaFinalizacionForm.get('curso_id')?.value,
         edicion: this.fechaFinalizacionForm.get('edicion')?.value,
       }).catch(() => null);
@@ -257,7 +297,7 @@ export class ColegioCursosComponent implements OnInit {
 
       const rawEdicion = this.fechaFinalizacionForm.get('edicion')?.value;
       const edicionValue = rawEdicion !== null && rawEdicion !== undefined && String(rawEdicion).trim() !== ''
-        ? parseInt(rawEdicion, 10)
+        ? String(rawEdicion).trim()
         : null;
 
       const formData = {
@@ -389,14 +429,18 @@ export class ColegioCursosComponent implements OnInit {
     const creados: string[] = [];
     for (const h of this.hermanos.filter(x => x.crear)) {
       h.error = '';
+      // Cada programa de hermanos lleva su propio contador de ediciones del año en el colegio
+      const colegioId = this.datosCreados.colegio_id || null;
+      const edicion = await this.colegioCursosService.siguienteEdicion(String(h.curso.id), colegioId);
       const errorEdicion = await this.colegioCursosService.validarEdicion({
-        colegioId: this.datosCreados.programa_independiente ? null : (this.datosCreados.colegio_id || null),
+        colegioId,
         cursoId: String(h.curso.id),
-        edicion: this.datosCreados.edicion,
+        edicion,
       }).catch(() => null);
       if (errorEdicion) { h.error = errorEdicion; continue; }
       const datos = {
         ...this.datosCreados,
+        edicion,
         curso_id: h.curso.id,
         precio_curso: this.unformatPrice(h.precio),
         // El precio especial es propio de cada programa: no se copia

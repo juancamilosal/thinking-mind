@@ -67,7 +67,7 @@
                     <div><b>{{ nombreEstudiante(c) }}</b><span>{{ c.estudiante_id?.tipo_documento }} {{ c.estudiante_id?.numero_documento }}</span></div>
                   </div>
                 </td>
-                <td data-l="Programa" class="hp-td-acud"><b class="hp-colegio">{{ c.curso_id?.nombre || '—' }}</b><span class="hp-sub">{{ c.edicion_programa ? 'Edición ' + c.edicion_programa : 'Sin edición' }}</span></td>
+                <td data-l="Programa" class="hp-td-acud"><b class="hp-colegio">{{ c.curso_id?.nombre || '—' }}</b><span class="hp-sub">{{ edicionDe(c.edicion_programa) }}</span></td>
                 <td data-l="Colegio">{{ c.estudiante_id?.colegio_id?.nombre || '—' }}</td>
                 <td data-l="Pagado">$ {{ pagado(c) | number:'1.0-0':'es-CO' }}</td>
                 <td data-l="Pendiente" [class.hp-pend]="pendiente(c) > 0">$ {{ pendiente(c) | number:'1.0-0':'es-CO' }}</td>

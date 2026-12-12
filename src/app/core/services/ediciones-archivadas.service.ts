@@ -4,6 +4,7 @@ import { Observable, MonoTypeOperatorFunction, forkJoin, of } from 'rxjs';
 import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ResponseAPI } from '../models/ResponseAPI';
+import { ordenEdicion } from '../utils/edicion';
 
 /** Datos de la nueva edición que se abre al archivar la actual. */
 export interface NuevaEdicion {
@@ -351,7 +352,7 @@ export class EdicionesArchivadasService {
         return [...grupos.values()].sort((a, b) => {
           if (a.edicion === null) return -1;
           if (b.edicion === null) return 1;
-          return (parseInt(a.edicion, 10) || 0) - (parseInt(b.edicion, 10) || 0) || a.edicion.localeCompare(b.edicion);
+          return ordenEdicion(a.edicion) - ordenEdicion(b.edicion) || a.edicion.localeCompare(b.edicion);
         });
       })
     );
@@ -421,15 +422,10 @@ export class EdicionesArchivadasService {
     return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(
       map(r => {
         const claves = [...new Set((r.data || []).map(x => EdicionesArchivadasService.claveEdicion(x.edicion_programa)))];
-        return claves.sort((a, b) => a === 'sin-edicion' ? -1 : b === 'sin-edicion' ? 1 : (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || a.localeCompare(b));
+        return claves.sort((a, b) => a === 'sin-edicion' ? -1 : b === 'sin-edicion' ? 1 : ordenEdicion(a) - ordenEdicion(b) || a.localeCompare(b));
       }),
       catchError(() => of([]))
     );
   }
 
-    /** Siguiente número de edición: «Sin edición» cuenta como la 1. */
-  static siguienteEdicion(actual: any): string {
-    const n = parseInt(String(actual ?? '').trim(), 10);
-    return String((isNaN(n) ? 1 : n) + 1);
-  }
 }

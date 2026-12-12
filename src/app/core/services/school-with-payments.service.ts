@@ -101,6 +101,11 @@ export class SchoolWithPaymentsService {
       const edition = editionFilter.trim();
       params[`filter[_and][${andIndex}][_or][0][edicion_programa][_eq]`] = edition;
       params[`filter[_and][${andIndex}][_or][1][id_inscripcion][edicion_programa][_eq]`] = edition;
+      // Un número solo también busca esa edición en cualquier año (2026-1, 2027-1…)
+      if (/^\d+$/.test(edition)) {
+        params[`filter[_and][${andIndex}][_or][2][edicion_programa][_ends_with]`] = `-${edition}`;
+        params[`filter[_and][${andIndex}][_or][3][id_inscripcion][edicion_programa][_ends_with]`] = `-${edition}`;
+      }
       andIndex++;
     }
 

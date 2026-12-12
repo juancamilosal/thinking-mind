@@ -43,23 +43,19 @@
             }
           </div>
 
-          <!-- Edición -->
+          <!-- Edición: automática (contador del año por colegio y programa) -->
           <div>
-            <label for="edicion" class="pg-eti">Edición (opcional)</label>
-            <input
-              type="number"
-              id="edicion"
-              formControlName="edicion"
-              inputmode="numeric"
-              min="0"
-              step="1"
-              placeholder="Ej: 3"
-              class="tm-campo pg-ctrl"
-              [class.pg-mal]="fechaFinalizacionForm.get('edicion')?.invalid && fechaFinalizacionForm.get('edicion')?.touched"
-              [class.pg-bien]="fechaFinalizacionForm.get('edicion')?.valid && fechaFinalizacionForm.get('edicion')?.touched && fechaFinalizacionForm.get('edicion')?.value">
-            @if (fechaFinalizacionForm.get('edicion')?.touched && fechaFinalizacionForm.get('edicion')?.errors?.['pattern']) {
-              <p class="pg-error">La edición debe ser un número</p>
-            }
+            <label for="edicion" class="pg-eti">Edición (automática)</label>
+            <div id="edicion" class="tm-campo pg-ctrl fcc-edicion" [class.fcc-edicion-vacia]="!edicionTexto" aria-live="polite">
+              @if (calculandoEdicion) {
+                Calculando edición…
+              } @else if (edicionTexto) {
+                <b>{{ edicionTexto }}</b>
+              } @else {
+                Se asigna al elegir programa y colegio
+              }
+            </div>
+            <p class="fcc-edicion-ayuda">Cada colegio lleva su propio conteo por programa y año; en un año nuevo empieza en 1.</p>
           </div>
 
           <!-- Programa -->
@@ -297,7 +293,7 @@
       <div class="pg-modal-cab">
         <div>
           <h3 id="fcc-herm-tit">¿Quiere también crear el Will Go de segundo y tercer hermano?</h3>
-          <p>Ya se creó {{ resumenCreado }}. Los programas de hermanos se crean con la misma fecha, edición, colegio e inscripción; solo indique el precio de cada uno.</p>
+          <p>Ya se creó {{ resumenCreado }}. Los programas de hermanos se crean con la misma fecha, colegio e inscripción, cada uno con su propia edición del año; solo indique el precio de cada uno.</p>
         </div>
       </div>
       <div class="pg-modal-cuerpo">

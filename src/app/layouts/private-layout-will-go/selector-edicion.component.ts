@@ -5,6 +5,7 @@ import { formatDate } from '@angular/common';
 import { IdiomaWillGoService } from '../../core/services/idioma-will-go.service';
 import { ESTADO_EDICION } from './pages/ediciones/estado-edicion';
 import { EdicionVigente } from '../../core/services/will-go.service';
+import { numeroEdicion } from '../../core/utils/edicion';
 
 /** Selector de edición (programa): siempre visible, a todo el ancho, con colegio, programa y fechas. */
 @Component({
@@ -53,7 +54,7 @@ export class SelectorEdicionComponent {
   get actual(): EdicionVigente | undefined { return this.ediciones.find((e) => e.id === this.edicionId); }
 
   detalle(e: EdicionVigente): string {
-    return [e.colegio, e.programa, e.edicion_programa ? this.t.instant('wg.nucleo.edicion.numero', { n: e.edicion_programa }) : null].filter(Boolean).join(' · ');
+    return [e.colegio, e.programa, e.edicion_programa ? this.t.instant('wg.nucleo.edicion.numero', { n: numeroEdicion(e.edicion_programa) }) : null].filter(Boolean).join(' · ');
   }
 
   /** Como `wgFecha`, pero en UTC (las fechas de la edición son días sin hora). */

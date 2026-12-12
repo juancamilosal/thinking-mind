@@ -7,6 +7,7 @@ import { catchError } from 'rxjs/operators';
 import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
+import { textoEdicion } from '../../../../core/utils/edicion';
 
 /** Historial de programas realizados: ediciones finalizadas o archivadas por colegio y sus estudiantes. */
 @Component({
@@ -89,6 +90,8 @@ export class HistorialProgramas implements OnInit {
     });
   }
 
+  edicionDe(v: any): string { return textoEdicion(v); }
+
   esCompleto(e: any): boolean { return EdicionesArchivadasService.esProgramaCompleto(e); }
 
   /** Colegio de la edición; las archivadas para todo el programa no tienen uno. */
@@ -118,8 +121,7 @@ export class HistorialProgramas implements OnInit {
   get totalProgramas(): number { return new Set(this.filtradas.map(e => e.curso_id?.id)).size; }
 
   edicionTexto(e: any): string {
-    const v = e?.edicion;
-    return v === null || v === undefined || String(v).trim() === '' ? 'Sin edición' : `Edición ${String(v).trim()}`;
+    return textoEdicion(e?.edicion);
   }
 
   anioDe(e: any): string {

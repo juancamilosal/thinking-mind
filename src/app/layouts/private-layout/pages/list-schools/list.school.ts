@@ -22,6 +22,7 @@ import {
   CourseWithSchools,
   SchoolInCourse
 } from '../../../../core/models/SchoolModels';
+import { coincideEdicion, numeroEdicion, textoEdicion } from '../../../../core/utils/edicion';
 
 @Component({
   selector: 'app-list-schools',
@@ -385,7 +386,7 @@ export class ListSchool implements OnInit {
   private isAccountInEdition(account: AccountReceivable, targetEdition: string): boolean {
     const value = this.getEditionValue(account);
     if (value === null || value === undefined) return false;
-    return String(value).trim() === targetEdition;
+    return coincideEdicion(value, targetEdition);
   }
 
   private getTargetInscriptionYear(): number | null {
@@ -407,9 +408,13 @@ export class ListSchool implements OnInit {
   }
 
   // Método para formatear el número de edición mostrado cuando un colegio/curso se divide en varios listados
+  /** Edición corta para los indicadores: «edición 1 · 2026». */
+  edicionCorta(edicion: string): string {
+    return 'edición ' + numeroEdicion(edicion);
+  }
+
   formatEdition(edicion: string | number | null | undefined): string {
-    if (edicion === null || edicion === undefined || edicion === '') return 'Sin edición';
-    return `Edición ${edicion}`;
+    return textoEdicion(edicion);
   }
 
   getEffectiveSaldo(account: AccountReceivable): number {
@@ -1068,7 +1073,7 @@ export class ListSchool implements OnInit {
     const f: string[] = [];
     const edicion = (this.editionFilter || '').toString().trim();
     const anio = (this.yearFilter || '').toString().trim();
-    if (edicion) f.push(`Edición ${edicion}`);
+    if (edicion) f.push(textoEdicion(edicion));
     else if (schoolData?.edicionPrograma !== undefined) f.push(this.formatEdition(schoolData.edicionPrograma));
     if (anio) f.push(`Año de inscripción ${anio}`);
     return f;

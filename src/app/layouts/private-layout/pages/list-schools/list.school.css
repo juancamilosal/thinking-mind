@@ -1,7 +1,7 @@
 .tm-busqueda-colegio { position: relative; flex: 1; min-width: 220px; display: flex; }
 .tm-busqueda-colegio .tm-buscador { width: 100%; }
 .tm-busqueda-colegio .tm-lista-sug { top: 100%; }
-.tm-filtro-num { width: 130px; }
+.tm-filtro-num { width: 165px; }
 .tm-separador { flex: 0 0 1px; align-self: stretch; background: var(--tm-borde); margin: 0 4px; }
 @media (max-width: 760px) {
   .tm-busqueda-colegio { flex-basis: 100%; min-width: 0; }

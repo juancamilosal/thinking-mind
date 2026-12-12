@@ -23,7 +23,7 @@
           <span class="tm-kpi-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></span>
         </div>
         <div class="tm-kpi-val">{{ kpiInscripciones.toLocaleString('es-CO') }}</div>
-        <div class="tm-kpi-sub">{{ yearFilter ? 'Año ' + yearFilter : 'Todas las fechas' }}{{ editionFilter ? ' · edición ' + editionFilter : '' }}</div>
+        <div class="tm-kpi-sub">{{ yearFilter ? 'Año ' + yearFilter : 'Todas las fechas' }}{{ editionFilter ? ' · ' + edicionCorta(editionFilter) : '' }}</div>
       </div>
       <div class="tm-kpi tm-kpi-azul">
         <div class="tm-kpi-eti">Colegios con inscritos
@@ -91,9 +91,10 @@
         min="2020"
         max="2030" />
       <input
-        type="number"
+        type="text"
+        inputmode="numeric"
         class="tm-campo tm-filtro-num"
-        placeholder="Edición…"
+        placeholder="Edición (1 o 2026-1)"
         aria-label="Filtrar por edición"
         [value]="editionFilter"
         (input)="onEditionFilterChange($event)"

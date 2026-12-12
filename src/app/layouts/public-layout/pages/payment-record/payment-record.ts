@@ -24,6 +24,7 @@ import { Grupo } from '../../../../core/models/School';
 import { environment } from '../../../../../environments/environment';
 import * as CryptoJS from 'crypto-js';
 import { PagoVariasCuentasComponent } from '../../../../components/pago-varias-cuentas/pago-varias-cuentas';
+import { textoEdicion } from '../../../../core/utils/edicion';
 
 declare var WidgetCheckout: any;
 
@@ -1322,8 +1323,7 @@ export class PaymentRecord implements OnInit {
 
   // Formatea el número de edición para mostrarlo junto al programa
   formatEdicion(edicion: any): string {
-    if (edicion === null || edicion === undefined || edicion === '') return 'Sin edición';
-    return `Edición ${edicion}`;
+    return textoEdicion(edicion);
   }
 
   // Aplica el precio, la inscripción y la imagen a partir de una edición (colegio_curso) específica ya resuelta

@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EdicionesArchivadasService, GrupoEdicion } from '../../../../../core/services/ediciones-archivadas.service';
+import { textoEdicion } from '../../../../../core/utils/edicion';
 
 /**
  * Archiva los estudiantes de una edición de un programa en todos los colegios a la vez
@@ -42,7 +43,7 @@ export class ArchivarProgramaComponent implements OnInit {
   }
 
   texto(g: GrupoEdicion | null): string {
-    return !g ? '' : g.edicion === null ? 'Sin edición' : `Edición ${g.edicion}`;
+    return !g ? '' : textoEdicion(g.edicion);
   }
 
   colegios(g: GrupoEdicion): string {

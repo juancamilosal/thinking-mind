@@ -39,8 +39,8 @@
 
       <span class="ae-eti" style="margin-top:18px">Nueva edición</span>
       <div class="ae-form">
-        <label>Número de edición *
-          <input type="text" class="ae-inp" [(ngModel)]="nuevaEdicion" name="nuevaEdicion" maxlength="20">
+        <label>Edición * <small>(año-número, ej. 2026-2)</small>
+          <input type="text" class="ae-inp" [(ngModel)]="nuevaEdicion" name="nuevaEdicion" maxlength="20" placeholder="Calculando…">
         </label>
         <label>Fecha de finalización *
           <input type="date" class="ae-inp" [(ngModel)]="nuevaFecha" name="nuevaFecha" [min]="hoy">
@@ -60,7 +60,7 @@
 
       <p class="ae-nota">
         Los estudiantes de <b>{{ edicionActual }}</b> dejarán de verse en los listados de Colegios y quedarán en el historial.
-        Las nuevas inscripciones quedarán en la <b>Edición {{ nuevaEdicion.trim() || '—' }}</b>, en su propia lista.
+        Las nuevas inscripciones quedarán en la <b>{{ nuevaEdicionTexto }}</b>, en su propia lista.
       </p>
       @if (error) { <p class="ae-error">{{ error }}</p> }
     </div>

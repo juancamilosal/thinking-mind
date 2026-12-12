@@ -160,14 +160,14 @@
 
             <div>
               <label for="edicion" class="pg-eti">Edición <span class="pg-req">*</span></label>
-              <input type="text" id="edicion" formControlName="edicion" inputmode="numeric" (keypress)="onlyNumbers($event)"
-                placeholder="Ej: 1" class="tm-campo pg-ctrl"
+              <input type="text" id="edicion" formControlName="edicion" inputmode="numeric" (keypress)="soloEdicion($event)"
+                placeholder="Ej: 2026-1" class="tm-campo pg-ctrl"
                 [class.pg-mal]="editFechaForm.get('edicion')?.invalid && editFechaForm.get('edicion')?.touched">
               @if (editFechaForm.get('edicion')?.touched && editFechaForm.get('edicion')?.errors?.['required']) {
                 <p class="pg-error">La edición es requerida</p>
               }
               @if (editFechaForm.get('edicion')?.touched && editFechaForm.get('edicion')?.errors?.['pattern']) {
-                <p class="pg-error">La edición solo puede contener números</p>
+                <p class="pg-error">La edición debe tener la forma año-número, por ejemplo 2026-1</p>
               }
             </div>
 

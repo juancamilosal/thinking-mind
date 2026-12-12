@@ -8,3 +8,9 @@
   .fcc-herm { grid-template-columns: 1fr; }
   .pg-modal-pie .tm-btn { flex: 1; }
 }
+
+/* Edición automática */
+.fcc-edicion { display: flex; align-items: center; background: #F1F5F9; cursor: default; color: var(--tm-noche); }
+.fcc-edicion b { font-weight: 700; }
+.fcc-edicion-vacia { color: var(--tm-gris); font-size: 13.5px; }
+.fcc-edicion-ayuda { margin: 6px 0 0; font-size: 12px; color: var(--tm-gris); }

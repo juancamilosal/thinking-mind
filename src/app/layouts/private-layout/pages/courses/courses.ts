@@ -16,6 +16,7 @@ declare var gapi: any;
 declare var google: any;
 
 import { ArchivarEdicionComponent } from './archivar-edicion/archivar-edicion';
+import { textoEdicion } from '../../../../core/utils/edicion';
 import { ArchivarProgramaComponent } from './archivar-programa/archivar-programa';
 import { RouterLink } from '@angular/router';
 @Component({
@@ -105,7 +106,7 @@ export class Courses {
   initEditForm(): void {
     this.editFechaForm = this.fb.group({
       fecha_finalizacion: [null, Validators.required],
-      edicion: [null, [Validators.required, Validators.pattern(/^\d+$/)]],
+      edicion: [null, [Validators.required, Validators.pattern(/^(\d{4}-)?\d+$/)]], // 2026-1 (o número en ediciones antiguas)
       precio_curso: [null, Validators.required],
       programa_con_inscripcion: [false],
       precio_inscripcion: [null],
@@ -351,7 +352,7 @@ export class Courses {
   onEdicionArchivada(nueva: string) {
     const colegio = this.archivar?.colegioCurso?.colegio_id?.nombre || 'el colegio';
     this.archivar = null;
-    this.notificationService.showSuccess('Edición archivada', `Se abrió la Edición ${nueva} en ${colegio}. Las nuevas inscripciones quedarán en su propia lista.`);
+    this.notificationService.showSuccess('Edición archivada', `Se abrió la ${textoEdicion(nueva)} en ${colegio}. Las nuevas inscripciones quedarán en su propia lista.`);
     this.getCourse(this.searchTerm || undefined);
     this.cdr.detectChanges();
   }
@@ -667,7 +668,7 @@ export class Courses {
 
       const rawEdicion = this.editFechaForm.get('edicion')?.value;
       updatedData.edicion = (rawEdicion !== null && rawEdicion !== undefined && String(rawEdicion).trim() !== '')
-        ? Number(rawEdicion)
+        ? String(rawEdicion).trim()
         : null;
 
       const rawPrice = this.editFechaForm.get('precio_curso')?.value;
@@ -761,6 +762,12 @@ export class Courses {
     const digitsOnly = String(input.value || '').replace(/\D/g, '');
     const formatted = this.formatPrice(digitsOnly);
     this.editFechaForm.get('precio_especial')?.setValue(formatted, { emitEvent: false });
+  }
+
+  /** Edición: dígitos y el guion de «2026-1». */
+  soloEdicion(event: KeyboardEvent): void {
+    if (event.key === '-' || event.key.length > 1 || event.ctrlKey || event.metaKey) return;
+    if (!/\d/.test(event.key)) event.preventDefault();
   }
 
   onlyNumbers(event: KeyboardEvent): void {

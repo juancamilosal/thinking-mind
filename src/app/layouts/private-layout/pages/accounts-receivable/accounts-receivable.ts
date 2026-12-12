@@ -14,6 +14,7 @@ import {ConfirmationService} from '../../../../core/services/confirmation.servic
 import {NotificationService} from '../../../../core/services/notification.service';
 import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
 import { StorageServices } from '../../../../core/services/storage.services';
+import { textoEdicion } from '../../../../core/utils/edicion';
 
 @Component({
   selector: 'app-accounts-receivable',
@@ -157,7 +158,7 @@ export class AccountsReceivable implements OnInit {
   }
 
   textoEdicionFiltro(e: string): string {
-    return e === 'sin-edicion' ? 'Sin edición' : `Edición ${e}`;
+    return textoEdicion(e);
   }
 
   private applyFilters(): void {
