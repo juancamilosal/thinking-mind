@@ -14,34 +14,6 @@
     </div>
   </div>
 
-  @if (compartidos.length) {
-    <div class="pd-compartido">
-      <div class="pd-compartido-cab">
-        <span class="pd-compartido-ico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4M21 5a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zM21 19a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        </span>
-        <div>
-          <b>Pago compartido · total {{ formatCurrency(totalCompartido) }}</b>
-          <span>Un solo pago ({{ formatPaymentMethod(payment.metodo_pago) }}, transacción {{ payment.numero_transaccion }}) repartido entre {{ compartidos.length }} cuentas</span>
-        </div>
-      </div>
-      <ul>
-        @for (p of compartidos; track p.id) {
-          <li>
-            <span>{{ nombreCuenta(p) }} · {{ programaCuenta(p) }}
-              @if (esEstePago(p)) {
-                <em>(este pago)</em>
-              } @else if (p.cuenta_cobrar_id?.id) {
-                <a href="javascript:void(0)" (click)="verCuenta(p)">Ver cuenta</a>
-              }
-            </span>
-            <b>{{ formatCurrency(p.valor) }}</b>
-          </li>
-        }
-      </ul>
-    </div>
-  }
-
   <div class="tm-rejilla pd-rejilla">
     <!-- Información del pago -->
     <div class="tm-tarjeta">
@@ -79,4 +51,32 @@
       </div>
     </div>
   </div>
+
+  @if (compartidos.length) {
+    <div class="pd-compartido">
+      <div class="pd-compartido-cab">
+        <span class="pd-compartido-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4M21 5a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0zM21 19a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </span>
+        <div>
+          <b>Pago compartido · total {{ formatCurrency(totalCompartido) }}</b>
+          <span>Un solo pago ({{ formatPaymentMethod(payment.metodo_pago) }}, transacción {{ payment.numero_transaccion }}) repartido entre {{ compartidos.length }} cuentas</span>
+        </div>
+      </div>
+      <ul>
+        @for (p of compartidos; track p.id) {
+          <li>
+            <span>{{ nombreCuenta(p) }} · {{ programaCuenta(p) }}
+              @if (esEstePago(p)) {
+                <em>(este pago)</em>
+              } @else if (p.cuenta_cobrar_id?.id) {
+                <a href="javascript:void(0)" (click)="verCuenta(p)">Ver cuenta</a>
+              }
+            </span>
+            <b>{{ formatCurrency(p.valor) }}</b>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 </div>

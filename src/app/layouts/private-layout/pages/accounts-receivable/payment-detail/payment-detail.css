@@ -7,7 +7,7 @@
 .pd-monto b.pd-devolucion { color: #B91C1C; }
 
 /* Pago compartido entre varias cuentas (misma transacción) */
-.pd-compartido { margin-bottom: 16px; padding: 16px 18px; border-radius: 16px; background: #F5F3FF; border: 1px solid #DDD6FE; }
+.pd-compartido { margin-top: 16px; padding: 16px 18px; border-radius: 16px; background: #F5F3FF; border: 1px solid #DDD6FE; }
 .pd-compartido-cab { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
 .pd-compartido-cab b { display: block; color: #5B21B6; font-size: 15px; }
 .pd-compartido-cab span { display: block; color: #64748B; font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
