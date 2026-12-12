@@ -1,3 +1,4 @@
+import { POLITICA_DATOS, TEXTO_AUTORIZACION_DATOS } from '../../../../core/const/PoliticaDatos';
 import { Component, OnInit, ViewChild, ElementRef, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -24,6 +25,10 @@ declare var WidgetCheckout: any;
     styleUrls: ['../payment-record/payment-record.css', './payment-record-ayo.css']
 })
 export class PaymentRecordAyoComponent implements OnInit {
+    /** Autorización de tratamiento de datos (Ley 1581 de 2012): obligatoria para registrar el programa. */
+    aceptaDatos = false;
+    readonly textoAutorizacion = TEXTO_AUTORIZACION_DATOS;
+    readonly rutaPolitica = POLITICA_DATOS.ruta;
     paymentForm!: FormGroup;
     isLoading: boolean = false;
     precioPrograma: PrecioProgramaAyo | null = null;
@@ -367,6 +372,7 @@ export class PaymentRecordAyoComponent implements OnInit {
     }
 
     onSubmit() {
+        if (!this.aceptaDatos) return;
         if (this.paymentForm.invalid) {
             this.paymentForm.markAllAsTouched();
             return;
@@ -447,6 +453,7 @@ export class PaymentRecordAyoComponent implements OnInit {
 
                     const guardianDocType = this.paymentForm.get('tipoDocumento')?.value;
                     const guardianDocNum = this.paymentForm.get('numeroDocumento')?.value;
+                    this.guardarAutorizacionDatos(guardianDocType, guardianDocNum);
                     this.showConfirmation = false;
                     this.cdRef.detectChanges();
                     window.scrollTo(0, 0);
@@ -462,6 +469,14 @@ export class PaymentRecordAyoComponent implements OnInit {
                 console.error('Error submitting payment record:', error);
                 this.showErrorNotification('Error inesperado. Inténtelo más tarde.');
             }
+        });
+    }
+
+    /** Deja constancia en el cliente de la autorización de datos aceptada (no bloquea el registro si falla). */
+    private guardarAutorizacionDatos(tipo: string, numero: string): void {
+        if (!this.aceptaDatos || !tipo || !numero) return;
+        this.accountReceivableService.registrarAutorizacionDatos(tipo, numero, POLITICA_DATOS.version).subscribe({
+            error: () => console.warn('No se pudo guardar la autorización de datos')
         });
     }
 

@@ -1,3 +1,4 @@
+import { POLITICA_DATOS, TEXTO_AUTORIZACION_DATOS } from '../../../../core/const/PoliticaDatos';
 import { minimoDePago } from '../../../../core/const/PagoMinimo';
 import { Component, OnInit, HostListener, ElementRef, ViewChild, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -37,6 +38,10 @@ declare var WidgetCheckout: any;
   styleUrl: './payment-record.css'
 })
 export class PaymentRecord implements OnInit {
+  /** Autorización de tratamiento de datos (Ley 1581 de 2012): obligatoria para registrar el programa. */
+  aceptaDatos = false;
+  readonly textoAutorizacion = TEXTO_AUTORIZACION_DATOS;
+  readonly rutaPolitica = POLITICA_DATOS.ruta;
   paymentForm!: FormGroup;
   DOCUMENT_TYPE = DOCUMENT_TYPE;
   isSubmitting = false;
@@ -1567,6 +1572,7 @@ export class PaymentRecord implements OnInit {
   }
 
   confirmAndSubmit(): void {
+    if (!this.aceptaDatos) return;
     if (this.isDuplicateEnrollment()) {
       this.showDuplicateEnrollmentNotification();
       return;
@@ -1694,6 +1700,7 @@ export class PaymentRecord implements OnInit {
         }
 
         // Si no hay error, proceder normalmente
+        this.guardarAutorizacionDatos(this.paymentForm.get('guardianDocumentType')?.value, this.paymentForm.get('guardianDocumentNumber')?.value);
         this.isSubmitting = false;
         this.showConfirmation = false;
         this.cdRef.detectChanges();
@@ -1709,6 +1716,14 @@ export class PaymentRecord implements OnInit {
         this.cdRef.detectChanges();
       }
     })
+  }
+
+  /** Deja constancia en el cliente de la autorización de datos aceptada (no bloquea el registro si falla). */
+  private guardarAutorizacionDatos(tipo: string, numero: string): void {
+    if (!this.aceptaDatos || !tipo || !numero) return;
+    this.accountReceivableService.registrarAutorizacionDatos(tipo, numero, POLITICA_DATOS.version).subscribe({
+      error: () => console.warn('No se pudo guardar la autorización de datos')
+    });
   }
 
   showSuccessNotification(type: 'course' | 'payment' = 'course') {
