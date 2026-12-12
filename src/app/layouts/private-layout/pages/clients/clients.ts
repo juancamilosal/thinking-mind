@@ -51,15 +51,34 @@ export class Clients implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.loadClientsPage();
-    // Enlace directo a un cliente (p. ej. desde "documento ya existe" en una cuenta por cobrar)
+    // Enlace directo a un cliente (p. ej. desde "documento ya existe" en una cuenta por cobrar):
+    // la lista queda filtrada solo con ese cliente.
     const id = this.route.snapshot.queryParamMap.get('cliente');
     if (id) {
+      this.isLoading = true;
       this.clientServices.getClientById(id).subscribe({
-        next: (r) => { if (r?.data) this.viewClient(r.data); },
-        error: () => this.notificationService.showError('Error', 'No se encontró el cliente.')
+        next: (r) => {
+          const c = r?.data;
+          if (!c) { this.loadClientsPage(); return; }
+          this.searchTerm = c.numero_documento || '';
+          this.clients = [c];
+          this.totalItems = 1;
+          this.totalPages = 1;
+          this.currentPage = 1;
+          this.isLoading = false;
+          this.clientServices.getAllClients(1, 1).subscribe({
+            next: (t) => this.totalRegistrados = t.meta?.total_count ?? 1,
+            error: () => this.totalRegistrados = 1
+          });
+        },
+        error: () => {
+          this.notificationService.showError('Error', 'No se encontró el cliente.');
+          this.loadClientsPage();
+        }
       });
+      return;
     }
+    this.loadClientsPage();
   }
 
   // Métodos de paginación
