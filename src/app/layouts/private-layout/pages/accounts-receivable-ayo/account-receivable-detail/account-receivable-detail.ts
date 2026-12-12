@@ -631,7 +631,7 @@ export class AccountReceivableDetailAyoComponent implements OnInit, OnChanges {
   getAccountEstadoClass(): string {
     switch ((this.account?.estado || '').toUpperCase()) {
       case 'PAGADA': return 'tm-ok';
-      case 'PENDIENTE': return (Number(this.account?.saldo) || 0) > 0 ? 'tm-info' : 'tm-pend';
+      case 'PENDIENTE': return 'tm-pend';
       case 'DEVOLUCION': return 'tm-mal';
       default: return 'tm-neu';
     }

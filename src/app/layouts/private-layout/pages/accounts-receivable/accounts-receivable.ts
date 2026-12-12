@@ -409,9 +409,6 @@ export class AccountsReceivable implements OnInit {
 
   getEstadoLabel(account: AccountReceivable): string {
     const estado = (account?.estado || '').toUpperCase();
-    if (estado === 'PENDIENTE' && (Number(account?.saldo) || 0) > 0) {
-      return 'Abonada';
-    }
     return this.getEstadoText(account?.estado);
   }
 
@@ -421,7 +418,7 @@ export class AccountsReceivable implements OnInit {
       case 'PAGADA':
         return 'tm-ok';
       case 'PENDIENTE':
-        return (Number(account?.saldo) || 0) > 0 ? 'tm-info' : 'tm-pend';
+        return 'tm-pend'; // Pendiente aunque tenga abonos: aún no se paga la totalidad
       case 'DEVOLUCION':
         return 'tm-mal';
       case 'FONDOS TRASLADADOS':

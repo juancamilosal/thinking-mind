@@ -1389,7 +1389,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     const estado = (this.account?.estado || '').toUpperCase();
     switch (estado) {
       case 'PAGADA': return 'Pagada';
-      case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'Abonada' : 'Pendiente';
+      case 'PENDIENTE': return 'Pendiente';
       case 'DEVOLUCION': return 'Devolución';
       case 'SALDO_0': return 'Saldo 0';
       case 'POR VALIDAR': return 'Por validar';
@@ -1402,7 +1402,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     const estado = (this.account?.estado || '').toUpperCase();
     switch (estado) {
       case 'PAGADA': return 'tm-ok';
-      case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'tm-info' : 'tm-pend';
+      case 'PENDIENTE': return 'tm-pend';
       case 'DEVOLUCION': return 'tm-mal';
       case ESTADO_TRASLADADA: return 'cxc-trasladada';
       case 'POR VALIDAR': return 'tm-porvalidar';

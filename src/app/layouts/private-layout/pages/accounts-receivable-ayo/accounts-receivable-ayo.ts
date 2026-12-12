@@ -335,16 +335,13 @@ export class AccountsReceivableAyo implements OnInit {
 
   getEstadoLabel(account: AccountReceivable): string {
     const estado = (account?.estado || '').toUpperCase();
-    if (estado === 'PENDIENTE' && (Number(account?.saldo) || 0) > 0) {
-      return 'Abonada';
-    }
     return this.getEstadoText(account?.estado);
   }
 
   getEstadoTmClass(account: AccountReceivable): string {
     switch ((account?.estado || '').toUpperCase()) {
       case 'PAGADA': return 'tm-ok';
-      case 'PENDIENTE': return (Number(account?.saldo) || 0) > 0 ? 'tm-info' : 'tm-pend';
+      case 'PENDIENTE': return 'tm-pend'; // Pendiente aunque tenga abonos: aún no se paga la totalidad
       case 'DEVOLUCION': return 'tm-mal';
       case 'FONDOS TRASLADADOS': return 'tm-trasladada';
       default: return 'tm-neu';
