@@ -1047,6 +1047,8 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   }
 
   private initializeComponentProperties(): void {
+    this.documentoHermano = null;
+    this.cargarValidacionHermano();
     this.showRefundModal = false;
     this.showAddPaymentForm = false;
     this.showPaymentDetailView = false;
@@ -1165,7 +1167,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     // Only update if the status needs to change
     if (shouldBePaid && this.account.estado === 'PENDIENTE') {
       this.updateAccountStatus('PAGADA');
-    } else if (!shouldBePaid && this.account.estado === 'PAGADA') {
+    } else if (!shouldBePaid && (this.account.estado === 'PAGADA' || this.account.estado === 'POR VALIDAR')) {
       this.updateAccountStatus('PENDIENTE');
     }
   }
@@ -1179,6 +1181,138 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
         this.account.estado = newStatus;
         this.llamarFuncion.emit();
       }
+    });
+  }
+
+  // ===== Segundo / tercer hermano: validación de parentesco =====
+  /** Documento ya registrado para este estudiante con este acudiente (sirve para inscripciones futuras). */
+  validacionPrevia: any = null;
+  documentoHermano: File | null = null;
+  validandoHermano = false;
+
+  get esCuentaHermano(): boolean {
+    return /(segundo|tercer)\s+hermano/i.test(String((this.account?.curso_id as any)?.nombre || ''));
+  }
+
+  get cuentaHermanoValidada(): boolean {
+    return (this.account as any)?.validacion_hermano === 'VALIDADA';
+  }
+
+  get pagoHermanoCompleto(): boolean {
+    return this.finalAmount > 0 && this.getTotalPaid() >= this.finalAmount;
+  }
+
+  get puedeValidarHermano(): boolean {
+    const estado = (this.account?.estado || '').toUpperCase();
+    return this.esCuentaHermano && !this.cuentaHermanoValidada && this.pagoHermanoCompleto && !this.validandoHermano &&
+      (estado === 'POR VALIDAR' || estado === 'PENDIENTE' || estado === 'PAGADA') &&
+      (!!this.documentoHermano || !!this.validacionPrevia);
+  }
+
+  /** Qué le falta a la cuenta para poder validarla (texto de ayuda bajo el botón). */
+  get faltaParaValidar(): string {
+    if (this.cuentaHermanoValidada) return '';
+    if (!this.pagoHermanoCompleto) return 'Se habilita cuando el total pagado sea igual al valor de la cuenta.';
+    if (!this.documentoHermano && !this.validacionPrevia) return 'Anexa el documento que verifica la identidad del estudiante y que es hijo del acudiente.';
+    return '';
+  }
+
+  private idDe(v: any): string {
+    return v && typeof v === 'object' ? v.id : (v || '');
+  }
+
+  cargarValidacionHermano(): void {
+    this.validacionPrevia = null;
+    const estudiante = this.idDe(this.account?.estudiante_id);
+    const cliente = this.idDe(this.account?.cliente_id);
+    if (!this.esCuentaHermano || !estudiante || !cliente) return;
+    this.accountService.getValidacionHermano(estudiante, cliente).subscribe(v => {
+      this.validacionPrevia = v;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    });
+  }
+
+  urlDocumentoHermano(): string {
+    const id = this.validacionPrevia?.documento?.id;
+    return id ? `${this.paymentService.getDirectusUrl()}/assets/${id}` : '';
+  }
+
+  onDocumentoHermano(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files && input.files[0];
+    if (!archivo) return;
+    const tipoValido = archivo.type === 'application/pdf' || archivo.type.startsWith('image/');
+    if (!tipoValido) {
+      this.notificationService.showError('Archivo no válido', 'Anexa un PDF o una imagen (JPG, PNG).');
+      input.value = '';
+      return;
+    }
+    if (archivo.size > 10 * 1024 * 1024) {
+      this.notificationService.showError('Archivo muy grande', 'El documento no puede pesar más de 10 MB.');
+      input.value = '';
+      return;
+    }
+    this.documentoHermano = archivo;
+    this.cdr.detectChanges();
+  }
+
+  quitarDocumentoHermano(input?: HTMLInputElement): void {
+    this.documentoHermano = null;
+    if (input) input.value = '';
+    this.cdr.detectChanges();
+  }
+
+  validarCuentaHermano(): void {
+    if (!this.puedeValidarHermano) return;
+    const estudiante = this.student ? `${this.student.nombre || ''} ${this.student.apellido || ''}`.trim() : 'el estudiante';
+    this.confirmationService.showConfirmation({
+      title: 'Validar cuenta',
+      message: `La cuenta de ${estudiante} quedará pagada y al acudiente le llegará la confirmación de la inscripción. ` +
+        'El documento queda guardado: si vuelve a inscribirlo como hermano, la cuenta pasará a pagada automáticamente.',
+      confirmText: 'Validar cuenta',
+      cancelText: 'Cancelar',
+      type: 'info'
+    }, () => this.ejecutarValidacionHermano());
+  }
+
+  private ejecutarValidacionHermano(): void {
+    this.validandoHermano = true;
+    this.cdr.detectChanges();
+    const cuenta = { id: this.account.id, estudianteId: this.idDe(this.account.estudiante_id), clienteId: this.idDe(this.account.cliente_id) };
+    const terminar = (ok: boolean, mensaje?: string) => {
+      this.ngZone.run(() => {
+        this.validandoHermano = false;
+        if (ok) {
+          this.account.estado = 'PAGADA';
+          (this.account as any).validacion_hermano = 'VALIDADA';
+          this.documentoHermano = null;
+          this.cargarValidacionHermano();
+          this.llamarFuncion.emit();
+          this.notificationService.showSuccess('Cuenta validada', 'La cuenta quedó pagada y se envió la confirmación al acudiente.');
+        } else {
+          this.notificationService.showError('No se pudo validar', mensaje || 'Intenta de nuevo.');
+        }
+        this.cdr.detectChanges();
+      });
+    };
+    const validar = (documentoId: string | null) => this.accountService.validarCuentaHermano(cuenta, documentoId).subscribe({
+      next: () => terminar(true),
+      error: (e) => terminar(false, this.getErrorMessage(e))
+    });
+    if (!this.documentoHermano) {
+      validar(null);
+      return;
+    }
+    const formData = new FormData();
+    formData.append('file', this.documentoHermano);
+    this.paymentService.uploadFile(formData).subscribe({
+      next: (r: any) => {
+        const id = r?.data?.id;
+        if (!id) { terminar(false, 'No se pudo subir el documento.'); return; }
+        validar(id);
+      },
+      error: (e) => terminar(false, this.getErrorMessage(e))
     });
   }
 
@@ -1258,6 +1392,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'Abonada' : 'Pendiente';
       case 'DEVOLUCION': return 'Devolución';
       case 'SALDO_0': return 'Saldo 0';
+      case 'POR VALIDAR': return 'Por validar';
       case ESTADO_TRASLADADA: return 'Traslado de fondos';
       default: return this.account?.estado || 'N/A';
     }
@@ -1270,6 +1405,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       case 'PENDIENTE': return this.getTotalPaid() > 0 ? 'tm-info' : 'tm-pend';
       case 'DEVOLUCION': return 'tm-mal';
       case ESTADO_TRASLADADA: return 'cxc-trasladada';
+      case 'POR VALIDAR': return 'tm-porvalidar';
       default: return 'tm-neu';
     }
   }

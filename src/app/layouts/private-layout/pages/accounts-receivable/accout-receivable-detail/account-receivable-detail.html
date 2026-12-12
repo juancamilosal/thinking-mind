@@ -110,6 +110,62 @@
             </div>
           </div>
 
+          <!-- Segundo / tercer hermano: validación de parentesco -->
+          @if (esCuentaHermano) {
+            <div class="tm-tarjeta cxc-herm" [class.cxc-herm-ok]="cuentaHermanoValidada">
+              <div class="tm-tarjeta-cab">
+                <h3>Validación de hermano</h3>
+                <span class="tm-estado ml-auto" [ngClass]="cuentaHermanoValidada ? 'tm-ok' : (account.estado === 'POR VALIDAR' ? 'tm-porvalidar' : 'tm-neu')">
+                  {{ cuentaHermanoValidada ? 'Validada' : (account.estado === 'POR VALIDAR' ? 'Por validar' : 'Sin validar') }}
+                </span>
+              </div>
+              <div class="tm-tarjeta-cuerpo">
+                @if (cuentaHermanoValidada) {
+                  <p class="cxc-herm-txt">La cuenta fue validada. Si el acudiente vuelve a inscribir a este estudiante como hermano, la cuenta pasará a pagada automáticamente.</p>
+                } @else {
+                  <p class="cxc-herm-txt">Inscripción con tarifa de hermano. Al completar el pago la cuenta queda <b>por validar</b> y al acudiente le llega un correo avisando que un asesor se comunicará. Anexa el documento que verifica la identidad del estudiante y que es hijo del acudiente (por ejemplo, el registro civil).</p>
+                }
+
+                @if (validacionPrevia) {
+                  <div class="cxc-herm-doc">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                    <div class="cxc-herm-doc-txt">
+                      <b>Documento de parentesco anexado</b>
+                      <span>{{ validacionPrevia.date_created | date:'d MMM y' }}@if (validacionPrevia.user_created?.first_name) { · {{ validacionPrevia.user_created.first_name }} {{ validacionPrevia.user_created.last_name }} }</span>
+                    </div>
+                    @if (urlDocumentoHermano()) {
+                      <a class="tm-btn tm-btn-sm" [href]="urlDocumentoHermano()" target="_blank" rel="noopener">Ver</a>
+                    }
+                  </div>
+                }
+
+                @if (!cuentaHermanoValidada) {
+                  <div class="cxc-herm-acc">
+                    @if (!validacionPrevia) {
+                      <label class="tm-btn cxc-herm-sub">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+                        {{ documentoHermano ? 'Cambiar documento' : 'Anexar documento' }}
+                        <input #docHermano type="file" accept="application/pdf,image/*" hidden (change)="onDocumentoHermano($event)">
+                      </label>
+                      @if (documentoHermano) {
+                        <span class="tm-chip cxc-herm-chip">{{ documentoHermano.name }}
+                          <button type="button" aria-label="Quitar documento" (click)="quitarDocumentoHermano(docHermano)">×</button>
+                        </span>
+                      }
+                    }
+                    <button type="button" class="tm-btn tm-btn-prim cxc-herm-validar" [disabled]="!puedeValidarHermano" (click)="validarCuentaHermano()">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7z"/></svg>
+                      {{ validandoHermano ? 'Validando…' : 'Validar cuenta' }}
+                    </button>
+                  </div>
+                  @if (faltaParaValidar) {
+                    <p class="cxc-mini cxc-herm-falta">{{ faltaParaValidar }}</p>
+                  }
+                }
+              </div>
+            </div>
+          }
+
           <!-- Valor y descuento -->
           <div class="tm-tarjeta">
             <div class="tm-tarjeta-cab">

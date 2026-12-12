@@ -336,6 +336,7 @@ export class AccountsReceivable implements OnInit {
     { value: 'PENDIENTE', label: 'Pendientes' },
     { value: 'ABONADO', label: 'Abonadas' },
     { value: 'PAGADA', label: 'Pagadas' },
+    { value: 'POR VALIDAR', label: 'Por validar' },
     { value: 'DEVOLUCION', label: 'Devolución' },
     { value: 'FONDOS TRASLADADOS', label: 'Traslado de fondos' },
     { value: 'SALDO_0', label: 'Saldo 0' }
@@ -424,6 +425,8 @@ export class AccountsReceivable implements OnInit {
         return 'tm-mal';
       case 'FONDOS TRASLADADOS':
         return 'tm-trasladada';
+      case 'POR VALIDAR':
+        return 'tm-porvalidar';
       default:
         return 'tm-neu';
     }
@@ -477,6 +480,8 @@ export class AccountsReceivable implements OnInit {
         return 'Devolución';
       case 'FONDOS TRASLADADOS':
         return 'Traslado de fondos';
+      case 'POR VALIDAR':
+        return 'Por validar';
       case 'SALDO_0':
         return 'Saldo 0';
       default:

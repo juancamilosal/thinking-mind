@@ -97,3 +97,22 @@
 .cxc-comision { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--tm-borde); border-radius: 12px; padding: 10px 12px; cursor: pointer; font-size: 13.5px; color: var(--tm-noche); }
 .cxc-comision input { margin-top: 2px; flex-shrink: 0; }
 .cxc-comision > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* Validación de segundo / tercer hermano */
+.cxc-herm { border-top: 3px solid #F59E0B; }
+.cxc-herm-ok { border-top-color: #10B981; }
+.cxc-herm-txt { margin: 0 0 14px; font-size: 13px; color: #475569; line-height: 1.55; }
+.cxc-herm-doc { display: flex; align-items: center; gap: 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 10px 12px; margin-bottom: 14px; }
+.cxc-herm-doc > svg { width: 22px; height: 22px; color: #2563EB; flex-shrink: 0; }
+.cxc-herm-doc-txt { flex: 1; min-width: 0; }
+.cxc-herm-doc-txt b { display: block; font-size: 13px; font-weight: 600; color: #0F172A; }
+.cxc-herm-doc-txt span { display: block; font-size: 12px; color: #64748B; }
+.cxc-herm-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cxc-herm-sub { cursor: pointer; }
+.cxc-herm-sub svg, .cxc-herm-validar svg { width: 16px; height: 16px; }
+.cxc-herm-validar { margin-left: auto; }
+.cxc-herm-validar:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.cxc-herm-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cxc-herm-chip button { border: 0; background: transparent; margin-left: 6px; font-size: 15px; line-height: 1; cursor: pointer; color: #64748B; }
+.cxc-herm-falta { margin: 10px 0 0; }
+@media (max-width: 600px) { .cxc-herm-acc > * { flex: 1 1 100%; } .cxc-herm-validar { margin-left: 0; } }

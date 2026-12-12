@@ -171,6 +171,10 @@ export class TrasladoFondosService {
     const datosDestino: any = { saldo: abonoDestino, estado: abonoDestino >= destino.valorFinal ? 'PAGADA' : 'PENDIENTE' };
     if (!destino.fecha_inscripcion) datosDestino.fecha_inscripcion = ahora.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
     await firstValueFrom(this.http.patch(`${environment.accountsReceivable}/${destino.id}`, datosDestino));
+    if (datosDestino.estado === 'PAGADA') {
+      // Segundo/tercer hermano: Directus decide si queda POR VALIDAR
+      await firstValueFrom(this.http.post(environment.hermanos_decidir, { cuenta_cobrar_id: destino.id })).catch(() => null);
+    }
 
     // Cuenta origen: abono con los pagos que le quedan
     const movidos = new Set(pagos.map(p => p.id));
@@ -180,6 +184,9 @@ export class TrasladoFondosService {
     const estadoOrigen = !quedanAprobados ? ESTADO_TRASLADADA
       : abonoOrigen >= TrasladoFondosService.valorFinal(origen) ? 'PAGADA' : 'PENDIENTE';
     await firstValueFrom(this.http.patch(`${environment.accountsReceivable}/${origen.id}`, { saldo: Math.max(0, abonoOrigen), estado: estadoOrigen }));
+    if (estadoOrigen === 'PAGADA') {
+      await firstValueFrom(this.http.post(environment.hermanos_decidir, { cuenta_cobrar_id: origen.id })).catch(() => null);
+    }
 
     return { estadoOrigen, resumen };
   }

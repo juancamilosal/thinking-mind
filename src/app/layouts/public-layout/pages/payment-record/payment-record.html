@@ -625,7 +625,7 @@
                             'tm-ok': courseData.status === 'PAGADA',
                             'tm-mal': courseData.status === 'RECHAZADA' || courseData.status === 'RECHAZADO',
                             'tm-pend': courseData.status !== 'PAGADA' && courseData.status !== 'RECHAZADA' && courseData.status !== 'RECHAZADO'
-                          }">{{ courseData.status === 'PAGADA' ? 'Pagado' : (courseData.status | titlecase) }}</span>
+                          }">{{ courseData.status === 'PAGADA' ? 'Pagado' : (courseData.status === 'POR VALIDAR' ? 'En validación' : (courseData.status | titlecase)) }}</span>
                   </div>
 
                   <div class="pr-curso-prog">
