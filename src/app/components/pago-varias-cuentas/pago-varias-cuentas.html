@@ -20,10 +20,10 @@
         <label class="pv-eti" for="pv-total">¿Cuánto quieres pagar en total?</label>
         <div class="pv-total-fila">
           <input id="pv-total" class="pv-inp pv-inp-total" type="text" inputmode="numeric"
-                 [value]="formato(total)" (change)="onTotal($event)" placeholder="$ 0" />
+                 [value]="formato(total)" (change)="onTotal($event)" placeholder="Escribe el monto a pagar" />
         </div>
         <div class="pv-todo-fila">
-          <span class="pv-todo-txt">Saldo total pendiente: <b>{{ formato(totalPendiente) }}</b></span>
+          <span class="pv-todo-txt">Saldo total pendiente: <b>{{ formato(totalPendiente) }}</b> · Mínimo {{ formato(pagoMinimo) }}</span>
           <button type="button" class="pv-todo" [class.on]="total === totalPendiente" (click)="fijarTotal(totalPendiente)">
             @if (total === totalPendiente) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
@@ -56,6 +56,9 @@
           }
         </div>
 
+        @if (total > 0 && total < pagoMinimo) {
+          <p class="pv-error">El pago mínimo es {{ formato(pagoMinimo) }}.</p>
+        }
         @for (e of errores; track e) {
           <p class="pv-error">{{ e }}</p>
         }
@@ -75,7 +78,7 @@
       <button type="button" class="tm-btn" (click)="cerrar.emit()" [disabled]="enviando">Cancelar</button>
       @if (cuentas.length) {
         <button type="button" class="tm-btn tm-btn-prim" (click)="pagar()" [disabled]="!puedePagar">
-          {{ enviando ? 'Preparando pago…' : 'Pagar ' + (formato(total) || '$ 0') }}
+          {{ enviando ? 'Preparando pago…' : (total >= pagoMinimo && total > 0 ? 'Pagar ' + formato(total) : 'Escribe el monto a pagar') }}
         </button>
       }
     </div>

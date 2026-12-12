@@ -1,3 +1,4 @@
+import { minimoDePago } from '../../core/const/PagoMinimo';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -89,7 +90,7 @@ export class PagoVariasCuentasComponent implements OnInit {
         this.cuentas = ordenarCuentas((r?.cuentas || []) as CuentaGrupo[]);
         this.valores = this.cuentas.map(() => 0);
         this.cargando = false;
-        if (this.cuentas.length) this.fijarTotal(this.totalPendiente);
+        if (this.cuentas.length) this.fijarTotal(0);
       },
       error: () => {
         this.cargando = false;
@@ -119,8 +120,13 @@ export class PagoVariasCuentasComponent implements OnInit {
     return out;
   }
 
+  /** Mínimo a pagar: $100.000, o el saldo total si es menor. */
+  get pagoMinimo(): number {
+    return minimoDePago(this.totalPendiente);
+  }
+
   get puedePagar(): boolean {
-    return !this.enviando && this.total > 0 && this.errores.length === 0;
+    return !this.enviando && this.total > 0 && this.total >= this.pagoMinimo && this.errores.length === 0;
   }
 
   bloqueada(i: number): boolean {

@@ -885,23 +885,29 @@
           <span class="pr-precio">${{ totalAmountToPay | number:'1.0-0' }}</span>
         </div>
 
-        <label class="pr-eti">¿Cuánto quieres pagar?</label>
-        <div class="pr-opciones">
-          <button type="button" class="pr-opcion" [class.on]="editablePaymentAmount === totalAmountToPay" (click)="editablePaymentAmount = totalAmountToPay">
-            <span>Pagar el saldo</span><b>${{ totalAmountToPay | number:'1.0-0' }}</b>
-          </button>
-          <div class="pr-monto">
-            <input
-              type="text"
-              [value]="getFormattedPaymentAmount()"
-              (input)="onPaymentAmountChange($event)"
-              class="pr-inp"
-              placeholder="Otro valor"
-            />
-          </div>
+        <label class="pr-eti" for="pr-monto-pago">¿Cuánto quieres pagar?</label>
+        <div class="pr-monto">
+          <input
+            id="pr-monto-pago"
+            type="text"
+            inputmode="numeric"
+            [value]="getFormattedPaymentAmount()"
+            (input)="onPaymentAmountChange($event)"
+            class="pr-inp"
+            [class.pr-inp-mal]="editablePaymentAmount > 0 && !montoValido"
+            placeholder="Escribe el monto a pagar"
+          />
         </div>
-        <p class="pr-mini" style="margin-top:6px">Máximo: ${{ totalAmountToPay | number:'1.0-0' }}</p>
-
+        <div class="pr-saldo-fila">
+          <span class="pr-mini">Mínimo ${{ pagoMinimo | number:'1.0-0' }} · Máximo ${{ totalAmountToPay | number:'1.0-0' }}</span>
+          <button type="button" class="pr-saldo-btn" [class.on]="editablePaymentAmount === totalAmountToPay" (click)="pagarSaldo()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+            {{ editablePaymentAmount === totalAmountToPay ? 'Pagando el saldo' : 'Pagar el saldo' }}
+          </button>
+        </div>
+        @if (editablePaymentAmount > 0 && editablePaymentAmount < pagoMinimo) {
+          <p class="pr-error">El pago mínimo es ${{ pagoMinimo | number:'1.0-0' }}.</p>
+        }
         @if (paymentModalData?.hasDiscount) {
           <div class="pr-ahorro" style="margin-top:14px">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
@@ -909,8 +915,8 @@
           </div>
         }
 
-        <button type="button" class="tm-btn tm-btn-prim pr-btn-ancho" style="margin-top:16px;font-size:15px;padding:14px" (click)="confirmPayment()">
-          Pagar ${{ editablePaymentAmount | number:'1.0-0' }}
+        <button type="button" class="tm-btn tm-btn-prim pr-btn-ancho" style="margin-top:16px;font-size:15px;padding:14px" [disabled]="!montoValido" (click)="confirmPayment()">
+          {{ montoValido ? 'Pagar $' + (editablePaymentAmount | number:'1.0-0') : 'Escribe el monto a pagar' }}
         </button>
         <button type="button" class="tm-btn pr-btn-ancho" style="margin-top:10px" (click)="closePaymentModal()">Cancelar</button>
         <div class="pr-wompi">

@@ -278,3 +278,22 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pr-estado-acc { width: 100%; }
   .pr-estado-acc .tm-btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* Monto a pagar: campo libre + botón «Pagar el saldo» */
+.pr-saldo-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.pr-saldo-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #0D9488; background: #F0FDFA; color: #0F766E; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.pr-saldo-btn svg { width: 15px; height: 15px; }
+.pr-saldo-btn:hover { background: #CCFBF1; }
+.pr-saldo-btn.on { background: #0D9488; color: #fff; }
+.pr-inp-mal { border-color: #FCA5A5; }
+.pr-inp-mal:focus { border-color: #EF4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, .12); }
+
+/* Celular: encabezados de tarjeta compactos (títulos en una línea, sin «chorrera») */
+@media (max-width: 640px) {
+  .tm-tarjeta-cab:has(.pr-sec-estado) { position: relative; padding: 14px 16px; }
+  .pr-sec-ico { display: none; }
+  .pr-sec-estado { position: absolute; top: 12px; right: 14px; font-size: 11px; padding: 3px 9px; }
+  .tm-tarjeta-cab:has(.pr-sec-estado) .pr-eti-sec { padding-right: 104px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr-sec h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; margin-top: 2px; }
+  .pr-sec .tm-sub { margin-top: 2px; line-height: 1.4; }
+}

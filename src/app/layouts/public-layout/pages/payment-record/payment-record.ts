@@ -1,3 +1,4 @@
+import { minimoDePago } from '../../../../core/const/PagoMinimo';
 import { Component, OnInit, HostListener, ElementRef, ViewChild, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -1926,7 +1927,8 @@ export class PaymentRecord implements OnInit {
     const coursePrice = courseData.coursePriceNumber || 0;
     const balance = this.parseCurrencyToNumber(courseData.balance) || 0;
     this.totalAmountToPay = coursePrice - balance;
-    this.editablePaymentAmount = this.totalAmountToPay;
+    // El monto queda libre: el acudiente escribe cuánto paga o usa «Pagar el saldo»
+    this.editablePaymentAmount = 0;
 
     // Configurar los datos del modal con toda la información necesaria
     this.paymentModalData = {
@@ -1937,9 +1939,10 @@ export class PaymentRecord implements OnInit {
       clientEmail: this.clientData?.email || this.paymentForm.get('guardianEmail')?.value,
       clientPhone: this.clientData?.celular || this.paymentForm.get('guardianPhoneNumber')?.value,
       // Información del estudiante
-      studentName: this.paymentForm.get('studentFirstName')?.value + ' ' + this.paymentForm.get('studentLastName')?.value,
-      studentDocumentType: this.paymentForm.get('studentDocumentType')?.value,
-      studentDocumentNumber: this.paymentForm.get('studentDocumentNumber')?.value
+      // Datos del estudiante de la cuenta (no del formulario, que puede estar vacío)
+      studentName: courseData.studentName,
+      studentDocumentType: courseData.studentDocumentType,
+      studentDocumentNumber: courseData.studentDocumentNumber
     };
 
     this.showPaymentModal = true;
@@ -1979,6 +1982,19 @@ export class PaymentRecord implements OnInit {
     event.target.value = this.getFormattedPaymentAmount();
   }
 
+  /** Mínimo a pagar: $100.000, o el saldo completo si es menor. */
+  get pagoMinimo(): number {
+    return minimoDePago(this.totalAmountToPay);
+  }
+
+  get montoValido(): boolean {
+    return this.editablePaymentAmount >= this.pagoMinimo && this.editablePaymentAmount > 0 && this.editablePaymentAmount <= this.totalAmountToPay;
+  }
+
+  pagarSaldo(): void {
+    this.editablePaymentAmount = this.totalAmountToPay;
+  }
+
   formatNumberWithCommas(value: number): string {
     return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
@@ -2008,6 +2024,7 @@ export class PaymentRecord implements OnInit {
   }
 
   async confirmPayment(): Promise<void> {
+    if (!this.montoValido) return;
     const reference = this.generatePaymentReference(this.paymentModalData?.id);
     const amountInCents = this.editablePaymentAmount * 100;
 
