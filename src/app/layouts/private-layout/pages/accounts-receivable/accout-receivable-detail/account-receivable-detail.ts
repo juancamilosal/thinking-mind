@@ -139,6 +139,73 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     return this.account?.pagos || [];
   }
 
+  // ===== Pagos compartidos: un mismo pago (misma transacción) repartido entre varias cuentas =====
+  /** Otros pagos de la misma transacción, por número de transacción. */
+  compartidos: Record<string, any[]> = {};
+  private turnoCompartidos = 0;
+
+  private cargarPagosCompartidos(): void {
+    const turno = ++this.turnoCompartidos;
+    this.compartidos = {};
+    const numeros = [...new Set(this.payments
+      .filter(p => p.numero_transaccion && String(p.estado || '').toUpperCase() !== 'TRASLADADO')
+      .map(p => String(p.numero_transaccion).trim()))].filter(Boolean);
+    if (!numeros.length) return;
+    const propios = new Set(this.payments.map(p => String(p.id)));
+    this.paymentService.pagosPorTransaccion(numeros).subscribe({
+      next: (r) => {
+        if (turno !== this.turnoCompartidos) return;
+        const mapa: Record<string, any[]> = {};
+        for (const p of r?.data || []) {
+          if (propios.has(String(p.id))) continue;
+          const n = String(p.numero_transaccion || '').trim();
+          (mapa[n] = mapa[n] || []).push(p);
+        }
+        this.compartidos = mapa;
+        this.cdr.detectChanges();
+      },
+      error: () => {} // Es informativo: si falla, la lista de pagos se ve igual
+    });
+  }
+
+  get estaCuentaTexto(): string {
+    const a: any = this.account;
+    const e = a?.estudiante_id;
+    const nombre = e && typeof e === 'object' ? `${e.nombre || ''} ${e.apellido || ''}`.trim() : '';
+    return `${nombre || 'Estudiante'} · ${a?.curso_id?.nombre || 'Programa'}`;
+  }
+
+  otrosDelPago(payment: PaymentModel): any[] {
+    if (!payment?.numero_transaccion || String(payment.estado || '').toUpperCase() === 'TRASLADADO') return [];
+    return this.compartidos[String(payment.numero_transaccion).trim()] || [];
+  }
+
+  esPagoCompartido(payment: PaymentModel): boolean {
+    return this.otrosDelPago(payment).length > 0;
+  }
+
+  /** Valor total de la transacción: este pago más los de las otras cuentas. */
+  totalPagoCompartido(payment: PaymentModel): number {
+    return (Number(payment?.valor) || 0) + this.otrosDelPago(payment).reduce((t, p) => t + (Number(p.valor) || 0), 0);
+  }
+
+  nombreCuentaCompartida(p: any): string {
+    const e = p?.cuenta_cobrar_id?.estudiante_id;
+    return `${e?.nombre || ''} ${e?.apellido || ''}`.trim() || 'Sin estudiante';
+  }
+
+  programaCuentaCompartida(p: any): string {
+    const c = p?.cuenta_cobrar_id;
+    const nombre = c?.curso_id?.nombre || 'Programa';
+    return String(c?.es_inscripcion ?? '').toUpperCase() === 'TRUE' ? `Inscripción ${nombre}` : nombre;
+  }
+
+  verCuentaCompartida(p: any, event?: Event): void {
+    event?.stopPropagation();
+    const id = p?.cuenta_cobrar_id?.id;
+    if (id) this.router.navigate(['/private/accounts-receivable', id]);
+  }
+
   selectedPayment: PaymentModel | null = null;
   showPaymentDetailView = false;
   showAddPaymentForm = false;
@@ -1048,6 +1115,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
 
   private initializeComponentProperties(): void {
     this.documentoHermano = null;
+    this.cargarPagosCompartidos();
     this.cargarValidacionHermano();
     this.showRefundModal = false;
     this.showAddPaymentForm = false;

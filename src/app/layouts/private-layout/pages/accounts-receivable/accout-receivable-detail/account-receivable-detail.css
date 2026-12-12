@@ -116,3 +116,19 @@
 .cxc-herm-chip button { border: 0; background: transparent; margin-left: 6px; font-size: 15px; line-height: 1; cursor: pointer; color: #64748B; }
 .cxc-herm-falta { margin: 10px 0 0; }
 @media (max-width: 600px) { .cxc-herm-acc > * { flex: 1 1 100%; } .cxc-herm-validar { margin-left: 0; } }
+
+/* Pago compartido entre varias cuentas (misma transacción) */
+.cxc-ref { font-size: 13px; overflow-wrap: anywhere; }
+.cxc-celda .cxc-compartido, .cxc-compartido { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; width: fit-content; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #EDE9FE; color: #6D28D9; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.cxc-celda .cxc-compartido svg, .cxc-compartido svg { width: 12px; height: 12px; }
+tr.cxc-compartido-fila td { padding-top: 0 !important; border-top: 0 !important; }
+.cxc-compartido-caja { position: sticky; left: 0; max-width: 680px; white-space: normal; margin: 0 0 6px; padding: 10px 14px; border-radius: 12px; background: #F5F3FF; border: 1px solid #DDD6FE; font-size: 13px; }
+.cxc-compartido-cab { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-bottom: 6px; }
+.cxc-compartido-cab b { color: #5B21B6; }
+.cxc-compartido-cab span { color: var(--tm-gris); font-size: 12.5px; }
+.cxc-compartido-caja ul { list-style: none; margin: 0; padding: 0; }
+.cxc-compartido-caja li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px dashed #DDD6FE; }
+.cxc-compartido-caja li:first-child { border-top: 0; }
+.cxc-compartido-caja li em { color: var(--tm-gris); font-style: normal; }
+.cxc-compartido-caja li a { margin-left: 6px; color: #6D28D9; font-weight: 600; text-decoration: underline; }
+.cxc-compartido-caja li b { white-space: nowrap; }

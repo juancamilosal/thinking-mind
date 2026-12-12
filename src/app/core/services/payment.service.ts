@@ -17,6 +17,20 @@ export class PaymentService {
 
   constructor(private http: HttpClient) {}
 
+  /**
+   * Pagos que comparten número de transacción (pago compartido entre varias cuentas, p. ej. «Pagar
+   * varias cuentas» con Wompi). Solo lectura; trae la cuenta, el estudiante y el programa de cada uno.
+   */
+  pagosPorTransaccion(numeros: string[]): Observable<ResponseAPI<any[]>> {
+    const params: any = {
+      'filter[numero_transaccion][_in]': numeros.join(','),
+      'filter[estado][_neq]': 'TRASLADADO',
+      fields: 'id,valor,estado,metodo_pago,fecha_pago,numero_transaccion,cuenta_cobrar_id.id,cuenta_cobrar_id.es_inscripcion,cuenta_cobrar_id.estudiante_id.nombre,cuenta_cobrar_id.estudiante_id.apellido,cuenta_cobrar_id.curso_id.nombre',
+      limit: '200'
+    };
+    return this.http.get<ResponseAPI<any[]>>(this.apiUrl, { params });
+  }
+
   getPayments(page: number = 1, limit: number = 10, searchTerm?: string, startDate?: string, endDate?: string): Observable<ResponseAPI<PaymentModel[]>> {
     let params: any = {
       page: page.toString(),
