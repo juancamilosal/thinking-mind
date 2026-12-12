@@ -9,6 +9,25 @@ import { AccountReceivable } from '../models/AccountReceivable';
 import { environment } from '../../../environments/environment';
 import { EdicionesArchivadasService } from './ediciones-archivadas.service';
 
+/**
+ * Campos que usan Inscripciones y Camisetas. Se piden uno a uno en colegio, rector y acudiente:
+ * con «*» Directus devolvía además las listas de todos los estudiantes y cuentas relacionados,
+ * repetidas en cada cuenta, y la consulta pesaba casi el doble.
+ */
+const COLEGIO = ['id', 'nombre', 'ciudad', 'direccion', 'celular'];
+const RECTOR = ['id', 'first_name', 'last_name', 'email'];
+const ACUDIENTE = ['id', 'tipo_documento', 'nombre', 'apellido', 'celular', 'email', 'direccion', 'numero_documento'];
+const con = (prefijo: string, campos: string[]) => campos.map(c => `${prefijo}.${c}`);
+const bloque = (p: string) => [
+  `${p}estudiante_id.*`,
+  ...con(`${p}estudiante_id.colegio_id`, COLEGIO),
+  ...con(`${p}estudiante_id.colegio_id.rector_id`, RECTOR),
+  ...con(`${p}cliente_id`, ACUDIENTE),
+  `${p}curso_id.*`,
+  `${p}pagos.*`
+];
+const CAMPOS_CUENTAS = ['*', ...bloque(''), 'id_inscripcion.*', ...bloque('id_inscripcion.')].join(',');
+
 @Injectable({
   providedIn: 'root'
 })
@@ -29,7 +48,7 @@ export class SchoolWithPaymentsService {
     onlyActivePrograms: boolean = false
   ): any {
     const params: any = {
-      fields: '*,estudiante_id.*,estudiante_id.colegio_id.*,estudiante_id.colegio_id.rector_id.*,cliente_id.*,curso_id.*,pagos.*,id_inscripcion.*,id_inscripcion.estudiante_id.*,id_inscripcion.estudiante_id.colegio_id.*,id_inscripcion.estudiante_id.colegio_id.rector_id.*,id_inscripcion.cliente_id.*,id_inscripcion.curso_id.*,id_inscripcion.pagos.*',
+      fields: CAMPOS_CUENTAS,
       page: page.toString(),
       limit: limit.toString(),
       meta: 'total_count,filter_count',

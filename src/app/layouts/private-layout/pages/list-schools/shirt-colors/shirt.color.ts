@@ -34,6 +34,8 @@ export class ShirtColor implements OnInit {
   isLoading = true;
   schoolId: string | null = null;
   schoolName: string | null = null;
+  edicion: string | null = null;
+  anio: string | null = null;
   private _willGoStudents: Student[] = [];
 
   get willGoStudents(): Student[] {
@@ -51,6 +53,8 @@ export class ShirtColor implements OnInit {
     this.route.queryParams.subscribe(params => {
       this.schoolId = params['schoolId'] || null;
       this.schoolName = params['schoolName'] || null;
+      this.edicion = params['edicion'] || null;
+      this.anio = params['anio'] || null;
       this.loadWillGoStudents();
     });
   }
@@ -62,24 +66,25 @@ export class ShirtColor implements OnInit {
     // This service already filters for: saldo > 0, es_inscripcion = FALSE, and current year
     const currentYear = new Date().getFullYear().toString();
 
-    let accountsQuery;
-    if (this.schoolId) {
-      // If filtering by specific school
-      accountsQuery = this.schoolWithPaymentsService.getAccountsWithPaymentsBySchool(
-        this.schoolId,
-        1,
-        9999,
-        currentYear
-      );
-    } else {
-      // Get all accounts
-      accountsQuery = this.schoolWithPaymentsService.getAccountsWithPayments(
-        1,
-        9999,
-        '',
-        currentYear
-      );
+    // Sin colegio no se consulta nada: traer las camisetas de todos los colegios era lo que más tardaba
+    if (!this.schoolId) {
+      this._willGoStudents = [];
+      this.gradeCategories = [];
+      this.isLoading = false;
+      return;
     }
+    // La edición elegida en Inscripciones; sin edición, como antes, las del año actual
+    const anio = this.anio || (this.edicion ? undefined : currentYear);
+    // Sin tipo, como antes: las cuentas traen relaciones que el modelo no declara
+    const accountsQuery: any = this.schoolWithPaymentsService.getAccountsWithPaymentsBySchool(
+      this.schoolId,
+      1,
+      9999,
+      anio,
+      false,
+      false,
+      this.edicion || undefined
+    );
 
     accountsQuery.subscribe({
       next: (response) => {

@@ -3,7 +3,7 @@
   <div class="tm-titulo">
     <div>
       <h1>Camisetas Will-Go!</h1>
-      <p>{{ schoolName ? 'Colegio: ' + schoolName : 'Estudiantes inscritos en Will-Go y el color de camiseta por grado.' }}</p>
+      <p>{{ schoolName ? 'Colegio: ' + schoolName : 'Estudiantes inscritos en Will-Go y el color de camiseta por grado.' }}{{ edicion ? ' · Edición ' + edicion : '' }}{{ anio ? ' · ' + anio : '' }}</p>
     </div>
     <div class="tm-acciones">
       <button type="button" class="tm-btn" (click)="onRegresar()">
@@ -47,6 +47,8 @@
         <tbody>
           @if (isLoading) {
             <tr><td colspan="3"><div class="tm-vacio">Cargando estudiantes…</div></td></tr>
+          } @else if (!schoolId) {
+            <tr><td colspan="3"><div class="tm-vacio">Elige un colegio en Inscripciones para ver sus camisetas.</div></td></tr>
           } @else if (willGoStudents.length === 0) {
             <tr><td colspan="3"><div class="tm-vacio">No se encontraron estudiantes inscritos en Will-Go.</div></td></tr>
           } @else {

@@ -735,20 +735,35 @@ export class ListSchool implements OnInit {
     return false;
   }
 
+  /** Colegio elegido (o el del rector): las camisetas solo se consultan para un colegio. */
+  get colegioParaCamisetas(): string | null {
+    if (this.selectedSchoolId) return this.selectedSchoolId;
+    if (this.isRector) {
+      const usuario = JSON.parse(sessionStorage.getItem('current_user') || 'null');
+      const colegio = usuario?.colegio_id;
+      return (typeof colegio === 'object' ? colegio?.id : colegio) || null;
+    }
+    return null;
+  }
+
   navigateToShirts(): void {
-    this.router.navigate(['/private/shirt-colors']);
+    const colegio = this.colegioParaCamisetas;
+    if (colegio) this.navigateToShirtsForSchool(colegio);
   }
 
   navigateToShirtsForSchool(schoolId: string): void {
     const school = this.schoolsWithAccounts.find(s => s.school.id === schoolId) ||
       this.schoolsWithCourses.find(s => s.school.id === schoolId);
-
-    this.router.navigate(['/private/shirt-colors'], {
-      queryParams: {
-        schoolId: schoolId,
-        schoolName: school?.school.nombre || ''
-      }
-    });
+    const queryParams: any = {
+      schoolId: schoolId,
+      schoolName: school?.school.nombre || (this.selectedSchoolId === schoolId ? this.searchTerm : '') || ''
+    };
+    // Solo la edición y el año que se están viendo
+    const edicion = (this.editionFilter || '').toString().trim();
+    const anio = (this.yearFilter || '').toString().trim();
+    if (edicion) queryParams.edicion = edicion;
+    if (anio) queryParams.anio = anio;
+    this.router.navigate(['/private/shirt-colors'], { queryParams });
   }
 
   updatePinEntregado(account: AccountReceivable, event: any): void {
