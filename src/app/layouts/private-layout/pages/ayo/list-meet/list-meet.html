@@ -1,84 +1,341 @@
-<div class="p-6 min-h-screen ayo-container">
-    <div class="mb-6">
-        <button (click)="goBack()" class="back-button">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18">
-                </path>
-            </svg>
-            Volver
-        </button>
-    @if (showStudyPlanModal) {
-<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-30 p-4" (click)="closeStudyPlanModal()">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden animate-fadeIn" (click)="$event.stopPropagation()">
-        <!-- Header -->
-        <div class="bg-[#13486e] p-4 flex justify-between items-center">
-            <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                <img src="assets/icons/plan.png" class="w-10 h-10 " alt="Plan">
-                Plan de Estudio
-            </h3>
-            <button (click)="closeStudyPlanModal()" class="text-white/80 hover:text-white transition-colors">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+<div class="tm-fondo min-h-screen">
+<div class="tm-pagina">
+
+    <!-- Cabecera -->
+    <div class="tm-migas">
+        AYO 2.0
+        @if (selectedLanguage) { <span> / {{ nombreIdioma }}</span> }
+        <span> / </span><b>Reuniones Meet</b>
+        @if (viewMode === 'details' && selectedGroup && !selectedProgramForFocus) { <span> / {{ selectedGroup.tematica }}</span> }
+    </div>
+    <div class="tm-titulo">
+        <div>
+            @if (selectedProgramForFocus) {
+                <h1>Estudiantes</h1>
+                <p>{{ studentPanelMode === 'general' ? 'Estudiantes inscritos en los programas AYO.' : 'Estudiantes que aún no tienen reunión asignada.' }}</p>
+            } @else if (viewMode === 'details' && selectedGroup) {
+                <h1>{{ selectedGroup.tematica }}</h1>
+                <p>Programas de esta temática, sus reuniones y estudiantes.</p>
+            } @else {
+                <h1>Programas AYO</h1>
+                <p>Programas creados y sus reuniones Meet programadas.</p>
+            }
+        </div>
+        <div class="tm-acciones">
+            <button type="button" class="tm-btn" (click)="goBack()">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                Regresar
             </button>
         </div>
+    </div>
 
-        <!-- Body -->
-        <div class="p-6 max-h-[70vh] overflow-y-auto custom-scrollbar">
+    <!-- Barra de acciones (vista de temáticas) -->
+    @if (viewMode === 'groups' && !selectedProgramForFocus) {
+        <div class="tm-tarjeta lm-barra">
+            <div class="tm-filtros">
+                <label class="tm-buscador">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" [ngModel]="searchTerm" (ngModelChange)="onSearchInput($event)" placeholder="Buscar por temática o nivel...">
+                </label>
+                <div class="lm-barra-acciones">
+                    <button type="button" class="tm-btn tm-btn-sm" (click)="verTodosEstudiantes()">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        Listado de estudiantes
+                    </button>
+                    <button type="button" class="tm-btn tm-btn-sm lm-con-cifra" (click)="verEstudiantesSinReunion()">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+                        Estudiantes sin reunión
+                        @if (studentsWithoutProgramCount > 0) {
+                            <span class="lm-cifra">{{ studentsWithoutProgramCount }}</span>
+                        }
+                    </button>
+                    <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="openNovedadModalGlobal()">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        Enviar novedad a todos
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Tarjeta de un programa -->
+    <ng-template #programCard let-programa="programa">
+        <article class="tm-tarjeta lm-prog">
+            <div class="lm-prog-img">
+                @if (programa.img && programa.img.id) {
+                    <img [src]="assetsUrl + '/' + programa.img.id" alt="Imagen del programa">
+                } @else {
+                    <div class="lm-sin-img">
+                        <svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </div>
+                }
+                <button type="button" class="lm-img-btn lm-img-izq" (click)="openImageEditModal(programa, $event)" title="Editar imagen" aria-label="Editar imagen">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                </button>
+                <button type="button" class="lm-img-btn lm-img-der" (click)="deleteProgram(programa)" title="Eliminar programa AYO" aria-label="Eliminar programa AYO">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+            </div>
+
+            <div class="lm-prog-cuerpo">
+                <span class="lm-eti">Programa AYO</span>
+                <h3>{{ programa.id_nivel.tematica }}</h3>
+
+                <div class="lm-datos">
+                    <div class="tm-dato"><span>Finalización</span><b>{{ programa.fecha_finalizacion | date:'mediumDate' }}</b></div>
+                    @if (programa.id_nivel) {
+                        <div class="tm-dato"><span>Nivel</span><b>{{ programa.id_nivel.nivel }} | {{ programa.id_nivel.subcategoria }}</b></div>
+                    }
+                    <div class="tm-dato"><span>Precio del programa</span><b class="lm-precio">{{ programa.moneda || '$' }} {{ programa.precio_curso | number }}</b></div>
+                    @if (programa.programa_con_inscripcion) {
+                        <div class="tm-dato"><span>Inscripción</span><b>{{ programa.moneda || '$' }} {{ programa.precio_inscripcion | number }}</b></div>
+                    }
+                </div>
+
+                @if (programa.id_reuniones_meet && programa.id_reuniones_meet.length > 0) {
+                    <div class="lm-reuniones">
+                        <h4>
+                            <img src="assets/icons/calendario-de-google.png" alt="Calendario Google">
+                            Reuniones programadas
+                        </h4>
+                        @for (reunion of programa.id_reuniones_meet; track $index) {
+                            <div class="lm-reunion">
+                                <div class="lm-reunion-info">
+                                    <span class="tm-estado tm-info">{{ reunion.fecha_inicio | date:'EEEE' | titlecase }}</span>
+                                    <b>{{ reunion.id_docente?.first_name }} {{ reunion.id_docente?.last_name }}</b>
+                                    <span class="lm-hora">{{ reunion.fecha_inicio | date:'shortTime' }} - {{ reunion.fecha_finalizacion | date:'shortTime' }}</span>
+                                </div>
+                                <div class="lm-reunion-acc">
+                                    @if (reunion.link_reunion) {
+                                        <a [href]="reunion.link_reunion" target="_blank" class="tm-btn tm-btn-icono" title="Unirse a reunión" aria-label="Unirse a reunión">
+                                            <img src="assets/icons/meet.png" alt="Meet">
+                                        </a>
+                                    }
+                                    <a (click)="openEditModal(reunion)" class="tm-btn tm-btn-icono" title="Editar reunión" aria-label="Editar reunión" role="button" tabindex="0">
+                                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="lm-prog-pie">
+                <button type="button" class="tm-btn tm-btn-sm" title="Agregar reunión" (click)="openAddMeetingModal(programa)">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Reunión
+                </button>
+                <button type="button" class="tm-btn tm-btn-sm" title="Ver plan de estudio" (click)="openStudyPlanModal(programa)">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                    Plan
+                </button>
+                @if (hasStudentsInProgram(programa)) {
+                    <button type="button" class="tm-btn tm-btn-sm" title="Ver estudiantes" (click)="verEstudiante(programa)">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        Estudiantes
+                    </button>
+                }
+                <button type="button" class="tm-btn tm-btn-sm" title="Novedad" (click)="openNovedadModal(programa)">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    Novedad
+                </button>
+            </div>
+        </article>
+    </ng-template>
+
+    @if (!selectedProgramForFocus) {
+        @if (isLoading) {
+            <div class="lm-rejilla">
+                @for (item of [1,2,3,4,5,6]; track item) {
+                    <div class="tm-tarjeta lm-esq"><i></i><i></i><i></i></div>
+                }
+            </div>
+        } @else if (programas.length === 0) {
+            <div class="tm-tarjeta tm-vacio">No hay programas creados.</div>
+        } @else {
+            <div class="lm-rejilla">
+                @if (viewMode === 'groups') {
+                    @for (group of filteredProgramGroups; track group.tematica) {
+                        <button type="button" class="tm-tarjeta lm-grupo" (click)="selectGroup(group)">
+                            <div class="lm-grupo-img">
+                                @if (group.img && group.img.id) {
+                                    <img [src]="assetsUrl + '/' + group.img.id" alt="Imagen del programa">
+                                } @else {
+                                    <div class="lm-sin-img">
+                                        <svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    </div>
+                                }
+                            </div>
+                            <div class="lm-grupo-txt">
+                                <h3>{{ group.tematica }}</h3>
+                                <span class="tm-estado tm-neu">
+                                    Nivel {{ group.nivel }}
+                                    @if (group.subcategoria) { · {{ group.subcategoria }} }
+                                </span>
+                            </div>
+                            <span class="lm-grupo-ver">
+                                Ver programas
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </span>
+                        </button>
+                    }
+                } @else if (viewMode === 'details' && selectedGroup) {
+                    @for (programa of selectedGroup.programs; track programa.id) {
+                        <ng-container *ngTemplateOutlet="programCard; context: { programa: programa }"></ng-container>
+                    }
+                }
+            </div>
+        }
+    } @else {
+        <!-- Panel de estudiantes -->
+        <section class="tm-tarjeta lm-panel fade-in">
+            <div class="tm-tarjeta-cab lm-panel-cab">
+                <div class="lm-panel-tit">
+                    <h3>{{ selectedProgramForFocus.id_nivel?.tematica }}</h3>
+                    <div class="lm-panel-sub">
+                        <span class="tm-estado tm-info">Programa AYO</span>
+                        <span class="tm-sub">{{ selectedProgramForFocus.id_nivel?.nivel }} | {{ selectedProgramForFocus.id_nivel?.subcategoria }}</span>
+                    </div>
+                </div>
+                <button type="button" class="tm-btn tm-btn-icono" (click)="closeStudentPanel()" title="Cerrar" aria-label="Cerrar">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            @if (studentPanelMode === 'general') {
+                <div class="lm-filtros">
+                    <label class="lm-lbl lm-lbl-ancho">Buscar por nombre
+                        <span class="tm-buscador">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" [(ngModel)]="generalStudentSearchTerm" (input)="onStudentSearch($event)" placeholder="Buscar estudiante...">
+                        </span>
+                    </label>
+                    @if (showLevelSubcategoryFilters) {
+                        <label class="lm-lbl">Nivel
+                            <select class="tm-campo" [(ngModel)]="generalSelectedLevelFilter" (change)="verTodosEstudiantes(true)">
+                                <option value="">Todos los niveles</option>
+                                @for (level of uniqueLevels; track level) {
+                                    <option [value]="level">{{ level }}</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="lm-lbl">Subcategoría
+                            <select class="tm-campo" [(ngModel)]="generalSelectedSubcategoryFilter" (change)="verTodosEstudiantes(true)">
+                                <option value="">Todas las subcategorías</option>
+                                @for (sub of uniqueSubcategories; track sub) {
+                                    <option [value]="sub">{{ sub }}</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                </div>
+            } @else {
+                <div class="lm-filtros">
+                    <label class="lm-lbl lm-lbl-ancho">Buscar por nombre
+                        <span class="tm-buscador">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" [(ngModel)]="noProgramStudentSearchTerm" (input)="onStudentSearch($event)" placeholder="Buscar estudiante...">
+                        </span>
+                    </label>
+                    @if (showLevelSubcategoryFilters) {
+                        <label class="lm-lbl">Nivel
+                            <select class="tm-campo" [(ngModel)]="noProgramSelectedLevelFilter" (change)="verEstudiantesSinReunion()">
+                                <option value="">Todos los niveles</option>
+                                @for (level of uniqueLevels; track level) {
+                                    <option [value]="level">{{ level }}</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="lm-lbl">Subcategoría
+                            <select class="tm-campo" [(ngModel)]="noProgramSelectedSubcategoryFilter" (change)="verEstudiantesSinReunion()">
+                                <option value="">Todas las subcategorías</option>
+                                @for (sub of uniqueSubcategories; track sub) {
+                                    <option [value]="sub">{{ sub }}</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                </div>
+            }
+
+            <div class="lm-panel-cuerpo">
+                @if (isLoadingStudents) {
+                    <div class="lm-cargando"><span class="lm-giro"></span></div>
+                } @else {
+                    <app-attendance
+                      [attendanceList]="attendanceList"
+                      (promote)="openPromotionModal($event)"
+                      (degrade)="openDegradeModal($event)"
+                      (locate)="openLocatePrograms($event)"
+                      (updateCredits)="onUpdateCredits($event)"
+                    ></app-attendance>
+                }
+            </div>
+        </section>
+    }
+
+</div>
+</div>
+
+<!-- ============ Modales ============ -->
+
+<!-- Plan de estudio -->
+@if (showStudyPlanModal) {
+<div class="lm-fondo" (click)="closeStudyPlanModal()">
+    <div class="lm-modal lm-modal-md" (click)="$event.stopPropagation()">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-azul"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></span>
+                <h2>Plan de estudio</h2>
+            </div>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeStudyPlanModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="lm-modal-cuerpo">
             @if (selectedStudyPlan.length > 0) {
-                <ul class="space-y-3">
+                <ul class="lm-plan">
                     @for (item of selectedStudyPlan; track $index) {
-                    <li class="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors group">
+                    <li>
                         @if (editingPlanId === item.original.id) {
-                            <div class="flex-1 flex items-center gap-2">
-                                <input type="text" [(ngModel)]="editingPlanText" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#13486e] outline-none" (keyup.enter)="saveEditedPlan(item)" autofocus>
-                                <button (click)="saveEditedPlan(item)" class="text-green-600 hover:text-green-700 p-1" title="Guardar">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                            <div class="lm-plan-edit">
+                                <input type="text" class="tm-campo" [(ngModel)]="editingPlanText" (keyup.enter)="saveEditedPlan(item)" autofocus>
+                                <button type="button" class="tm-btn tm-btn-icono lm-ok" (click)="saveEditedPlan(item)" title="Guardar" aria-label="Guardar">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                 </button>
-                                <button (click)="cancelEditingPlan()" class="text-red-600 hover:text-red-700 p-1" title="Cancelar">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                <button type="button" class="tm-btn tm-btn-icono tm-btn-peligro" (click)="cancelEditingPlan()" title="Cancelar" aria-label="Cancelar">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                 </button>
                             </div>
                         } @else {
-                            <div class="flex items-start gap-3 flex-1">
-                                <span class="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-[#13486e]/10 text-[#13486e] rounded-full text-xs font-bold mt-0.5">
-                                    {{ item.displayNumber || ($index + 1) }}
-                                </span>
-                                <span class="text-gray-700 leading-relaxed">{{ item.text }}</span>
-                            </div>
-                            <div class="flex items-center gap-2">
+                            <span class="lm-plan-num">{{ item.displayNumber || ($index + 1) }}</span>
+                            <span class="lm-plan-txt">{{ item.text }}</span>
+                            <div class="lm-plan-acc">
                                 @if (item.original.realizado) {
-                                    <img src="assets/icons/check.png" class="w-6 h-6 object-contain flex-shrink-0" alt="Realizado" title="Realizado">
+                                    <span class="tm-estado tm-ok" title="Realizado">✓ Realizado</span>
                                 }
-                                <div class="flex gap-1 transition-opacity">
-                                    <button (click)="startEditingPlan(item)" class="p-1 text-blue-600 hover:bg-blue-50 rounded transition-colors" title="Editar">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                                    </button>
-                                    <button (click)="deletePlanItem(item)" class="p-1 text-red-600 hover:bg-red-50 rounded transition-colors" title="Eliminar">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                    </button>
-                                </div>
+                                <button type="button" class="tm-btn tm-btn-icono" (click)="startEditingPlan(item)" title="Editar" aria-label="Editar">
+                                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                </button>
+                                <button type="button" class="tm-btn tm-btn-icono tm-btn-peligro" (click)="deletePlanItem(item)" title="Eliminar" aria-label="Eliminar">
+                                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
                             </div>
                         }
                     </li>
                     }
                 </ul>
             } @else {
-                <div class="flex flex-col items-center justify-center py-8 text-gray-500">
-                    <svg class="w-16 h-16 mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                    </svg>
-                    <p class="text-lg font-medium">No hay plan de estudio disponible</p>
-                </div>
+                <div class="tm-vacio">No hay plan de estudio disponible.</div>
             }
 
-            <!-- Add New Item Section -->
-            <div class="mt-6 pt-4 border-t border-gray-100">
-                <h4 class="text-sm font-bold text-gray-700 mb-2">Agregar nuevo item</h4>
-                <div class="flex gap-2">
-                    <input type="text" [(ngModel)]="newPlanText" placeholder="Escribe el nuevo item del plan..." class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#13486e] outline-none transition-all" (keyup.enter)="addPlanItem()">
-                    <button (click)="addPlanItem()" [disabled]="!newPlanText.trim() || isProcessingPlan" class="bg-[#13486e] text-white px-4 py-2 rounded-lg hover:bg-[#0f3a5a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+            <div class="lm-plan-nuevo">
+                <span class="lm-lbl">Agregar nuevo ítem</span>
+                <div class="lm-plan-fila">
+                    <input type="text" class="tm-campo" [(ngModel)]="newPlanText" placeholder="Escribe el nuevo ítem del plan..." (keyup.enter)="addPlanItem()">
+                    <button type="button" class="tm-btn tm-btn-prim" (click)="addPlanItem()" [disabled]="!newPlanText.trim() || isProcessingPlan">
+                        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                         Agregar
                     </button>
                 </div>
@@ -88,1052 +345,387 @@
 </div>
 }
 
-<!-- File Selection Modal -->
+<!-- Seleccionar imagen -->
 @if (showFileModal) {
-<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[110] p-4" (click)="closeFileModal()">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col animate-fadeIn" (click)="$event.stopPropagation()">
-        <!-- Header -->
-        <div class="bg-gradient-to-r from-[#13486e] to-[#1e5c8b] p-6 flex justify-between items-center flex-shrink-0">
-            <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                Seleccionar Imagen
-            </h3>
-            <button (click)="closeFileModal()" class="text-white/80 hover:text-white transition-colors">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+<div class="lm-fondo lm-fondo-alto" (click)="closeFileModal()">
+    <div class="lm-modal lm-modal-xl" (click)="$event.stopPropagation()">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-azul"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></span>
+                <h2>Seleccionar imagen</h2>
+            </div>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeFileModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-
-        <div class="flex-1 overflow-hidden flex flex-col md:flex-row">
-            <!-- Left Side: Upload & Preview -->
-            <div class="w-full md:w-1/3 bg-gray-50 p-6 border-r border-gray-200 flex flex-col gap-6 overflow-y-auto">
-                <!-- Upload Area -->
-                <div>
-                    <h4 class="text-sm font-bold text-gray-700 mb-3 uppercase tracking-wider">Subir Nueva</h4>
-                    <div
-                        class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all group relative"
-                        [class.border-blue-500]="isDragging"
-                        [class.bg-blue-50]="isDragging"
-                        (dragover)="onDragOver($event)"
-                        (dragleave)="onDragLeave($event)"
-                        (drop)="onDrop($event)"
-                        (click)="fileInput.click()">
-                        
-                        <input #fileInput type="file" (change)="onFileSelected($event)" accept="image/*" class="hidden">
-                        
-                        <div class="flex flex-col items-center gap-3">
-                            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                                </svg>
-                            </div>
-                            <div class="text-sm text-gray-600">
-                                <span class="font-semibold text-blue-600">Haz clic para subir</span> o arrastra aquí
-                            </div>
-                            <p class="text-xs text-gray-400">PNG, JPG, GIF hasta 5MB</p>
-                        </div>
-                    </div>
+        <div class="lm-archivos">
+            <div class="lm-archivos-izq">
+                <span class="lm-lbl">Subir nueva</span>
+                <div class="lm-subir"
+                    [class.lm-arrastrando]="isDragging"
+                    (dragover)="onDragOver($event)"
+                    (dragleave)="onDragLeave($event)"
+                    (drop)="onDrop($event)"
+                    (click)="fileInput.click()">
+                    <input #fileInput type="file" (change)="onFileSelected($event)" accept="image/*" class="hidden">
+                    <svg width="26" height="26" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                    <b>Haz clic para subir <span>o arrastra aquí</span></b>
+                    <small>PNG, JPG, GIF hasta 5MB</small>
                 </div>
 
-                <!-- Preview Area -->
                 @if (previewImage) {
-                    <div class="flex-1 flex flex-col">
-                        <h4 class="text-sm font-bold text-gray-700 mb-3 uppercase tracking-wider">Vista Previa</h4>
-                        <div class="relative rounded-xl overflow-hidden border border-gray-200 shadow-sm group bg-white">
-                            <img [src]="previewImage" class="w-full h-48 object-cover" alt="Vista previa">
-                            @if (selectedFile) {
-                                <div class="absolute top-2 right-2 bg-blue-600 text-white text-xs px-2 py-1 rounded-md shadow-sm">
-                                    Nuevo Archivo
-                                </div>
-                            }
-                        </div>
-                        
-                        <!-- Save Button for Image -->
-                         <div class="mt-6">
-                            <button (click)="saveProgramImage()" 
-                                [disabled]="isUpdatingImage || (!selectedFile && !selectedDirectusFileId)"
-                                class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all font-bold shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                                @if (isUpdatingImage) {
-                                    <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
-                                    <span>Guardando...</span>
-                                } @else {
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                    <span>Guardar Imagen</span>
-                                }
-                            </button>
-                        </div>
+                    <span class="lm-lbl">Vista previa</span>
+                    <div class="lm-vista">
+                        <img [src]="previewImage" alt="Vista previa">
+                        @if (selectedFile) { <span class="tm-estado tm-info lm-vista-eti">Nuevo archivo</span> }
                     </div>
+                    <button type="button" class="tm-btn tm-btn-prim lm-ancho" (click)="saveProgramImage()" [disabled]="isUpdatingImage || (!selectedFile && !selectedDirectusFileId)">
+                        @if (isUpdatingImage) {
+                            <span class="lm-giro lm-giro-blanco"></span>
+                            <span>Guardando...</span>
+                        } @else {
+                            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span>Guardar imagen</span>
+                        }
+                    </button>
                 }
             </div>
 
-            <!-- Right Side: Gallery -->
-            <div class="w-full md:w-2/3 p-6 bg-white flex flex-col h-full overflow-hidden">
-                <h4 class="text-sm font-bold text-gray-700 mb-4 uppercase tracking-wider flex items-center justify-between">
-                    <span>Galería de Imágenes</span>
-                    <span class="text-xs font-normal text-gray-500">{{ directusFiles.length }} archivos disponibles</span>
-                </h4>
-
+            <div class="lm-archivos-der">
+                <div class="lm-galeria-cab">
+                    <span class="lm-lbl">Galería de imágenes</span>
+                    <span class="tm-sub">{{ directusFiles.length }} archivos disponibles</span>
+                </div>
                 @if (isLoadingFiles) {
-                    <div class="flex-1 flex flex-col items-center justify-center text-gray-400 gap-4">
-                        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
-                        <p class="text-sm">Cargando galería...</p>
-                    </div>
+                    <div class="lm-cargando"><span class="lm-giro"></span><p>Cargando galería...</p></div>
                 } @else {
-                    <div class="flex-1 overflow-y-auto custom-scrollbar pr-2">
-                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                            @for (file of directusFiles; track file.id) {
-                                <div
-                                    (click)="selectDirectusFile(file)"
-                                    class="group relative aspect-square rounded-xl border border-gray-200 cursor-pointer overflow-hidden hover:shadow-md transition-all"
-                                    [class.ring-4]="selectedDirectusFileId === file.id"
-                                    [class.ring-blue-500]="selectedDirectusFileId === file.id">
-                                    
-                                    <img [src]="assetsUrl + '/' + file.id + '?key=system-medium-cover'"
-                                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                         loading="lazy"
-                                         [alt]="file.title">
-                                         
-                                    <div class="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors"></div>
-                                    
-                                    @if (selectedDirectusFileId === file.id) {
-                                        <div class="absolute top-2 right-2 bg-blue-500 text-white p-1 rounded-full shadow-sm animate-scaleIn">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                            </svg>
-                                        </div>
-                                    }
-                                </div>
-                            }
-                            @empty {
-                                <div class="col-span-full flex flex-col items-center justify-center py-12 text-gray-400">
-                                    <svg class="w-16 h-16 mb-4 text-gray-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
-                                    <p>No hay imágenes en la galería</p>
-                                </div>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-</div>
-}
-
-
-@if (showDegradeModal) {
-<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4" (click)="closeDegradeModal()">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden animate-fadeIn" (click)="$event.stopPropagation()">
-        <!-- Header -->
-        <div class="bg-red-600 p-4 flex justify-between items-center">
-            <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                </svg>
-                Degradar Estudiante
-            </h3>
-            <button (click)="closeDegradeModal()" class="text-white/80 hover:text-white transition-colors">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-
-        <!-- Body -->
-        <div class="p-6">
-            <div class="mb-4">
-                <p class="text-sm text-gray-500 mb-1">Estudiante:</p>
-                <p class="text-lg font-bold text-gray-800">{{ selectedStudentForDegradation?.studentName }}</p>
-            </div>
-
-            <div class="mb-2">
-                <p class="text-sm font-medium text-gray-700 mb-2">Seleccionar Nivel de Destino:</p>
-
-                @if (isLoadingLevels) {
-                    <div class="flex justify-center py-8">
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600"></div>
-                    </div>
-                } @else {
-                    <div class="max-h-60 overflow-y-auto border border-gray-100 rounded-lg custom-scrollbar">
-                        @for (nivel of filteredLevels; track nivel.id) {
-                            <div class="p-4 border-b border-gray-50 hover:bg-red-50 transition-colors grid grid-cols-[1fr_auto_auto] gap-4 items-center">
-                                <div>
-                                    <p class="font-bold text-gray-800 text-sm">{{ nivel.nivel }}</p>
-                                    <div class="flex flex-col gap-0.5 mt-1">
-                                        <p class="text-sm text-gray-800 font-bold">
-                                            Categoría: {{ nivel.categoria }} - {{ nivel.subcategoria }}
-                                        </p>
-                                        <p class="text-xs text-gray-500 font-medium">
-                                            {{ nivel.tematica }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="flex justify-center w-24">
-                                    @if (selectedStudentForDegradation?.currentLevelId === nivel.id) {
-                                        <div class="flex flex-col items-center justify-center" title="Nivel Actual">
-                                            <img src="assets/icons/birrete.png" class="w-10 h-10 object-contain drop-shadow-sm" alt="Nivel Actual">
-                                            <span class="text-[10px] text-red-600 font-bold mt-1">Actual</span>
-                                        </div>
-                                    }
-                                </div>
-
-                                <button (click)="degradeStudent(nivel)" class="text-xs bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors shadow-sm whitespace-nowrap font-medium">
-                                    Seleccionar
-                                </button>
-                            </div>
-                        }
-                        @empty {
-                            <div class="p-4 text-center text-gray-500 text-sm">No hay niveles disponibles</div>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="p-4 bg-gray-50 border-t border-gray-100 flex justify-end">
-            <button (click)="closeDegradeModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm transition-colors">
-                Cerrar
-            </button>
-        </div>
-    </div>
-</div>
-}
-</div>
-
-    <div class="mb-10 header-section flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-        <div>
-            <h1 class="page-title">
-                Programas AYO
-            </h1>
-            <p class="page-subtitle">Gestión de programas creados</p>
-        </div>
-
-        <div class="flex items-center gap-4">
-            @if (viewMode === 'groups') {
-            <div class="relative">
-                <input type="text"
-                    [ngModel]="searchTerm"
-                    (ngModelChange)="onSearchInput($event)"
-                    placeholder="Buscar por temática o nivel..."
-                    class="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:border-[#13486e] focus:ring-2 focus:ring-[#13486e]/20 outline-none transition-all w-64 shadow-sm">
-                <svg class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-            </div>
-
-            <button (click)="verTodosEstudiantes()" class="flex items-center gap-2 bg-[#13486e] text-white px-5 py-2.5 rounded-xl hover:bg-[#0f3a5a] transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
-                <img src="assets/icons/students.png" class="w-5 h-5 object-contain brightness-0 invert" alt="Estudiantes">
-                <span class="font-semibold">Ver Listado de Estudiantes</span>
-            </button>
-
-            <button (click)="verEstudiantesSinReunion()" class="relative flex items-center gap-2 bg-[#13486e] text-white px-5 py-2.5 rounded-xl hover:bg-[#0f3a5a] transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
-                <img src="assets/icons/students.png" class="w-5 h-5 object-contain brightness-0 invert" alt="Estudiantes Sin Reunión">
-                <span class="font-semibold">Ver Estudiantes Sin Reunión</span>
-                @if (studentsWithoutProgramCount > 0) {
-                  <span class="absolute -top-2 -right-2 bg-red-600 text-white text-xs px-2 py-0.5 rounded-full shadow-md">
-                    {{ studentsWithoutProgramCount }}
-                  </span>
-                }
-            </button>
-
-            <button (click)="openNovedadModalGlobal()" class="flex items-center gap-2 bg-[#13486e] text-white px-5 py-2.5 rounded-xl hover:bg-[#0f3a5a] transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
-                <img src="assets/icons/email.png" class="w-5 h-5 object-contain brightness-0 invert" alt="Novedad">
-                <span class="font-semibold">Enviar Novedad a Todos</span>
-            </button>
-            }
-        </div>
-    </div>
-
-    <ng-template #programCard let-programa="programa">
-        <div class="program-card h-full">
-            <!-- Header with gradient -->
-            <div class="card-header relative">
-                <!-- Delete Program Button (Top Right) -->
-            <button type="button" (click)="deleteProgram(programa)"
-                class="absolute top-4 right-4 z-20 p-2 bg-white/90 text-red-600 rounded-full hover:bg-white transition-colors shadow-lg flex items-center justify-center"
-                title="Eliminar Programa AYO">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-            </button>
-
-            <!-- Edit Image Button (Top Left) -->
-            <button type="button" (click)="openImageEditModal(programa, $event)"
-                class="absolute top-4 left-4 z-20 p-2 bg-white/90 text-blue-600 rounded-full hover:bg-white transition-colors shadow-lg flex items-center justify-center"
-                title="Editar Imagen">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                </svg>
-            </button>
-
-                <div class="gradient-overlay"></div>
-                <div class="header-content">
-                    <div class="icon-wrapper">
-                        @if (programa.img && programa.img.id) {
-                        <img [src]="assetsUrl + '/' + programa.img.id" class="program-icon-img"
-                            alt="Imagen del programa">
-                        } @else {
-                        <svg class="program-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
-                        }
-                    </div>
-                </div>
-            </div>
-
-            <!-- Program Title -->
-            <div class="card-body">
-                <div class="program-title-section">
-                    <h3 class="program-language">{{ programa.id_nivel.tematica }}</h3>
-                    <p class="program-label">Programa AYO</p>
-                </div>
-
-                <!-- Program Details -->
-                <div class="program-details">
-                    <div class="detail-item">
-                        <div class="detail-icon">
-                            <img src="assets/icons/calendario.png" class="w-full h-full object-contain" alt="Calendario">
-                        </div>
-                        <div class="detail-content">
-                            <span class="detail-label">Finalización</span>
-                            <span class="detail-value">{{ programa.fecha_finalizacion | date:'mediumDate' }}</span>
-                        </div>
-                    </div>
-
-                    @if (programa.id_nivel) {
-                    <div class="detail-item">
-                        <div class="detail-icon">
-                            <img src="assets/icons/nivel.png" class="w-full h-full object-contain" alt="Nivel">
-                        </div>
-                        <div class="detail-content">
-                            <span class="detail-label">Nivel</span>
-                            <span class="detail-value">{{ programa.id_nivel.nivel }} | {{
-                                programa.id_nivel.subcategoria}}</span>
-                        </div>
-                    </div>
-                    }
-
-                    <div class="detail-item highlight">
-                        <div class="detail-icon">
-                            <img src="assets/icons/precio.png" class="w-full h-full object-contain" alt="Precio">
-                        </div>
-                        <div class="detail-content">
-                            <span class="detail-label">Precio del Programa</span>
-                            <span class="detail-value price">{{ programa.moneda || '$' }} {{ programa.precio_curso |
-                                number }}</span>
-                        </div>
-                    </div>
-
-                    @if (programa.programa_con_inscripcion) {
-                    <div class="detail-item">
-                        <div class="detail-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
-                            </svg>
-                        </div>
-                        <div class="detail-content">
-                            <span class="detail-label">Inscripción</span>
-                            <span class="detail-value">{{ programa.moneda || '$' }} {{ programa.precio_inscripcion |
-                                number }}</span>
-                        </div>
-                    </div>
-                    }
-                </div>
-
-                <!-- Meetings Section -->
-                @if (programa.id_reuniones_meet && programa.id_reuniones_meet.length > 0) {
-                <div class="meetings-section">
-                    <h4 class="meetings-title">
-                        <img src="assets/icons/calendario-de-google.png" class="w-5 h-5 object-contain" alt="Calendario Google">
-                        Reuniones Programadas
-                    </h4>
-                    <div class="meetings-list">
-                        @for (reunion of programa.id_reuniones_meet; track $index) {
-                        <div class="meeting-item">
-                            <div class="meeting-info">
-                                <span class="meeting-day">
-                                    <span class="text-gray-500 font-semibold text-sm mr-1">Día:</span>
-                                    {{ reunion.fecha_inicio | date:'EEEE' | titlecase }}
-                                </span>
-                                <span class="meeting-teacher">
-                                    <span class="text-gray-500 font-semibold text-sm mr-1">Docente:</span>
-                                    {{ reunion.id_docente?.first_name }} {{ reunion.id_docente?.last_name }}
-                                </span>
-                                <span class="meeting-time">
-                                    <span class="text-gray-500 font-semibold text-sm mr-1">Horario:</span>
-                                    {{ reunion.fecha_inicio | date:'shortTime' }} - {{ reunion.fecha_finalizacion |
-                                    date:'shortTime' }}
-                                </span>
-                            </div>
-                            <div class="flex items-center gap-5">
-                                @if (reunion.link_reunion) {
-                                <a [href]="reunion.link_reunion" target="_blank" class="meeting-link"
-                                    title="Unirse a reunión">
-                                    <img src="assets/icons/meet.png" class="w-full h-full object-contain" alt="Meet">
-                                </a>
+                    <div class="lm-galeria">
+                        @for (file of directusFiles; track file.id) {
+                            <div class="lm-galeria-item" [class.on]="selectedDirectusFileId === file.id" (click)="selectDirectusFile(file)">
+                                <img [src]="assetsUrl + '/' + file.id + '?key=system-medium-cover'" loading="lazy" [alt]="file.title">
+                                @if (selectedDirectusFileId === file.id) {
+                                    <span class="lm-galeria-check"><svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg></span>
                                 }
-                                <a (click)="openEditModal(reunion)" class="meeting-link"
-                                    title="Editar reunión">
-                                    <img src="assets/icons/editar.png" class="w-full h-full object-contain cursor-pointer" alt="Editar">
-                                </a>
-                            </div>
-                        </div>
-                        }
-                    </div>
-                </div>
-                }
-
-                <!-- Actions Section -->
-                <div class="flex flex-col items-center gap-3 mt-6 mb-2 w-full">
-                     <div class="flex justify-center items-center gap-4">
-                         <!-- Add Meeting Icon -->
-                         <img src="assets/icons/agregar-meet.png" class="w-10 h-10 object-contain cursor-pointer hover:scale-110 transition-transform" alt="Agregar Reunión" title="Agregar Reunión" (click)="openAddMeetingModal(programa)">
-
-                         <!-- Study Plan Icon -->
-                         <img src="assets/icons/plan.png" class="w-10 h-10 object-contain cursor-pointer hover:scale-110 transition-transform" alt="Plan de Estudio" title="Ver Plan de Estudio" (click)="openStudyPlanModal(programa)">
-
-                         <!-- Student Icon -->
-                         @if (hasStudentsInProgram(programa)) {
-                           <img src="assets/icons/students.png" class="w-10 h-10 object-contain cursor-pointer hover:scale-110 transition-transform" alt="Estudiantes" title="Ver Estudiantes" (click)="verEstudiante(programa)">
-                         }
-
-                         <!-- Novedad Icon -->
-                         <img src="assets/icons/email.png" class="w-10 h-10 object-contain cursor-pointer hover:scale-110 transition-transform" alt="Novedad" title="Novedad" (click)="openNovedadModal(programa)">
-                     </div>
-                </div>
-            </div>
-        </div>
-    </ng-template>
-
-    <div class="flex gap-6 relative items-start transition-all duration-300 justify-center">
-        @if (!selectedProgramForFocus) {
-            <div class="w-full transition-all duration-300 min-w-0">
-            @if (isLoading) {
-            <div class="programs-grid">
-                @for (item of [1,2,3,4,5,6]; track item) {
-                <div class="program-card skeleton">
-                    <div class="skeleton-header"></div>
-                    <div class="skeleton-line w-75"></div>
-                    <div class="skeleton-line w-50"></div>
-                    <div class="skeleton-line w-50"></div>
-                    <div class="skeleton-button"></div>
-                </div>
-                }
-            </div>
-            } @else {
-            @if (programas.length === 0) {
-            <div class="empty-state">
-                <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
-                <p class="empty-text">No hay programas creados.</p>
-            </div>
-            } @else {
-            <div class="programs-grid">
-                @if (viewMode === 'groups') {
-                    @for (group of filteredProgramGroups; track group.tematica) {
-                    <div class="program-card group-card cursor-pointer hover:shadow-2xl transition-all duration-300 relative overflow-hidden h-96 group" (click)="selectGroup(group)">
-                        <!-- Background Image -->
-                        @if (group.img && group.img.id) {
-                        <img [src]="assetsUrl + '/' + group.img.id"
-                             class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                             alt="Imagen del programa">
-                        } @else {
-                        <div class="absolute inset-0 bg-gray-200 flex items-center justify-center">
-                            <svg class="w-20 h-20 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                        </div>
-                        }
-
-                        <!-- Gradient Overlay -->
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-300"></div>
-
-                        <!-- Content -->
-                        <div class="absolute bottom-0 left-0 right-0 p-6 z-10 translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                            <h3 class="text-3xl font-bold text-white mb-4 leading-tight drop-shadow-md">{{ group.tematica }}</h3>
-
-                            <div class="flex items-center gap-3">
-                                <div class="bg-white/20 backdrop-blur-md p-2 rounded-lg border border-white/10">
-                                     <img src="assets/icons/nivel.png" class="w-6 h-6 object-contain brightness-0 invert" alt="Nivel">
-                                </div>
-                                <div class="flex flex-col">
-                                    <span class="text-xs text-gray-300 uppercase tracking-wider font-semibold">Nivel</span>
-                                    <span class="text-white font-bold text-lg drop-shadow-sm">
-                                        {{ group.nivel }}
-                                        @if (group.subcategoria) { <span class="text-gray-300 font-normal">| {{ group.subcategoria }}</span> }
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    }
-                } @else if (viewMode === 'details' && selectedGroup) {
-                    @for (programa of selectedGroup.programs; track programa.id) {
-                    <ng-container *ngTemplateOutlet="programCard; context: { programa: programa }"></ng-container>
-                    }
-                }
-            </div>
-            }
-            }
-            </div>
-        } @else {
-            <div class="flex justify-center items-start gap-8 w-full animate-fadeIn p-4">
-
-                <div class="w-full max-w-[95vw] bg-white rounded-xl shadow-xl border border-gray-100 p-6 sticky top-6 h-auto max-h-[calc(100vh-100px)] overflow-y-auto">
-
-                    <!-- Program Info Header -->
-                    <div class="mb-6 pb-6 border-b border-gray-100 flex justify-between items-start">
-                        <div>
-                            <h3 class="text-2xl font-bold text-gray-800 mb-1">{{ selectedProgramForFocus.id_nivel?.tematica }}</h3>
-                            <div class="flex items-center gap-2 text-gray-600">
-                                <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">Programa AYO</span>
-                                <span class="text-sm">{{ selectedProgramForFocus.id_nivel?.nivel }} | {{ selectedProgramForFocus.id_nivel?.subcategoria }}</span>
-                            </div>
-                        </div>
-                        <button (click)="closeStudentPanel()" class="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-full">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div class="flex justify-between items-center mb-6">
-                         <h2 class="text-xl font-bold text-gray-700 flex items-center gap-3">
-                             <img src="assets/icons/students.png" class="w-8 h-8 object-contain" alt="Estudiante">
-                             Estudiantes Inscritos
-                         </h2>
-                    </div>
-
-                    <!-- Filters Section -->
-                    @if (studentPanelMode === 'general') {
-                      <div class="mb-6 bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col md:flex-row gap-4 items-end animate-fadeIn">
-                          <div class="flex-1 w-full">
-                              <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Buscar por Nombre</label>
-                              <div class="relative group">
-                                      <input type="text" 
-                                      [(ngModel)]="generalStudentSearchTerm" 
-                                      (input)="onStudentSearch($event)" 
-                                      placeholder="Buscar estudiante..." 
-                                      class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-200 focus:border-[#13486e] focus:ring-2 focus:ring-[#13486e]/20 outline-none transition-all shadow-sm group-hover:border-gray-300">
-                                      <svg class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 group-hover:text-gray-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                      </svg>
-                              </div>
-                          </div>
-                          @if (showLevelSubcategoryFilters) {
-                            <div class="w-full md:w-64">
-                              <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filtrar por Nivel</label>
-                              <div class="relative">
-                                <select
-                                  [(ngModel)]="generalSelectedLevelFilter"
-                                  (change)="verTodosEstudiantes(true)"
-                                  class="w-full pl-4 pr-10 py-2.5 rounded-lg border border-gray-200 focus:border-[#13486e] focus:ring-2 focus:ring-[#13486e]/20 outline-none transition-all shadow-sm bg-white appearance-none cursor-pointer hover:border-gray-300">
-                                  <option value="">Todos los Niveles</option>
-                                  @for (level of uniqueLevels; track level) {
-                                    <option [value]="level">{{ level }}</option>
-                                  }
-                                </select>
-                                <svg class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                </svg>
-                              </div>
-                            </div>
-
-                            <div class="w-full md:w-64">
-                              <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filtrar por Subcategoría</label>
-                              <div class="relative">
-                                <select
-                                  [(ngModel)]="generalSelectedSubcategoryFilter"
-                                  (change)="verTodosEstudiantes(true)"
-                                  class="w-full pl-4 pr-10 py-2.5 rounded-lg border border-gray-200 focus:border-[#13486e] focus:ring-2 focus:ring-[#13486e]/20 outline-none transition-all shadow-sm bg-white appearance-none cursor-pointer hover:border-gray-300">
-                                  <option value="">Todas las Subcategorías</option>
-                                  @for (sub of uniqueSubcategories; track sub) {
-                                    <option [value]="sub">{{ sub }}</option>
-                                  }
-                                </select>
-                                <svg class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                </svg>
-                              </div>
-                            </div>
-                          }
-                      </div>
-                    } @else {
-                      <div class="mb-6 bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col md:flex-row gap-4 items-end animate-fadeIn">
-                          <div class="flex-1 w-full">
-                              <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Buscar por Nombre</label>
-                              <div class="relative group">
-                                      <input type="text" 
-                                      [(ngModel)]="noProgramStudentSearchTerm" 
-                                      (input)="onStudentSearch($event)" 
-                                      placeholder="Buscar estudiante..." 
-                                      class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-200 focus:border-[#13486e] focus:ring-2 focus:ring-[#13486e]/20 outline-none transition-all shadow-sm group-hover:border-gray-300">
-                                      <svg class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 group-hover:text-gray-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                      </svg>
-                              </div>
-                          </div>
-                          @if (showLevelSubcategoryFilters) {
-                            <div class="w-full md:w-64">
-                              <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filtrar por Nivel</label>
-                              <div class="relative">
-                                <select
-                                  [(ngModel)]="noProgramSelectedLevelFilter"
-                                  (change)="verEstudiantesSinReunion()"
-                                  class="w-full pl-4 pr-10 py-2.5 rounded-lg border border-gray-200 focus:border-[#13486e] focus:ring-2 focus:ring-[#13486e]/20 outline-none transition-all shadow-sm bg-white appearance-none cursor-pointer hover:border-gray-300">
-                                  <option value="">Todos los Niveles</option>
-                                  @for (level of uniqueLevels; track level) {
-                                    <option [value]="level">{{ level }}</option>
-                                  }
-                                </select>
-                                <svg class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                </svg>
-                              </div>
-                            </div>
-
-                            <div class="w-full md:w-64">
-                              <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Filtrar por Subcategoría</label>
-                              <div class="relative">
-                                <select
-                                  [(ngModel)]="noProgramSelectedSubcategoryFilter"
-                                  (change)="verEstudiantesSinReunion()"
-                                  class="w-full pl-4 pr-10 py-2.5 rounded-lg border border-gray-200 focus:border-[#13486e] focus:ring-2 focus:ring-[#13486e]/20 outline-none transition-all shadow-sm bg-white appearance-none cursor-pointer hover:border-gray-300">
-                                  <option value="">Todas las Subcategorías</option>
-                                  @for (sub of uniqueSubcategories; track sub) {
-                                    <option [value]="sub">{{ sub }}</option>
-                                  }
-                                </select>
-                                <svg class="w-5 h-5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                                </svg>
-                              </div>
-                            </div>
-                          }
-                      </div>
-                    }
-
-                    @if (isLoadingStudents) {
-                        <div class="flex justify-center items-center h-64">
-                            <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
-                        </div>
-                    } @else {
-                        <app-attendance
-                          [attendanceList]="attendanceList"
-                          (promote)="openPromotionModal($event)"
-                          (degrade)="openDegradeModal($event)"
-                          (locate)="openLocatePrograms($event)"
-                          (updateCredits)="onUpdateCredits($event)"
-                        ></app-attendance>
-                    }
-                </div>
-            </div>
-        }
-    </div>
-
-    @if (showLocateModal) {
-      <div class="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden">
-          <div class="bg-gradient-to-r from-[#13486e] to-[#1a5f8f] p-5 text-white flex items-center justify-between">
-            <div>
-              <h3 class="text-lg font-bold">Programas AYO del mismo nivel</h3>
-              <p class="text-sm opacity-90">Estudiante: {{ selectedStudentForLocate?.studentName }}</p>
-            </div>
-            <button (click)="closeLocateModal()" class="text-white/90 hover:text-white transition-colors">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <div class="p-6">
-            @if (locatePrograms.length === 0) {
-              <div class="text-gray-500 text-sm">No hay programas AYO con el mismo nivel del estudiante.</div>
-            } @else {
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                @for (p of locatePrograms; track p.id) {
-                  <div class="border rounded-xl p-4 hover:shadow-md transition-shadow">
-                    <div class="flex items-center gap-3">
-                      <div class="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center">
-                        <img [src]="p.img?.id ? (assetsUrl + '/' + p.img.id) : 'assets/icons/curso-linea.png'" class="w-10 h-10 object-contain" alt="Programa">
-                      </div>
-                      <div>
-                        <div class="text-sm font-bold text-gray-800">{{ p.id_nivel?.tematica }}</div>
-                        <div class="text-xs text-gray-600">{{ p.id_nivel?.nivel }} - {{ p.id_nivel?.subcategoria }}</div>
-                        <div class="text-xs text-gray-500">Idioma: {{ p.idioma }}</div>
-                      </div>
-                    </div>
-                    <div class="mt-3 text-xs text-gray-500">Finaliza: {{ p.fecha_finalizacion | date:'mediumDate' }}</div>
-                    <div class="mt-4 border-t pt-3">
-                      <div class="text-xs font-bold text-gray-700 mb-2">Docentes y reuniones</div>
-                      @for (t of locateProgramTeachers[p.id] || []; track t.teacherId) {
-                        <div class="mb-2">
-                          <div class="text-sm font-semibold text-gray-800">{{ t.teacherName || 'Docente' }}</div>
-                          @for (meet of t.meetings; track meet.id) {
-                            <div class="text-xs text-gray-600 flex items-center gap-2">
-                              <span>{{ meet.fecha_inicio | date:'EEEE' }}</span>
-                              <span>{{ meet.fecha_inicio | date:'shortTime' }}</span>
-                              @if (meet.link_reunion) {
-                                <a [href]="meet.link_reunion" target="_blank" class="text-indigo-600 hover:underline">Enlace</a>
-                              }
-                            </div>
-                          }
-                        </div>
-                      }
-                    </div>
-                    <div class="mt-4">
-                      <button (click)="assignStudentToProgram(p)" class="px-3 py-2 bg-[#13486e] text-white rounded-lg text-xs font-semibold hover:bg-[#0f3a5a] transition-colors">
-                        Asignar a este Programa
-                      </button>
-                    </div>
-                  </div>
-                }
-              </div>
-            }
-          </div>
-          <div class="px-6 pb-6">
-            <button (click)="closeLocateModal()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition">Cerrar</button>
-          </div>
-        </div>
-      </div>
-    }
-
-@if (showNovedadModal) {
-<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4" (click)="closeNovedadModal()">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden animate-fadeIn" (click)="$event.stopPropagation()">
-        <!-- Header -->
-        <div class="bg-[#13486e] p-4 flex justify-between items-center">
-            <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                <img src="assets/icons/email.png" class="w-6 h-6 object-contain brightness-0 invert" alt="Novedad">
-                Novedad
-            </h3>
-            <button (click)="closeNovedadModal()" class="text-white/80 hover:text-white transition-colors">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-
-        <!-- Body -->
-        <div class="p-6">
-            <div class="mb-4">
-                <label for="novedadText" class="block text-sm font-medium text-gray-700 mb-2">Descripción de la novedad</label>
-                <textarea
-                    id="novedadText"
-                    [(ngModel)]="novedadText"
-                    rows="5"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#13486e] focus:border-transparent outline-none resize-none"
-                    placeholder="Escribe aquí el detalle de la novedad..."></textarea>
-            </div>
-
-            <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
-                <button
-                    type="button"
-                    (click)="closeNovedadModal()"
-                    class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors font-medium">
-                    Cancelar
-                </button>
-                <button
-                    type="button"
-                    (click)="sendNovedad()"
-                    [disabled]="isLoading || !novedadText.trim()"
-                    class="px-4 py-2 bg-[#13486e] text-white rounded-lg hover:bg-[#0f3a5a] transition-colors font-medium flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                    @if (isLoading) {
-                        <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                    }
-                    Enviar Correo
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-}
-
-@if (showLevelModal) {
-<div class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4" (click)="closePromotionModal()">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden animate-fadeIn" (click)="$event.stopPropagation()">
-        <!-- Header -->
-        <div class="bg-[#13486e] p-4 flex justify-between items-center">
-            <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                </svg>
-                Promocionar Estudiante
-            </h3>
-            <button (click)="closePromotionModal()" class="text-white/80 hover:text-white transition-colors">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
-
-        <!-- Body -->
-        <div class="p-6">
-            <div class="mb-4">
-                <p class="text-sm text-gray-500 mb-1">Estudiante:</p>
-                <p class="text-lg font-bold text-gray-800">{{ selectedStudentForPromotion?.studentName }}</p>
-            </div>
-
-            <div class="mb-2">
-                <p class="text-sm font-medium text-gray-700 mb-2">Seleccionar Nivel de Destino:</p>
-
-                @if (isLoadingLevels) {
-                    <div class="flex justify-center py-8">
-                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-[#13486e]"></div>
-                    </div>
-                } @else {
-                    <div class="max-h-60 overflow-y-auto border border-gray-100 rounded-lg custom-scrollbar">
-                        @for (nivel of filteredLevels; track nivel.id) {
-                            <div class="p-4 border-b border-gray-50 hover:bg-blue-50 transition-colors grid grid-cols-[1fr_auto_auto] gap-4 items-center">
-                                <div>
-                                    <p class="font-bold text-gray-800 text-sm">{{ nivel.nivel }}</p>
-                                    <div class="flex flex-col gap-0.5 mt-1">
-                                        <p class="text-sm text-gray-800 font-bold">
-                                            Categoría: {{ nivel.categoria }} - {{ nivel.subcategoria }}
-                                        </p>
-                                        <p class="text-xs text-[#13486e] font-medium">
-                                            {{ nivel.tematica }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div class="flex justify-center w-24">
-                                    @if (selectedStudentForPromotion?.currentLevelId === nivel.id) {
-                                        <div class="flex flex-col items-center justify-center" title="Nivel Actual">
-                                            <img src="assets/icons/birrete.png" class="w-10 h-10 object-contain drop-shadow-sm" alt="Nivel Actual">
-                                            <span class="text-[10px] text-[#13486e] font-bold mt-1">Actual</span>
-                                        </div>
-                                    }
-                                </div>
-
-                                <button (click)="promoteStudent(nivel)" class="text-xs bg-[#13486e] text-white px-4 py-2 rounded-lg hover:bg-[#0f3a5a] transition-colors shadow-sm whitespace-nowrap font-medium">
-                                    Seleccionar
-                                </button>
                             </div>
                         }
                         @empty {
-                            <div class="p-4 text-center text-gray-500 text-sm">No hay niveles disponibles</div>
+                            <div class="tm-vacio lm-todo">No hay imágenes en la galería.</div>
                         }
                     </div>
                 }
             </div>
         </div>
+    </div>
+</div>
+}
 
-        <!-- Footer -->
-        <div class="p-4 bg-gray-50 border-t border-gray-100 flex justify-end">
-            <button (click)="closePromotionModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm transition-colors">
-                Cerrar
+<!-- Degradar estudiante -->
+@if (showDegradeModal) {
+<div class="lm-fondo lm-fondo-medio" (click)="closeDegradeModal()">
+    <div class="lm-modal lm-modal-md" (click)="$event.stopPropagation()">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-rojo"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg></span>
+                <h2>Degradar estudiante</h2>
+            </div>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeDegradeModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="lm-modal-cuerpo">
+            <div class="lm-estudiante"><span class="tm-sub">Estudiante</span><b>{{ selectedStudentForDegradation?.studentName }}</b></div>
+            <span class="lm-lbl">Seleccionar nivel de destino</span>
+            @if (isLoadingLevels) {
+                <div class="lm-cargando"><span class="lm-giro"></span></div>
+            } @else {
+                <div class="lm-niveles">
+                    @for (nivel of filteredLevels; track nivel.id) {
+                        <div class="lm-nivel">
+                            <div class="lm-nivel-txt">
+                                <b>{{ nivel.nivel }}</b>
+                                <span>Categoría: {{ nivel.categoria }} - {{ nivel.subcategoria }}</span>
+                                <small>{{ nivel.tematica }}</small>
+                            </div>
+                            @if (selectedStudentForDegradation?.currentLevelId === nivel.id) {
+                                <span class="tm-estado tm-mal" title="Nivel actual">Actual</span>
+                            }
+                            <button type="button" class="tm-btn tm-btn-sm tm-btn-peligro" (click)="degradeStudent(nivel)">Seleccionar</button>
+                        </div>
+                    }
+                    @empty {
+                        <div class="tm-vacio">No hay niveles disponibles.</div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="lm-modal-pie">
+            <button type="button" class="tm-btn" (click)="closeDegradeModal()">Cerrar</button>
+        </div>
+    </div>
+</div>
+}
+
+<!-- Programas del mismo nivel -->
+@if (showLocateModal) {
+<div class="lm-fondo">
+    <div class="lm-modal lm-modal-lg">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-azul"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg></span>
+                <div>
+                    <h2>Programas AYO del mismo nivel</h2>
+                    <span class="tm-sub">Estudiante: {{ selectedStudentForLocate?.studentName }}</span>
+                </div>
+            </div>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeLocateModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="lm-modal-cuerpo">
+            @if (locatePrograms.length === 0) {
+                <div class="tm-vacio">No hay programas AYO con el mismo nivel del estudiante.</div>
+            } @else {
+                <div class="lm-ubicar">
+                    @for (p of locatePrograms; track p.id) {
+                        <div class="lm-ubicar-item">
+                            <div class="lm-ubicar-cab">
+                                <img [src]="p.img?.id ? (assetsUrl + '/' + p.img.id) : 'assets/icons/curso-linea.png'" alt="Programa">
+                                <div>
+                                    <b>{{ p.id_nivel?.tematica }}</b>
+                                    <span>{{ p.id_nivel?.nivel }} - {{ p.id_nivel?.subcategoria }}</span>
+                                    <small>Idioma: {{ p.idioma }} · Finaliza: {{ p.fecha_finalizacion | date:'mediumDate' }}</small>
+                                </div>
+                            </div>
+                            <div class="lm-ubicar-doc">
+                                <span class="lm-lbl">Docentes y reuniones</span>
+                                @for (t of locateProgramTeachers[p.id] || []; track t.teacherId) {
+                                    <div>
+                                        <b>{{ t.teacherName || 'Docente' }}</b>
+                                        @for (meet of t.meetings; track meet.id) {
+                                            <div class="lm-ubicar-reu">
+                                                <span>{{ meet.fecha_inicio | date:'EEEE' }}</span>
+                                                <span>{{ meet.fecha_inicio | date:'shortTime' }}</span>
+                                                @if (meet.link_reunion) {
+                                                    <a [href]="meet.link_reunion" target="_blank">Enlace</a>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="assignStudentToProgram(p)">Asignar a este programa</button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="lm-modal-pie">
+            <button type="button" class="tm-btn" (click)="closeLocateModal()">Cerrar</button>
+        </div>
+    </div>
+</div>
+}
+
+<!-- Novedad -->
+@if (showNovedadModal) {
+<div class="lm-fondo lm-fondo-medio" (click)="closeNovedadModal()">
+    <div class="lm-modal lm-modal-sm" (click)="$event.stopPropagation()">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-azul"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></span>
+                <h2>Novedad</h2>
+            </div>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeNovedadModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="lm-modal-cuerpo">
+            <label for="novedadText" class="lm-lbl">Descripción de la novedad
+                <textarea id="novedadText" class="tm-campo" [(ngModel)]="novedadText" rows="5" placeholder="Escribe aquí el detalle de la novedad..."></textarea>
+            </label>
+        </div>
+        <div class="lm-modal-pie">
+            <button type="button" class="tm-btn" (click)="closeNovedadModal()">Cancelar</button>
+            <button type="button" class="tm-btn tm-btn-prim" (click)="sendNovedad()" [disabled]="isLoading || !novedadText.trim()">
+                @if (isLoading) { <span class="lm-giro lm-giro-blanco"></span> }
+                Enviar correo
             </button>
         </div>
     </div>
 </div>
 }
 
-    <!-- Edit Meeting Modal -->
-    @if (showEditModal) {
-    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" (click)="closeEditModal()">
-        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto"
-            (click)="$event.stopPropagation()">
-
-            <div class="flex justify-between items-center mb-6">
-                <div class="flex items-center gap-2">
-                    <img src="assets/icons/editar.png" class="w-8 h-8 object-contain" alt="Editar">
-                    <h3 class="text-2xl font-bold text-gray-800" id="modal-title">
-                        Editar Reunión
-                    </h3>
-                </div>
-                <button (click)="closeEditModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
+<!-- Promocionar estudiante -->
+@if (showLevelModal) {
+<div class="lm-fondo lm-fondo-medio" (click)="closePromotionModal()">
+    <div class="lm-modal lm-modal-md" (click)="$event.stopPropagation()">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-verde"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg></span>
+                <h2>Promocionar estudiante</h2>
             </div>
-
-            <form [formGroup]="editForm" (ngSubmit)="saveEditedMeeting()" class="space-y-6">
-                <!-- Fecha Inicio -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Inicio</label>
-                    <input type="datetime-local" formControlName="fecha_inicio"
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closePromotionModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="lm-modal-cuerpo">
+            <div class="lm-estudiante"><span class="tm-sub">Estudiante</span><b>{{ selectedStudentForPromotion?.studentName }}</b></div>
+            <span class="lm-lbl">Seleccionar nivel de destino</span>
+            @if (isLoadingLevels) {
+                <div class="lm-cargando"><span class="lm-giro"></span></div>
+            } @else {
+                <div class="lm-niveles">
+                    @for (nivel of filteredLevels; track nivel.id) {
+                        <div class="lm-nivel">
+                            <div class="lm-nivel-txt">
+                                <b>{{ nivel.nivel }}</b>
+                                <span>Categoría: {{ nivel.categoria }} - {{ nivel.subcategoria }}</span>
+                                <small>{{ nivel.tematica }}</small>
+                            </div>
+                            @if (selectedStudentForPromotion?.currentLevelId === nivel.id) {
+                                <span class="tm-estado tm-info" title="Nivel actual">Actual</span>
+                            }
+                            <button type="button" class="tm-btn tm-btn-sm tm-btn-prim" (click)="promoteStudent(nivel)">Seleccionar</button>
+                        </div>
+                    }
+                    @empty {
+                        <div class="tm-vacio">No hay niveles disponibles.</div>
+                    }
                 </div>
+            }
+        </div>
+        <div class="lm-modal-pie">
+            <button type="button" class="tm-btn" (click)="closePromotionModal()">Cerrar</button>
+        </div>
+    </div>
+</div>
+}
 
-                <!-- Fecha Fin -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Fin</label>
-                    <input type="datetime-local" formControlName="fecha_finalizacion"
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+<!-- Editar reunión -->
+@if (showEditModal) {
+<div class="lm-fondo" (click)="closeEditModal()">
+    <div class="lm-modal lm-modal-sm" (click)="$event.stopPropagation()">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-azul"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg></span>
+                <h2 id="modal-title">Editar reunión</h2>
+            </div>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeEditModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <form [formGroup]="editForm" (ngSubmit)="saveEditedMeeting()">
+            <div class="lm-modal-cuerpo lm-form">
+                <div class="lm-dos">
+                    <label class="lm-lbl">Fecha inicio
+                        <input type="datetime-local" class="tm-campo" formControlName="fecha_inicio">
+                    </label>
+                    <label class="lm-lbl">Fecha fin
+                        <input type="datetime-local" class="tm-campo" formControlName="fecha_finalizacion">
+                    </label>
                 </div>
-
-                <!-- Docente Search -->
-                <div class="relative">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Docente</label>
-                    <input type="text" id="teacherSearchTerm" formControlName="teacherSearchTerm"
+                <div class="lm-docente">
+                    <label class="lm-lbl" for="teacherSearchTerm">Docente</label>
+                    <input type="text" id="teacherSearchTerm" class="tm-campo" formControlName="teacherSearchTerm"
                         (input)="onTeacherSearch($event)" (focus)="onTeacherInputFocus()"
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
                         placeholder="Buscar docente..." autocomplete="off">
                     @if (filteredTeachers.length > 0) {
-                    <div id="teacher-dropdown"
-                        class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                        @for (teacher of filteredTeachers; track teacher.id) {
-                        <div (click)="selectTeacher(teacher)" class="px-4 py-2 hover:bg-gray-100 cursor-pointer">
-                            <div class="font-medium">{{ teacher.first_name }} {{ teacher.last_name }}
-                            </div>
-                            <div class="text-xs text-gray-500">{{ teacher.email }}</div>
+                        <div id="teacher-dropdown" class="lm-lista-doc">
+                            @for (teacher of filteredTeachers; track teacher.id) {
+                                <div class="lm-doc" (click)="selectTeacher(teacher)">
+                                    <span class="tm-avatar lm-doc-av">{{ teacher.first_name.charAt(0) }}{{ teacher.last_name.charAt(0) }}</span>
+                                    <div><b>{{ teacher.first_name }} {{ teacher.last_name }}</b><small>{{ teacher.email }}</small></div>
+                                </div>
+                            }
                         </div>
-                        }
-                    </div>
                     }
-                </div>
-
-                <div class="flex items-center gap-3 pt-4 border-t border-gray-100">
-                    <button type="button" (click)="deleteMeeting(selectedMeeting)"
-                        class="px-4 py-3 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors font-medium flex items-center justify-center"
-                        title="Eliminar reunión">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                    </button>
-
-                    <button type="button" (click)="closeEditModal()"
-                        class="flex-1 px-6 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors font-medium">
-                        Cancelar
-                    </button>
-                    <button type="submit" [disabled]="editForm.invalid"
-                        class="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 font-medium disabled:opacity-50">
-                        Guardar
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-    }
-
-<!-- Add Meeting Modal -->
-@if (showAddMeetingModal) {
-<div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 overflow-hidden">
-        <div class="bg-white px-6 py-4 flex justify-between items-center border-b border-gray-100">
-            <div class="flex items-center gap-2">
-                <img src="assets/icons/agregar-meet.png" class="w-8 h-8 object-contain" alt="Agregar">
-                <h3 class="text-xl font-bold text-gray-800">Agendar Nueva Reunión</h3>
-            </div>
-            <button (click)="closeAddMeetingModal()" class="text-gray-400 hover:text-gray-600 focus:outline-none">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-            </button>
-        </div>
-
-        <form [formGroup]="addMeetingForm" (ngSubmit)="createNewMeeting()" class="p-6">
-            <div class="space-y-4">
-                <!-- Title -->
-                <div>
-                    <label for="titulo" class="block text-sm font-medium text-gray-700 mb-1">Título del Evento</label>
-                    <input type="text" id="titulo" formControlName="titulo"
-                        class="w-full px-4 py-2 border rounded-lg focus:ring-primary focus:border-primary border-gray-300"
-                        placeholder="Ej: Sesión de Inglés - Nivel A1">
-                    @if (addMeetingForm.get('titulo')?.invalid && addMeetingForm.get('titulo')?.touched) {
-                        <p class="mt-1 text-sm text-red-600">El título es requerido</p>
-                    }
-                </div>
-
-                <!-- Description -->
-                <div>
-                    <label for="descripcion" class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
-                    <textarea id="descripcion" formControlName="descripcion" rows="3"
-                        class="w-full px-4 py-2 border rounded-lg focus:ring-primary focus:border-primary border-gray-300"
-                        placeholder="Descripción opcional del evento..."></textarea>
-                </div>
-
-                <!-- Teacher Selection -->
-                <div class="relative">
-                    <label for="teacher-search-add" class="block text-sm font-medium text-gray-700 mb-1">Docente</label>
-                    <input type="text"
-                           id="teacher-search-add"
-                           formControlName="teacherSearchTerm"
-                           (input)="onTeacherSearch($event, true)"
-                           (focus)="onTeacherInputFocus(true)"
-                           class="w-full px-4 py-2 border rounded-lg focus:ring-primary focus:border-primary border-gray-300"
-                           placeholder="Buscar docente..."
-                           autocomplete="off">
-
-                    @if (filteredTeachers.length > 0) {
-                    <div id="teacher-dropdown-add" class="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                        @for (teacher of filteredTeachers; track teacher.id) {
-                        <div (click)="selectTeacher(teacher, true)"
-                             class="px-4 py-2 hover:bg-gray-100 cursor-pointer flex items-center gap-3 transition-colors duration-150">
-                            <div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
-                                {{ teacher.first_name.charAt(0) }}{{ teacher.last_name.charAt(0) }}
-                            </div>
-                            <div>
-                                <p class="font-medium text-gray-800">{{ teacher.first_name }} {{ teacher.last_name }}</p>
-                                <p class="text-xs text-gray-500">{{ teacher.email }}</p>
-                            </div>
-                        </div>
-                        }
-                    </div>
-                    }
-                    @if (addMeetingForm.get('id_docente')?.invalid && addMeetingForm.get('id_docente')?.touched) {
-                        <p class="mt-1 text-sm text-red-600">Debe seleccionar un docente válido</p>
-                    }
-                </div>
-
-                <!-- Date & Time -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label for="fecha_inicio_add" class="block text-sm font-medium text-gray-700 mb-1">Fecha Inicio</label>
-                        <input type="datetime-local" id="fecha_inicio_add" formControlName="fecha_inicio"
-                            class="w-full px-4 py-2 border rounded-lg focus:ring-primary focus:border-primary border-gray-300">
-                        @if (addMeetingForm.get('fecha_inicio')?.invalid && addMeetingForm.get('fecha_inicio')?.touched) {
-                            <p class="mt-1 text-sm text-red-600">Fecha de inicio requerida</p>
-                        }
-                    </div>
-
-                    <div>
-                        <label for="fecha_finalizacion_add" class="block text-sm font-medium text-gray-700 mb-1">Fecha Finalización</label>
-                        <input type="datetime-local" id="fecha_finalizacion_add" formControlName="fecha_finalizacion"
-                            class="w-full px-4 py-2 border rounded-lg focus:ring-primary focus:border-primary border-gray-300">
-                        @if (addMeetingForm.get('fecha_finalizacion')?.invalid && addMeetingForm.get('fecha_finalizacion')?.touched) {
-                            <p class="mt-1 text-sm text-red-600">Fecha de finalización requerida</p>
-                        }
-                    </div>
                 </div>
             </div>
-
-            <div class="mt-8 flex justify-end gap-3">
-                <button type="button" (click)="closeAddMeetingModal()"
-                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium">
-                    Cancelar
+            <div class="lm-modal-pie lm-pie-entre">
+                <button type="button" class="tm-btn tm-btn-peligro" (click)="deleteMeeting(selectedMeeting)" title="Eliminar reunión">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    Eliminar
                 </button>
-                <button type="submit" [disabled]="addMeetingForm.invalid"
-                    class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
-                    Crear Reunión
-                </button>
+                <div class="tm-acciones">
+                    <button type="button" class="tm-btn" (click)="closeEditModal()">Cancelar</button>
+                    <button type="submit" class="tm-btn tm-btn-prim" [disabled]="editForm.invalid">Guardar</button>
+                </div>
             </div>
         </form>
     </div>
 </div>
 }
 
+<!-- Agendar reunión -->
+@if (showAddMeetingModal) {
+<div class="lm-fondo">
+    <div class="lm-modal lm-modal-sm">
+        <div class="lm-modal-cab">
+            <div class="lm-modal-tit">
+                <span class="lm-modal-ico lm-ico-verde"><svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></span>
+                <h2>Agendar nueva reunión</h2>
+            </div>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="closeAddMeetingModal()" aria-label="Cerrar">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <form [formGroup]="addMeetingForm" (ngSubmit)="createNewMeeting()">
+            <div class="lm-modal-cuerpo lm-form">
+                <label for="titulo" class="lm-lbl">Título del evento
+                    <input type="text" id="titulo" class="tm-campo" formControlName="titulo" placeholder="Ej: Sesión de Inglés - Nivel A1">
+                </label>
+                @if (addMeetingForm.get('titulo')?.invalid && addMeetingForm.get('titulo')?.touched) {
+                    <p class="lm-err">El título es requerido</p>
+                }
 
+                <label for="descripcion" class="lm-lbl">Descripción
+                    <textarea id="descripcion" class="tm-campo" formControlName="descripcion" rows="3" placeholder="Descripción opcional del evento..."></textarea>
+                </label>
+
+                <div class="lm-docente">
+                    <label for="teacher-search-add" class="lm-lbl">Docente</label>
+                    <input type="text" id="teacher-search-add" class="tm-campo" formControlName="teacherSearchTerm"
+                           (input)="onTeacherSearch($event, true)" (focus)="onTeacherInputFocus(true)"
+                           placeholder="Buscar docente..." autocomplete="off">
+                    @if (filteredTeachers.length > 0) {
+                        <div id="teacher-dropdown-add" class="lm-lista-doc">
+                            @for (teacher of filteredTeachers; track teacher.id) {
+                                <div class="lm-doc" (click)="selectTeacher(teacher, true)">
+                                    <span class="tm-avatar lm-doc-av">{{ teacher.first_name.charAt(0) }}{{ teacher.last_name.charAt(0) }}</span>
+                                    <div><b>{{ teacher.first_name }} {{ teacher.last_name }}</b><small>{{ teacher.email }}</small></div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    @if (addMeetingForm.get('id_docente')?.invalid && addMeetingForm.get('id_docente')?.touched) {
+                        <p class="lm-err">Debe seleccionar un docente válido</p>
+                    }
+                </div>
+
+                <div class="lm-dos">
+                    <div>
+                        <label for="fecha_inicio_add" class="lm-lbl">Fecha inicio
+                            <input type="datetime-local" id="fecha_inicio_add" class="tm-campo" formControlName="fecha_inicio">
+                        </label>
+                        @if (addMeetingForm.get('fecha_inicio')?.invalid && addMeetingForm.get('fecha_inicio')?.touched) {
+                            <p class="lm-err">Fecha de inicio requerida</p>
+                        }
+                    </div>
+                    <div>
+                        <label for="fecha_finalizacion_add" class="lm-lbl">Fecha finalización
+                            <input type="datetime-local" id="fecha_finalizacion_add" class="tm-campo" formControlName="fecha_finalizacion">
+                        </label>
+                        @if (addMeetingForm.get('fecha_finalizacion')?.invalid && addMeetingForm.get('fecha_finalizacion')?.touched) {
+                            <p class="lm-err">Fecha de finalización requerida</p>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="lm-modal-pie">
+                <button type="button" class="tm-btn" (click)="closeAddMeetingModal()">Cancelar</button>
+                <button type="submit" class="tm-btn tm-btn-prim" [disabled]="addMeetingForm.invalid">Crear reunión</button>
+            </div>
+        </form>
+    </div>
 </div>
+}
