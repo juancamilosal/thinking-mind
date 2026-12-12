@@ -205,7 +205,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   readonly tiposDocumento = DOCUMENT_TYPE;
   mostrarEdicion = false;
   guardandoEdicion = false;
-  edicion = { monto: 0, tipo_documento: '', numero_documento: '', nombre: '', apellido: '', celular: '', email: '', direccion: '' };
+  edicion = { tipo_documento: '', numero_documento: '', nombre: '', apellido: '', celular: '', email: '', direccion: '' };
   /** Cliente que ya tiene el número de documento que se intentó guardar. */
   documentoDuplicado: { id: any; nombre: string; documento: string } | null = null;
 
@@ -241,7 +241,6 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
   abrirEdicion(): void {
     const c = this.client || {};
     this.edicion = {
-      monto: Number(this.account?.monto) || 0,
       tipo_documento: c.tipo_documento || 'CC',
       numero_documento: c.numero_documento || '',
       nombre: c.nombre || '',
@@ -278,11 +277,6 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       email: limpio(e.email).toLowerCase(),
       direccion: limpio(e.direccion)
     };
-    const monto = Number(e.monto) || 0;
-    if (monto <= 0) {
-      this.notificationService.showWarning('Advertencia', 'El valor de la cuenta debe ser mayor a 0');
-      return;
-    }
     if (!datos.numero_documento || !datos.nombre || !datos.apellido) {
       this.notificationService.showWarning('Advertencia', 'Documento, nombre y apellido del acudiente son obligatorios');
       return;
@@ -297,8 +291,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     (Object.keys(datos) as (keyof typeof datos)[]).forEach(k => {
       if (datos[k] !== limpio(actual[k])) cambios[k] = datos[k];
     });
-    const cambiaMonto = monto !== Number(this.account.monto);
-    if (!Object.keys(cambios).length && !cambiaMonto) {
+    if (!Object.keys(cambios).length) {
       this.cerrarEdicion();
       return;
     }
@@ -306,7 +299,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     this.guardandoEdicion = true;
     this.cdr.detectChanges();
     try {
-      if (Object.keys(cambios).length) {
+      {
         if (!actual.id) throw new Error('sin cliente');
         if ('numero_documento' in cambios) {
           const r = await firstValueFrom(this.clientService.buscarPorNumeroDocumento(datos.numero_documento));
@@ -323,13 +316,8 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
         await firstValueFrom(this.clientService.updateClient(actual.id, cambios));
         Object.assign(actual, cambios);
       }
-      if (cambiaMonto) {
-        this.editedAmount = monto;
-        this.saveAmount();
-      } else {
-        this.notificationService.showSuccess('Éxito', 'La información del acudiente se actualizó.');
-        this.llamarFuncion.emit();
-      }
+      this.notificationService.showSuccess('Éxito', 'La información del acudiente se actualizó.');
+      this.llamarFuncion.emit();
       this.mostrarEdicion = false;
     } catch {
       this.notificationService.showError('Error', 'No se pudo guardar la información. Inténtalo nuevamente.');

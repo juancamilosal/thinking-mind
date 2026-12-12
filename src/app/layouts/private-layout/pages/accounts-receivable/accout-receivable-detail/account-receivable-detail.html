@@ -531,23 +531,13 @@
       <div class="cxc-modal-fondo">
         <div class="cxc-modal max-w-lg" role="dialog" aria-labelledby="cxc-ed-titulo">
           <div class="cxc-modal-cab">
-            <h2 id="cxc-ed-titulo">Editar cuenta</h2>
+            <h2 id="cxc-ed-titulo">Editar acudiente</h2>
             <button type="button" class="tm-btn tm-btn-icono" (click)="cerrarEdicion()" aria-label="Cerrar">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           </div>
 
           <form class="cxc-ed" (ngSubmit)="guardarEdicion()">
-            <div class="cxc-ed-seccion">Valor de la cuenta</div>
-            <div>
-              <label class="cxc-etiqueta" for="cxc-ed-monto">Valor total *</label>
-              <div class="cxc-campo-prefijo">
-                <span>$</span>
-                <input id="cxc-ed-monto" name="monto" type="number" min="0" step="1" class="tm-campo w-full" [(ngModel)]="edicion.monto">
-              </div>
-            </div>
-
-            <div class="cxc-ed-seccion">Acudiente</div>
             <div class="cxc-ed-rejilla">
               <div>
                 <label class="cxc-etiqueta" for="cxc-ed-tipo">Tipo de documento *</label>
