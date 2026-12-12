@@ -261,6 +261,20 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
 }
 .pr-cursos-vacio { padding: 22px; text-align: center; color: var(--tm-gris); font-size: 14px; }
 
-/* Programa cuya edición ya terminó pero sigue con saldo pendiente */
-.pr-finalizado { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; padding: 7px 10px; border-radius: 10px; background: #FEF3C7; color: #B45309; font-size: 12.5px; font-weight: 600; }
-.pr-finalizado svg { width: 15px; height: 15px; flex: none; }
+
+/* Sección «Programas registrados»: bloque propio con encabezado centrado */
+.pr-estado { margin-top: 28px; padding: 32px 24px 28px; border-radius: 24px; background: linear-gradient(180deg, #EEF4FF 0%, #F6F8FC 140px, #F6F8FC 100%); border: 1px solid #E1E8F5; }
+.pr-estado-cab { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 24px; }
+.pr-estado-icono { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, #0D9488, #2563EB); color: #fff; box-shadow: 0 8px 20px rgba(37, 99, 235, .25); margin-bottom: 12px; }
+.pr-estado-icono svg { width: 26px; height: 26px; }
+.pr-estado-eti { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #2563EB; }
+.pr-estado-cab h2 { margin: 6px 0 4px; font-size: 28px; font-weight: 800; color: var(--tm-noche); }
+.pr-estado-cab h2::after { content: ''; display: block; width: 56px; height: 4px; margin: 10px auto 0; border-radius: 4px; background: linear-gradient(90deg, #0D9488, #2563EB, #DC2626); }
+.pr-estado-cab p { margin: 6px 0 0; color: var(--tm-gris); font-size: 15px; }
+.pr-estado-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+@media (max-width: 640px) {
+  .pr-estado { padding: 24px 14px 18px; border-radius: 18px; }
+  .pr-estado-cab h2 { font-size: 23px; }
+  .pr-estado-acc { width: 100%; }
+  .pr-estado-acc .tm-btn { flex: 1 1 100%; justify-content: center; }
+}

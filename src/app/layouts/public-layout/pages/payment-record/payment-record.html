@@ -585,14 +585,16 @@
 
         <!-- Estado de cuenta: programas registrados -->
         @if (showRegisteredCourses) {
-          <section id="pr-estado">
-            <div class="tm-titulo" style="margin-bottom:16px">
-              <div>
-                <h1>Programas registrados</h1>
-                <p>Consulta el estado de cuenta y realiza tus pagos.</p>
-              </div>
+          <section id="pr-estado" class="pr-estado">
+            <div class="pr-estado-cab">
+              <span class="pr-estado-icono">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.42A12.08 12.08 0 0119 14.9c0 .7-.06 1.38-.16 2.05A11.95 11.95 0 0112 20.06a11.95 11.95 0 01-6.84-3.11A12.1 12.1 0 015 14.9c0-1.5.27-2.93.84-4.32L12 14z"/></svg>
+              </span>
+              <span class="pr-estado-eti">Estado de cuenta</span>
+              <h2>Programas registrados</h2>
+              <p>Consulta el estado de cuenta y realiza tus pagos.</p>
               @if (!showAddCourseForm) {
-                <div class="tm-acciones">
+                <div class="pr-estado-acc">
                   @if (cuentasPendientes >= 2 && clientData?.id) {
                     <button type="button" class="tm-btn tm-btn-prim" [disabled]="isGuardianDataIncomplete" (click)="showPagoVarias = true">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M7 15h2m4 0h4M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/></svg>
@@ -636,12 +638,6 @@
                     </div>
                     @if (courseData.isInscription) { <span class="pr-insc">Inscripción</span> }
                   </div>
-                  @if (courseData.finished) {
-                    <div class="pr-finalizado">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                      Programa finalizado · saldo pendiente
-                    </div>
-                  }
 
                   <div class="pr-curso-saldo">
                     <div>
@@ -656,7 +652,7 @@
                     <div><span class="pr-mini">Valor del programa</span><b>{{ courseData.coursePrice }}</b></div>
                     <div><span class="pr-mini">Pagado</span><b>{{ courseData.balance }}</b></div>
                     @if (courseData.endDate) {
-                      <div><span class="pr-mini">{{ courseData.finished ? 'Finalizó' : 'Finaliza' }}</span><b>{{ courseData.endDate }}</b></div>
+                      <div><span class="pr-mini">Finaliza</span><b>{{ courseData.endDate }}</b></div>
                     }
                   </div>
                   @if (courseData.hasDiscount) {
