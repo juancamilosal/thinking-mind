@@ -141,8 +141,14 @@ export class ProgramaAyoService {
     return this.http.post<any>(environment.verificacion_codigo, { tipo_documento, numero_documento, codigo });
   }
 
-  cambioContraseña(contrasena: string, email: string): Observable<any> {
-    return this.http.post<any>(environment.cambio_contrasena, { contrasena, email });
+  /** Envía al correo del acudiente un código de 6 dígitos (válido 5 minutos) para cambiar la contraseña. */
+  enviarCodigoContrasena(tipo_documento: string, numero_documento: string): Observable<any> {
+    return this.http.post<any>(environment.enviar_codigo_contrasena, { tipo_documento, numero_documento });
+  }
+
+  /** Cambia la contraseña del estudiante AYO; el servidor verifica el código enviado al correo. */
+  cambioContraseña(tipo_documento: string, numero_documento: string, codigo: string, contrasena: string): Observable<any> {
+    return this.http.post<any>(environment.cambio_contrasena, { tipo_documento, numero_documento, codigo, contrasena });
   }
 
   createReunionGeneral(data: any): Observable<ResponseAPI<any>> {
