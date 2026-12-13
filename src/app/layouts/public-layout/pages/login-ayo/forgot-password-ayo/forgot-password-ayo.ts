@@ -1,9 +1,14 @@
-import { Component, EventEmitter, Output, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, EventEmitter, Output, OnInit, OnDestroy, ChangeDetectorRef, NgZone } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { DOCUMENT_TYPE } from '../../../../../core/const/DocumentTypeConst';
 import { ProgramaAyoService } from '../../../../../core/services/programa-ayo.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
+
+/** Minutos que dura vigente el código enviado al correo (lo controla el servidor; aquí solo se muestra). */
+const VIGENCIA_CODIGO_SEG = 5 * 60;
+/** Segundos de espera antes de permitir reenviar el código. */
+const ESPERA_REENVIO_SEG = 60;
 
 @Component({
   selector: 'app-forgot-password-ayo',
@@ -12,22 +17,27 @@ import { NotificationService } from '../../../../../core/services/notification.s
   templateUrl: './forgot-password-ayo.html',
   styleUrls: ['./forgot-password-ayo.css']
 })
-export class ForgotPasswordAyoComponent implements OnInit {
+export class ForgotPasswordAyoComponent implements OnInit, OnDestroy {
   @Output() close = new EventEmitter<void>();
-  
+
   forgotPasswordForm!: FormGroup;
   resetPasswordForm!: FormGroup;
   DOCUMENT_TYPE = DOCUMENT_TYPE;
   isLoading = false;
-  
+  enviandoCodigo = false;
+
   students: any[] = [];
   selectedStudent: any = null;
-  showStudentsList = false;
-  showRegistrationCode = false;
-  showResetPassword = false;
 
-  currentStep = 1; // 1: Search, 2: Select/Validate, 3: Reset
-  rawResponse: any = null; // For debugging
+  currentStep = 1; // 1: Buscar acudiente, 2: Elegir estudiante y enviar código, 3: Código y nueva contraseña
+
+  /** Correo (oculto) al que se envió el código. */
+  correoOculto = '';
+  /** Segundos que le quedan al código. */
+  segundosVigencia = 0;
+  /** Segundos para poder reenviar el código. */
+  segundosReenvio = 0;
+  private reloj: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -44,11 +54,14 @@ export class ForgotPasswordAyoComponent implements OnInit {
     });
 
     this.resetPasswordForm = this.fb.group({
-      registrationCode: ['', Validators.required],
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      codigo: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required]
     }, { validators: this.passwordMatchValidator });
+  }
+
+  ngOnDestroy(): void {
+    this.detenerReloj();
   }
 
   passwordMatchValidator(form: FormGroup) {
@@ -57,89 +70,57 @@ export class ForgotPasswordAyoComponent implements OnInit {
     return password && confirmPassword && password.value === confirmPassword.value ? null : { mismatch: true };
   }
 
+  /** Tiempo restante del código en formato m:ss. */
+  get vigenciaTexto(): string {
+    const m = Math.floor(this.segundosVigencia / 60);
+    const s = this.segundosVigencia % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
   onSubmit(): void {
     if (this.forgotPasswordForm.invalid) {
       this.forgotPasswordForm.markAllAsTouched();
       return;
     }
-    
+
     this.isLoading = true;
     this.students = [];
     this.selectedStudent = null;
-    this.showRegistrationCode = false;
 
     const { tipoDocumento, numeroDocumento } = this.forgotPasswordForm.value;
 
     this.programaAyoService.consultarAcudiente(tipoDocumento, numeroDocumento).subscribe({
       next: (response) => {
-        console.log('Respuesta del servicio RAW:', response);
-        this.rawResponse = response;
         this.isLoading = false;
-        
-        let allStudents: any[] = [];
 
-        // Estrategia 1: Respuesta es un array de Acudientes (como indicó el usuario)
-        if (Array.isArray(response)) {
-            response.forEach((item: any) => {
-                if (item.estudiantes && Array.isArray(item.estudiantes)) {
-                    allStudents.push(...item.estudiantes);
-                }
-            });
-        } 
-        // Estrategia 2: Respuesta tiene propiedad 'data' que es array
-        else if (response && response.data && Array.isArray(response.data)) {
-            response.data.forEach((item: any) => {
-                if (item.estudiantes && Array.isArray(item.estudiantes)) {
-                    allStudents.push(...item.estudiantes);
-                }
-            });
-        }
-        // Estrategia 3: Respuesta es un objeto único con estudiantes
-        else if (response && response.estudiantes && Array.isArray(response.estudiantes)) {
-            allStudents.push(...response.estudiantes);
-        }
+        const acudientes: any[] = Array.isArray(response)
+          ? response
+          : Array.isArray(response?.data) ? response.data
+          : response?.estudiantes ? [response] : [];
+        const allStudents: any[] = acudientes.flatMap((item: any) => Array.isArray(item?.estudiantes) ? item.estudiantes : []);
 
-        console.log('Todos los estudiantes encontrados (sin filtro):', allStudents);
-        
-        // Aplicar filtro de estudiante_ayo (manejo robusto de true/string/1)
+        // Solo estudiantes del programa AYO (true / "true" / 1)
         this.students = allStudents.filter((student: any) => {
-            // Log for debugging
-            console.log('Checking student:', student);
-            const esAyo = student.estudiante_ayo;
-            // Check for string "true", boolean true, number 1, or even string "1"
-            return String(esAyo).toLowerCase() === 'true' || esAyo === 1 || esAyo === true;
+          const esAyo = student.estudiante_ayo;
+          return String(esAyo).toLowerCase() === 'true' || esAyo === 1 || esAyo === true;
         });
 
-        console.log('Estudiantes AYO filtrados:', this.students);
-        
-        if (this.students.length > 0) {
-            console.log('Cambiando a paso 2...');
-            this.currentStep = 2; // Move to Step 2
-            this.ngZone.run(() => {
-                this.notificationService.showSuccess('Éxito', 'Estudiantes encontrados. Por favor seleccione uno.');
-            });
-            this.cdr.detectChanges(); // Force change detection
-        } else {
-            // DEBUG: Show raw students if none match filter, just to verify data presence
-            if (allStudents.length > 0) {
-                this.ngZone.run(() => {
-                    this.notificationService.showWarning('Atención', 'Se encontraron estudiantes pero ninguno pertenece al programa AYO (estudiante_ayo != true).');
-                });
-                // OPTIONAL: Force show all students for debugging if desired, uncomment next line
-                // this.students = allStudents; this.currentStep = 2; 
-            } else {
-                this.ngZone.run(() => {
-                    this.notificationService.showWarning('Atención', 'No se encontraron estudiantes asociados a este documento.');
-                });
-            }
-            this.cdr.detectChanges();
-        }
+        this.ngZone.run(() => {
+          if (this.students.length > 0) {
+            this.currentStep = 2;
+            if (this.students.length === 1) this.selectedStudent = this.students[0];
+          } else if (allStudents.length > 0) {
+            this.notificationService.showWarning('Atención', 'Los estudiantes asociados a este documento no pertenecen al programa AYO.');
+          } else {
+            this.notificationService.showWarning('Atención', 'No se encontraron estudiantes asociados a este documento.');
+          }
+        });
+        this.cdr.detectChanges();
       },
-      error: (error) => {
-        console.error('Error al consultar acudiente:', error);
+      error: () => {
         this.isLoading = false;
         this.ngZone.run(() => {
-            this.notificationService.showError('Error', 'Hubo un error al consultar la información del acudiente');
+          this.notificationService.showError('Error', 'Hubo un error al consultar la información del acudiente');
         });
         this.cdr.detectChanges();
       }
@@ -147,127 +128,42 @@ export class ForgotPasswordAyoComponent implements OnInit {
   }
 
   onSelectStudent(student: any): void {
-    console.log('Selected student:', student);
     this.selectedStudent = student;
-    this.showRegistrationCode = true;
-    
-    // Explicitly update the resetPasswordForm if needed, though formControlName handles binding
-    // Reset code field when changing student
-    this.resetPasswordForm.patchValue({ registrationCode: '' });
-    
-    // Force change detection to ensure the registration code input appears
     this.cdr.detectChanges();
   }
 
-  onValidateStudent(): void {
+  /** Pide al servidor que envíe el código de 6 dígitos al correo registrado. */
+  enviarCodigo(): void {
     if (!this.selectedStudent) {
-      this.ngZone.run(() => {
-          this.notificationService.showWarning('Atención', 'Debe seleccionar un estudiante.');
-      });
+      this.ngZone.run(() => this.notificationService.showWarning('Atención', 'Debe seleccionar un estudiante.'));
       return;
     }
+    if (this.enviandoCodigo || this.segundosReenvio > 0) return;
 
-    const code = this.resetPasswordForm.get('registrationCode')?.value;
-    if (!code) {
-      this.ngZone.run(() => {
-          this.notificationService.showWarning('Atención', 'Debe ingresar el código de registro.');
-      });
-      return;
-    }
-    
-    this.isLoading = true;
+    this.enviandoCodigo = true;
     const { tipo_documento, numero_documento } = this.selectedStudent;
 
-    this.programaAyoService.verificacionCodigo(tipo_documento, numero_documento, code).subscribe({
+    this.programaAyoService.enviarCodigoContrasena(tipo_documento, numero_documento).subscribe({
       next: (response) => {
-        this.isLoading = false;
-        console.log('Respuesta verificación:', response);
-
-        if (!response || (Array.isArray(response) && response.length === 0)) {
-            this.ngZone.run(() => {
-                this.notificationService.showError('Error', 'Código de Registro Incorrecto');
-            });
-            this.cdr.detectChanges();
-            return;
-        }
-
-        // Check for empty data array (specific case requested)
-        if (response && response.data && Array.isArray(response.data) && response.data.length === 0) {
-             this.ngZone.run(() => {
-                this.notificationService.showError('Error', 'No existe estudiante registrado en programa AYO');
-            });
-            this.cdr.detectChanges();
-            return;
-        }
-        
-        let serverCode = null;
-        if (response && response.codigo_registro) {
-            serverCode = response.codigo_registro;
-        } else if (Array.isArray(response) && response.length > 0 && response[0].codigo_registro) {
-            serverCode = response[0].codigo_registro;
-        } else if (response && response.data && response.data.codigo_registro) {
-            serverCode = response.data.codigo_registro;
-        }
-        
-        // Extract email from response
-        let serverEmail = null;
-        if (response && response.email) serverEmail = response.email;
-        else if (Array.isArray(response) && response.length > 0 && response[0].email) serverEmail = response[0].email;
-        else if (response && response.data && Array.isArray(response.data) && response.data.length > 0 && response.data[0].email) serverEmail = response.data[0].email;
-        else if (response && response.data && response.data.email) serverEmail = response.data.email;
-
-        // Check if server explicitly confirmed
-        const isServerConfirmed = response && response.message === 'Código de Verificación Confirmado';
-
-        // If we found a code from the server, let's compare it with the input
-        if (serverCode) {
-             if (String(serverCode) === String(code)) {
-                 this.currentStep = 3;
-
-                 // Auto-populate and disable email if found
-                 if (serverEmail) {
-                     this.resetPasswordForm.patchValue({ email: serverEmail });
-                     this.resetPasswordForm.get('email')?.disable();
-                 }
-
-                 this.ngZone.run(() => {
-                     this.notificationService.showSuccess('Correcto', 'Código de registro verificado.');
-                 });
-                 this.cdr.detectChanges();
-             } else {
-                 this.ngZone.run(() => {
-                     this.notificationService.showError('Error', 'El código de registro es incorrecto.');
-                 });
-                 this.cdr.detectChanges();
-             }
-        } else {
-             // Fallback to local check OR explicit server confirmation
-             if (isServerConfirmed || this.selectedStudent.codigo_registro === code) {
-                  this.currentStep = 3;
-
-                  // Auto-populate and disable email if found (also in fallback/confirmed case)
-                  if (serverEmail) {
-                      this.resetPasswordForm.patchValue({ email: serverEmail });
-                      this.resetPasswordForm.get('email')?.disable();
-                  }
-
-                  this.ngZone.run(() => {
-                      this.notificationService.showSuccess('Correcto', 'Código de registro verificado.');
-                  });
-                  this.cdr.detectChanges();
-             } else {
-                  this.ngZone.run(() => {
-                      this.notificationService.showError('Error', 'El código de registro es incorrecto.');
-                  });
-                  this.cdr.detectChanges();
-             }
-        }
-      },
-      error: (error) => {
-        console.error('Error verificación:', error);
-        this.isLoading = false;
+        this.enviandoCodigo = false;
+        const r = response?.data ?? response;
         this.ngZone.run(() => {
-            this.notificationService.showError('Error', 'No se pudo verificar la información del estudiante.');
+          if (r?.enviado) {
+            this.correoOculto = r.correo || '';
+            this.currentStep = 3;
+            this.resetPasswordForm.reset({ codigo: '', password: '', confirmPassword: '' });
+            this.iniciarReloj();
+            this.notificationService.showSuccess('Código enviado', 'Revisa el correo registrado. El código vence en 5 minutos.');
+          } else {
+            this.notificationService.showError('No se pudo enviar el código', r?.message || 'Verifica los datos o comunícate con Thinking Mind.');
+          }
+        });
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.enviandoCodigo = false;
+        this.ngZone.run(() => {
+          this.notificationService.showError('Error', 'No se pudo enviar el código. Intenta nuevamente.');
         });
         this.cdr.detectChanges();
       }
@@ -279,37 +175,67 @@ export class ForgotPasswordAyoComponent implements OnInit {
       this.resetPasswordForm.markAllAsTouched();
       return;
     }
+    if (this.segundosVigencia <= 0) {
+      this.ngZone.run(() => this.notificationService.showWarning('Código vencido', 'El código venció. Solicita uno nuevo.'));
+      return;
+    }
 
     this.isLoading = true;
-    const { password, email } = this.resetPasswordForm.getRawValue();
-    
-    this.programaAyoService.cambioContraseña(password, email).subscribe({
+    const { codigo, password } = this.resetPasswordForm.getRawValue();
+    const { tipo_documento, numero_documento } = this.selectedStudent;
+
+    this.programaAyoService.cambioContraseña(tipo_documento, numero_documento, String(codigo).trim(), password).subscribe({
       next: (response) => {
         this.isLoading = false;
-        console.log('Respuesta cambio contraseña:', response);
-
-        if (!response || (Array.isArray(response) && response.length === 0)) {
-            this.ngZone.run(() => {
-                this.notificationService.showError('Error', 'No se pudo restablecer la contraseña. Verifique el correo electrónico.');
-            });
-            this.cdr.detectChanges();
-            return;
+        const r = response?.data ?? response;
+        if (r?.ok) {
+          this.detenerReloj();
+          this.ngZone.run(() => {
+            this.notificationService.showSuccess('Éxito', 'Contraseña restablecida correctamente. Ya puedes iniciar sesión.');
+          });
+          this.close.emit();
+          return;
         }
-
         this.ngZone.run(() => {
-          this.notificationService.showSuccess('Éxito', 'Contraseña restablecida correctamente.');
+          this.notificationService.showError('No se pudo cambiar la contraseña', r?.message || 'El código es incorrecto o venció.');
         });
-        this.close.emit();
+        this.cdr.detectChanges();
       },
-      error: (error) => {
-        console.error('Error cambio contraseña:', error);
+      error: () => {
         this.isLoading = false;
         this.ngZone.run(() => {
-          this.notificationService.showError('Error', 'Hubo un error al restablecer la contraseña. Verifique los datos e intente nuevamente.');
+          this.notificationService.showError('Error', 'Hubo un error al restablecer la contraseña. Intenta nuevamente.');
         });
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** Vuelve al paso de elegir estudiante (por ejemplo, para pedir otro código). */
+  cambiarEstudiante(): void {
+    this.detenerReloj();
+    this.segundosVigencia = 0;
+    this.currentStep = 2;
+    this.cdr.detectChanges();
+  }
+
+  private iniciarReloj(): void {
+    this.detenerReloj();
+    this.segundosVigencia = VIGENCIA_CODIGO_SEG;
+    this.segundosReenvio = ESPERA_REENVIO_SEG;
+    this.reloj = setInterval(() => {
+      if (this.segundosVigencia > 0) this.segundosVigencia--;
+      if (this.segundosReenvio > 0) this.segundosReenvio--;
+      if (this.segundosVigencia <= 0 && this.segundosReenvio <= 0) this.detenerReloj();
+      this.cdr.detectChanges();
+    }, 1000);
+  }
+
+  private detenerReloj(): void {
+    if (this.reloj) {
+      clearInterval(this.reloj);
+      this.reloj = null;
+    }
   }
 
   onBack(): void {
