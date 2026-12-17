@@ -58,6 +58,19 @@
           </div>
 
           <div class="cxc-seccion-cab">
+            <h4>Acudiente</h4>
+            <button type="button" class="cxc-seccion-btn" (click)="abrirEdicion(); $event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.6a2 2 0 112.8 2.8L11.8 15.8 8 17l1.2-3.8 8.4-8.8z"/></svg>
+              Editar
+            </button>
+          </div>
+          <div class="tm-dato"><span>Acudiente</span><b>{{ getClientFullName() }}</b></div>
+          <div class="tm-dato"><span>Documento</span><b>{{ client?.tipo_documento || '' }} {{ client?.numero_documento || 'N/A' }}</b></div>
+          <div class="tm-dato"><span>Celular</span><b>{{ client?.celular || 'N/A' }}</b></div>
+          <div class="tm-dato"><span>Email</span><b class="break-all">{{ client?.email || 'N/A' }}</b></div>
+          <div class="tm-dato"><span>Dirección</span><b>{{ client?.direccion || 'N/A' }}</b></div>
+
+          <div class="cxc-seccion-cab">
             <h4>Estudiante</h4>
             <button type="button" class="cxc-seccion-btn" (click)="abrirEdicionEstudiante(); $event.stopPropagation()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.6a2 2 0 112.8 2.8L11.8 15.8 8 17l1.2-3.8 8.4-8.8z"/></svg>
@@ -71,18 +84,6 @@
           <div class="tm-dato"><span>Grado</span><b>{{ student?.grado || 'N/A' }}</b></div>
           <div class="tm-dato"><span>Email</span><b class="break-all">{{ student?.email || 'N/A' }}</b></div>
 
-          <div class="cxc-seccion-cab">
-            <h4>Acudiente</h4>
-            <button type="button" class="cxc-seccion-btn" (click)="abrirEdicion(); $event.stopPropagation()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.6a2 2 0 112.8 2.8L11.8 15.8 8 17l1.2-3.8 8.4-8.8z"/></svg>
-              Editar
-            </button>
-          </div>
-          <div class="tm-dato"><span>Acudiente</span><b>{{ getClientFullName() }}</b></div>
-          <div class="tm-dato"><span>Documento</span><b>{{ client?.tipo_documento || '' }} {{ client?.numero_documento || 'N/A' }}</b></div>
-          <div class="tm-dato"><span>Celular</span><b>{{ client?.celular || 'N/A' }}</b></div>
-          <div class="tm-dato"><span>Email</span><b class="break-all">{{ client?.email || 'N/A' }}</b></div>
-          <div class="tm-dato"><span>Dirección</span><b>{{ client?.direccion || 'N/A' }}</b></div>
           <div class="cxc-seccion-cab"><h4>Cuenta</h4></div>
           <div class="tm-dato"><span>Tipo de cuenta</span><b>{{ getAccountTypeLabel() }}</b></div>
           <div class="tm-dato"><span>Programa</span><b>{{ getCourseLabel() }}</b></div>
