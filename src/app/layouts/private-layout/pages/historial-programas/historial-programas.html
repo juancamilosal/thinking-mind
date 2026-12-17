@@ -7,7 +7,7 @@
     </div>
   </div>
 
-  <div class="tm-kpis">
+  <div class="tm-kpis hp-kpis">
     <div class="tm-kpi tm-kpi-azul">
       <div class="tm-kpi-eti">Ediciones realizadas</div>
       <div class="tm-kpi-val">{{ cargando ? '…' : filtradas.length }}</div>
@@ -25,8 +25,13 @@
     </div>
     <div class="tm-kpi tm-kpi-naranja">
       <div class="tm-kpi-eti">Con saldo</div>
-      <div class="tm-kpi-val">{{ cargando ? '…' : (totalEstudiantes - totalPagados) }}</div>
+      <div class="tm-kpi-val">{{ cargando ? '…' : totalConSaldo }}</div>
       <div class="tm-kpi-sub">Sin pagar el programa completo</div>
+    </div>
+    <div class="tm-kpi hp-kpi-rojo">
+      <div class="tm-kpi-eti">Devoluciones</div>
+      <div class="tm-kpi-val">{{ cargando ? '…' : totalDevoluciones }}</div>
+      <div class="tm-kpi-sub">Cuentas con devolución del dinero</div>
     </div>
   </div>
 
@@ -171,6 +176,9 @@
                 <td>
                   <b>{{ e.inscritos ?? '—' }}</b><span class="hp-sub-inl">&nbsp;inscritos</span>
                   <span class="hp-sub">{{ e.pagados ?? 0 }} pagados</span>
+                  @if (e.devoluciones) {
+                    <span class="hp-sub hp-dev">{{ e.devoluciones }} {{ e.devoluciones === 1 ? 'devolución' : 'devoluciones' }}</span>
+                  }
                 </td>
                 <td class="hp-sub-td">
                   @if (e.finalizada) {

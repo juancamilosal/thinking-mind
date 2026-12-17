@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { EdicionesArchivadasService } from '../../../../core/services/ediciones-archivadas.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { DescargaExcelService } from '../../../../core/services/descarga-excel.service';
@@ -63,7 +63,9 @@ export class HistorialProgramas implements OnInit {
     forkJoin([
       this.archivadas.listarArchivadas(),
       this.archivadas.listarFinalizadas().pipe(catchError(() => of([])))
-    ]).subscribe({
+    ]).pipe(
+      switchMap(([archivadas, finalizadas]) => this.archivadas.contarDevoluciones([...finalizadas, ...archivadas]).pipe(map(() => [archivadas, finalizadas] as [any[], any[]])))
+    ).subscribe({
       next: ([archivadas, finalizadas]) => {
         // De la más reciente a la más antigua
         this.ediciones = [...finalizadas, ...archivadas].sort((a, b) => this.fechaOrden(b).localeCompare(this.fechaOrden(a)));
@@ -202,6 +204,14 @@ export class HistorialProgramas implements OnInit {
 
   get totalEstudiantes(): number { return this.filtradas.reduce((s, e) => s + (Number(e.inscritos) || 0), 0); }
   get totalPagados(): number { return this.filtradas.reduce((s, e) => s + (Number(e.pagados) || 0), 0); }
+  /** Devoluciones de las ediciones filtradas; cada cuenta se cuenta una vez aunque aparezca en varias filas. */
+  get totalDevoluciones(): number {
+    const ids = new Set<string>();
+    for (const e of this.filtradas) for (const id of (e.devolucionesIds || [])) ids.add(id);
+    return ids.size;
+  }
+  /** Con saldo: inscritos que no han pagado el programa completo (las devoluciones no cuentan). */
+  get totalConSaldo(): number { return Math.max(0, this.totalEstudiantes - this.totalPagados - this.totalDevoluciones); }
   get totalFinalizadas(): number { return this.filtradas.filter(e => e.finalizada).length; }
   get totalProgramas(): number { return new Set(this.filtradas.map(e => e.curso_id?.id)).size; }
 
