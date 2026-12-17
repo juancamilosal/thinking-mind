@@ -83,6 +83,12 @@ export class StudentService {
     return this.http.get<ResponseAPI<Student[]>>(this.apiSearchStudentPayment , { params });
   }
 
+  /** Consulta protegida para el formulario público: nombres ocultos con ***, sin correo ni datos sensibles. */
+  searchStudentProtegido(documentType: string, documentNumber: string): Observable<ResponseAPI<any>> {
+    const params = { 'tipo_documento': documentType, 'numero_documento': documentNumber };
+    return this.http.get<ResponseAPI<any>>(environment.search_student_protegido, { params });
+  }
+
   getStudentsBySchool(schoolId: string): Observable<ResponseAPI<Student[]>> {
     const params = {
       'filter[colegio_id][_eq]': schoolId,

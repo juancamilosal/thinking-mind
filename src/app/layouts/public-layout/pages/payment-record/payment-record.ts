@@ -27,6 +27,7 @@ import { environment } from '../../../../../environments/environment';
 import * as CryptoJS from 'crypto-js';
 import { PagoVariasCuentasComponent } from '../../../../components/pago-varias-cuentas/pago-varias-cuentas';
 import { textoEdicion } from '../../../../core/utils/edicion';
+import { datosClienteWompi } from '../../../../core/utils/datos-protegidos';
 
 declare var WidgetCheckout: any;
 
@@ -432,7 +433,12 @@ export class PaymentRecord implements OnInit {
   private searchStudentPayment(documentType: string, documentNumber: string): void {
     this.bloqueoAcudiente = null;
     this.student = [];
-    this.studentService.searchStudentPayment(documentType, documentNumber).subscribe((data: any) => {
+    // Si había un estudiante consultado (nombres ocultos), se limpian: el nuevo documento puede ser otro estudiante
+    if (this.estudianteProtegido) {
+      this.desbloquear(PaymentRecord.CAMPOS_ESTUDIANTE);
+      this.paymentForm.patchValue({ studentFirstName: '', studentLastName: '' }, { emitEvent: false });
+    }
+    this.studentService.searchStudentProtegido(documentType, documentNumber).subscribe((data: any) => {
       const responseData = data.data;
       const estudiantes: any[] = Array.isArray(responseData)
         ? responseData
@@ -464,6 +470,9 @@ export class PaymentRecord implements OnInit {
       const doc = (v: any) => String(v ?? '').replace(/\D/g, '');
       const docIngresado = doc(this.paymentForm.get('guardianDocumentNumber')?.value);
       if (docIngresado && doc(acudiente.numero_documento) === docIngresado) return false;
+      // La consulta protegida devuelve el documento del acudiente oculto: se compara ocultando el ingresado
+      const docAcudiente = String(acudiente.numero_documento ?? '').trim();
+      if (docIngresado && this.esOculto(docAcudiente) && this.ocultarDocumento(docIngresado) === docAcudiente) return false;
     }
     return this.fijarBloqueo(estudiante, esObjeto ? acudiente : null);
   }
@@ -497,6 +506,50 @@ export class PaymentRecord implements OnInit {
       guardianEmail: client.email || '',
       guardianAddress: client.direccion || ''
     });
+    this.bloquearOcultos(PaymentRecord.CAMPOS_ACUDIENTE);
+  }
+
+  // ===== Datos personales protegidos =====
+  // La consulta devuelve los datos ya registrados ocultos con *** (solo las primeras letras). Esos campos
+  // quedan de solo lectura: no se pueden editar ni se guardan (el servidor ignora los valores con ***).
+  private static readonly CAMPOS_ACUDIENTE = ['guardianFirstName', 'guardianLastName', 'guardianPhoneNumber', 'guardianEmail', 'guardianAddress'];
+  private static readonly CAMPOS_ESTUDIANTE = ['studentFirstName', 'studentLastName'];
+
+  /** true si el valor viene oculto con *** desde la consulta protegida. */
+  esOculto(valor: any): boolean {
+    return typeof valor === 'string' && valor.includes('*');
+  }
+
+  /** El valor solo si es real (no oculto); para enviarlo a Wompi o mostrarlo completo. */
+  private sinOcultos(valor: any): any {
+    return this.esOculto(valor) ? undefined : (valor || undefined);
+  }
+
+  get acudienteProtegido(): boolean {
+    return PaymentRecord.CAMPOS_ACUDIENTE.some(k => this.paymentForm.get(k)?.disabled);
+  }
+
+  get estudianteProtegido(): boolean {
+    return PaymentRecord.CAMPOS_ESTUDIANTE.some(k => this.paymentForm.get(k)?.disabled);
+  }
+
+  private bloquearOcultos(campos: string[]): void {
+    for (const k of campos) {
+      const c = this.paymentForm.get(k);
+      if (!c) continue;
+      if (this.esOculto(c.value)) c.disable({ emitEvent: false }); else c.enable({ emitEvent: false });
+    }
+  }
+
+  private desbloquear(campos: string[]): void {
+    for (const k of campos) this.paymentForm.get(k)?.enable({ emitEvent: false });
+  }
+
+  /** Ocultar un documento igual que la consulta protegida (primeros 2 y últimos 2). */
+  private ocultarDocumento(valor: any): string {
+    const s = String(valor ?? '').trim();
+    if (!s) return '';
+    return s.length > 4 ? s.slice(0, 2) + '*'.repeat(s.length - 4) + s.slice(-2) : '***';
   }
 
   private fillStudentFields(student: any): void {
@@ -515,6 +568,7 @@ export class PaymentRecord implements OnInit {
       studentGrupo: grupoValue,
       studentSchool: student.colegio || '',
     });
+    this.bloquearOcultos(PaymentRecord.CAMPOS_ESTUDIANTE);
 
     // Verificar si el colegio viene como objeto o como ID
     let schoolId = null;
@@ -571,6 +625,7 @@ export class PaymentRecord implements OnInit {
   }
 
   private clearGuardianFields(): void {
+    this.desbloquear(PaymentRecord.CAMPOS_ACUDIENTE);
     this.paymentForm.patchValue({
       guardianFirstName: '',
       guardianLastName: '',
@@ -581,6 +636,7 @@ export class PaymentRecord implements OnInit {
   }
 
   private clearStudentFields(): void {
+    this.desbloquear(PaymentRecord.CAMPOS_ESTUDIANTE);
     this.paymentForm.patchValue({
       studentFirstName: '',
       studentLastName: '',
@@ -777,6 +833,7 @@ export class PaymentRecord implements OnInit {
 
   showAddCourseFormView(): void {
     this.showAddCourseForm = true;
+    this.desbloquear(PaymentRecord.CAMPOS_ESTUDIANTE);
     this.paymentForm.patchValue({
       studentDocumentType: 'TI',
       studentDocumentNumber: '',
@@ -1392,7 +1449,7 @@ export class PaymentRecord implements OnInit {
       if (!control) return false;
       const value = control.value;
       const hasValue = typeof value === 'string' ? value.trim().length > 0 : !!value;
-      return control.valid && hasValue;
+      return (control.disabled || control.valid) && hasValue;
     });
   }
 
@@ -1564,7 +1621,7 @@ export class PaymentRecord implements OnInit {
     const studentDocType = this.paymentForm.get('studentDocumentType')?.value;
     const studentDocNumber = this.paymentForm.get('studentDocumentNumber')?.value;
 
-    this.studentService.searchStudentPayment(studentDocType, studentDocNumber).subscribe({
+    this.studentService.searchStudentProtegido(studentDocType, studentDocNumber).subscribe({
       next: (data: any) => {
         const estudiantes: any[] = data?.data?.estudiante || [];
         this.studentId = estudiantes.length > 0 ? (estudiantes[0].id || null) : null;
@@ -1817,8 +1874,15 @@ export class PaymentRecord implements OnInit {
       }
 
       // Check if it's the same student (by document number)
-      const accountStudentDoc = cuenta.estudiante_id?.numero_documento;
-      if (String(accountStudentDoc ?? '').trim() !== String(selectedStudentDoc ?? '').trim()) {
+      // Mismo estudiante: por id si ya se consultó; si no, por documento (la consulta protegida lo trae oculto)
+      const idEstudiante = this.student?.[0]?.id;
+      const accountStudentId = cuenta.estudiante_id?.id || cuenta.estudiante_id;
+      const accountStudentDoc = String(cuenta.estudiante_id?.numero_documento ?? '').trim();
+      const docSeleccionado = String(selectedStudentDoc ?? '').trim();
+      const mismoEstudiante = idEstudiante && accountStudentId
+        ? String(accountStudentId) === String(idEstudiante)
+        : (accountStudentDoc === docSeleccionado || (this.esOculto(accountStudentDoc) && accountStudentDoc === this.ocultarDocumento(docSeleccionado)));
+      if (!mismoEstudiante) {
         return false;
       }
 
@@ -1929,7 +1993,7 @@ export class PaymentRecord implements OnInit {
     // Configurar los datos del modal con toda la información necesaria
     this.paymentModalData = {
       ...courseData,
-      clientName: this.clientData?.nombre + ' ' + this.clientData?.apellido,
+      clientName: `${this.clientData?.nombre || ''} ${this.clientData?.apellido || ''}`.trim(),
       clientDocumentType: this.paymentForm.get('guardianDocumentType')?.value,
       clientDocumentNumber: this.paymentForm.get('guardianDocumentNumber')?.value,
       clientEmail: this.clientData?.email || this.paymentForm.get('guardianEmail')?.value,
@@ -2055,14 +2119,14 @@ export class PaymentRecord implements OnInit {
       publicKey: this.wompiConfig.publicKey,
       signature: { integrity: signature },
       redirectUrl: this.wompiConfig.redirectUrl,
-      customerData: {
+      // Los datos que llegan ocultos con *** no se envían: el acudiente los diligencia en Wompi
+      customerData: datosClienteWompi({
         email: this.paymentModalData?.clientEmail,
         fullName: this.paymentModalData?.clientName,
         phoneNumber: this.paymentModalData?.clientPhone,
-        phoneNumberPrefix: '+57',
         legalId: this.paymentModalData?.clientDocumentNumber,
         legalIdType: this.paymentModalData?.clientDocumentType,
-      },
+      }),
     });
     checkout.open((result: any) => {
       this.closePaymentModal();

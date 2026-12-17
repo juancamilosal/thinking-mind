@@ -11,7 +11,8 @@ import {environment} from '../../../environments/environment';
 export class ClientService {
 
   apiCliente: string = environment.clients;
-  apiSearchClientPayment: string = environment.search_cliente;
+  // Consulta protegida: nombre, celular, correo y dirección llegan ocultos con ***
+  apiSearchClientPayment: string = environment.search_cliente_protegido;
 
   constructor(private http: HttpClient) {
   }

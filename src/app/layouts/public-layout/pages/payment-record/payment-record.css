@@ -312,3 +312,5 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
   .pr-curso-prog:has(.pr-edicion) > div { flex-basis: calc(100% - 30px); }
   .pr-curso-prog .pr-edicion { margin-left: 30px; }
 }
+.pr-protegido { display: flex; align-items: flex-start; gap: 8px; margin: 14px 18px 0; padding: 9px 12px; border-radius: 10px; background: #eff6ff; color: #1e40af; font-size: 12.5px; line-height: 1.4; }
+.pr-protegido svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 1px; }
