@@ -57,6 +57,16 @@ export class StudentService {
     return this.http.post<ResponseAPI<Student>>(this.apiStudent, student);
   }
 
+  /** Estudiantes con este número de documento (para evitar duplicados al editar). */
+  buscarPorNumeroDocumento(numeroDocumento: string): Observable<ResponseAPI<Student[]>> {
+    const params = {
+      'filter[numero_documento][_eq]': numeroDocumento,
+      'fields': 'id,tipo_documento,numero_documento,nombre,apellido',
+      'limit': '5'
+    };
+    return this.http.get<ResponseAPI<Student[]>>(this.apiStudent, { params });
+  }
+
   updateStudent(id: string | undefined, student: Student): Observable<ResponseAPI<Student>> {
     return this.http.patch<ResponseAPI<Student>>(`${this.apiStudent}/${id}`, student);
   }

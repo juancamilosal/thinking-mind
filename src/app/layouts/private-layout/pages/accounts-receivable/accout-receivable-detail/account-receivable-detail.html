@@ -57,11 +57,33 @@
             }
           </div>
 
+          <div class="cxc-seccion-cab">
+            <h4>Estudiante</h4>
+            <button type="button" class="cxc-seccion-btn" (click)="abrirEdicionEstudiante(); $event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.6a2 2 0 112.8 2.8L11.8 15.8 8 17l1.2-3.8 8.4-8.8z"/></svg>
+              Editar
+            </button>
+          </div>
+          <div class="tm-dato"><span>Nombre</span><b>{{ getStudentFullName() }}</b></div>
+          <div class="tm-dato"><span>Documento</span><b>{{ student?.tipo_documento || '' }} {{ student?.numero_documento || 'N/A' }}</b></div>
+          <div class="tm-dato"><span>Fecha de nacimiento</span><b>{{ student?.fecha_nacimiento ? (student.fecha_nacimiento | date:'d MMM y') : 'N/A' }}</b></div>
+          <div class="tm-dato"><span>Colegio</span><b>{{ getStudentSchool() }}</b></div>
+          <div class="tm-dato"><span>Grado</span><b>{{ student?.grado || 'N/A' }}</b></div>
+          <div class="tm-dato"><span>Email</span><b class="break-all">{{ student?.email || 'N/A' }}</b></div>
+
+          <div class="cxc-seccion-cab">
+            <h4>Acudiente</h4>
+            <button type="button" class="cxc-seccion-btn" (click)="abrirEdicion(); $event.stopPropagation()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.6a2 2 0 112.8 2.8L11.8 15.8 8 17l1.2-3.8 8.4-8.8z"/></svg>
+              Editar
+            </button>
+          </div>
           <div class="tm-dato"><span>Acudiente</span><b>{{ getClientFullName() }}</b></div>
           <div class="tm-dato"><span>Documento</span><b>{{ client?.tipo_documento || '' }} {{ client?.numero_documento || 'N/A' }}</b></div>
           <div class="tm-dato"><span>Celular</span><b>{{ client?.celular || 'N/A' }}</b></div>
           <div class="tm-dato"><span>Email</span><b class="break-all">{{ client?.email || 'N/A' }}</b></div>
           <div class="tm-dato"><span>Dirección</span><b>{{ client?.direccion || 'N/A' }}</b></div>
+          <div class="cxc-seccion-cab"><h4>Cuenta</h4></div>
           <div class="tm-dato"><span>Tipo de cuenta</span><b>{{ getAccountTypeLabel() }}</b></div>
           <div class="tm-dato"><span>Programa</span><b>{{ getCourseLabel() }}</b></div>
           <div class="tm-dato"><span>Fecha límite</span><b>{{ (account.fecha_finalizacion | date:'d MMM y') || 'N/A' }}</b></div>
@@ -71,7 +93,7 @@
           <div class="flex gap-2.5 mt-[18px]">
             <button type="button" class="tm-btn flex-1" (click)="abrirEdicion(); $event.stopPropagation()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.4-9.6a2 2 0 112.8 2.8L11.8 15.8 8 17l1.2-3.8 8.4-8.8z"/></svg>
-              Editar
+              Editar acudiente
             </button>
             <button type="button" class="tm-btn tm-btn-prim flex-1" (click)="toggleAddPaymentForm()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
@@ -577,6 +599,67 @@
             <div class="cxc-ed-acciones">
               <button type="button" class="tm-btn" (click)="cerrarEdicion()" [disabled]="guardandoEdicion">Cancelar</button>
               <button type="submit" class="tm-btn tm-btn-prim" [disabled]="guardandoEdicion">{{ guardandoEdicion ? 'Guardando…' : 'Guardar cambios' }}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    @if (mostrarEdicionEstudiante) {
+      <div class="cxc-modal-fondo">
+        <div class="cxc-modal max-w-lg" role="dialog" aria-labelledby="cxc-est-titulo">
+          <div class="cxc-modal-cab">
+            <h2 id="cxc-est-titulo">Editar estudiante</h2>
+            <button type="button" class="tm-btn tm-btn-icono" (click)="cerrarEdicionEstudiante()" aria-label="Cerrar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <form class="cxc-ed" (ngSubmit)="guardarEdicionEstudiante()">
+            <div class="cxc-ed-rejilla">
+              <div>
+                <label class="cxc-etiqueta" for="cxc-est-tipo">Tipo de documento *</label>
+                <select id="cxc-est-tipo" name="tipo_documento" class="tm-campo w-full" [(ngModel)]="edicionEstudiante.tipo_documento">
+                  @for (t of tiposDocumento; track t.id) {
+                    <option [value]="t.id">{{ t.id }} · {{ t.name }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-est-doc">Número de documento *</label>
+                <input id="cxc-est-doc" name="numero_documento" type="text" inputmode="numeric" class="tm-campo w-full" [(ngModel)]="edicionEstudiante.numero_documento" (keypress)="soloDigitos($event)">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-est-nombre">Nombre *</label>
+                <input id="cxc-est-nombre" name="nombre" type="text" class="tm-campo w-full" [(ngModel)]="edicionEstudiante.nombre">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-est-apellido">Apellido *</label>
+                <input id="cxc-est-apellido" name="apellido" type="text" class="tm-campo w-full" [(ngModel)]="edicionEstudiante.apellido">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-est-nac">Fecha de nacimiento</label>
+                <input id="cxc-est-nac" name="fecha_nacimiento" type="date" class="tm-campo w-full" [(ngModel)]="edicionEstudiante.fecha_nacimiento">
+              </div>
+              <div>
+                <label class="cxc-etiqueta" for="cxc-est-grado">Grado</label>
+                <input id="cxc-est-grado" name="grado" type="text" class="tm-campo w-full" [(ngModel)]="edicionEstudiante.grado">
+              </div>
+              <div class="cxc-ed-ancho">
+                <label class="cxc-etiqueta" for="cxc-est-email">Email</label>
+                <input id="cxc-est-email" name="email" type="email" class="tm-campo w-full" [(ngModel)]="edicionEstudiante.email">
+              </div>
+            </div>
+            @if (estudianteDuplicado) {
+              <div class="cxc-aviso-dup">
+                Ya existe otro estudiante con ese documento: <b>{{ estudianteDuplicado.nombre }}</b> ({{ estudianteDuplicado.documento }}). No se guardaron los cambios.
+              </div>
+            }
+            <p class="cxc-mini">Los datos del estudiante se actualizan en su ficha y aplican a todas sus cuentas. El colegio se cambia desde la sección Estudiantes.</p>
+
+            <div class="cxc-ed-acciones">
+              <button type="button" class="tm-btn" (click)="cerrarEdicionEstudiante()" [disabled]="guardandoEstudiante">Cancelar</button>
+              <button type="submit" class="tm-btn tm-btn-prim" [disabled]="guardandoEstudiante">{{ guardandoEstudiante ? 'Guardando…' : 'Guardar cambios' }}</button>
             </div>
           </form>
         </div>

@@ -143,3 +143,11 @@
 .cxc-dup-enlace { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; color: #2563EB; text-decoration: none; }
 .cxc-dup-enlace:hover { text-decoration: underline; }
 .cxc-dup-enlace svg { width: 16px; height: 16px; }
+
+/* Secciones del resumen: estudiante, acudiente y cuenta */
+.cxc-seccion-cab { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 4px; padding-bottom: 6px; border-bottom: 1px solid #E2E8F0; }
+.cxc-seccion-cab h4 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #64748B; }
+.cxc-seccion-btn { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 2px 4px; color: #2563EB; font-size: 12.5px; font-weight: 600; cursor: pointer; border-radius: 6px; }
+.cxc-seccion-btn:hover { background: #EFF6FF; }
+.cxc-seccion-btn svg { width: 14px; height: 14px; }
+.cxc-aviso-dup { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
