@@ -315,6 +315,38 @@
       "of": "de",
       "results": "resultados",
       "perPage": "Mostrar:"
+    },
+    "bank": {
+      "title": "Mis datos bancarios",
+      "subtitle": "Cuenta donde Thinking Mind te paga la nómina. Solo tú puedes cambiarla.",
+      "bank": "Banco",
+      "type": "Tipo de cuenta",
+      "savings": "Ahorros",
+      "checking": "Corriente",
+      "accountNumber": "Número de cuenta",
+      "nequiNumber": "Número de celular Nequi",
+      "keyNumber": "Llave",
+      "keyHint": "Tu llave Bre-B: celular, cédula, correo o @llave.",
+      "accountHint": "Solo números, normalmente 11 dígitos.",
+      "nequiHint": "Celular de 10 dígitos registrado en Nequi.",
+      "edit": "Editar",
+      "add": "Agregar datos bancarios",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "saved": "Datos bancarios guardados.",
+      "empty": "Aún no has registrado tus datos bancarios.",
+      "oldBank": "Tienes registrado {{banco}}. Ahora solo se aceptan Bancolombia, Nequi o Llave: actualiza tus datos.",
+      "loading": "Cargando datos bancarios…",
+      "choose": "Selecciona",
+      "errors": {
+        "bank": "Selecciona Bancolombia, Nequi o Llave.",
+        "type": "Selecciona el tipo de cuenta.",
+        "account": "El número de cuenta debe tener solo números (normalmente 11 dígitos).",
+        "nequi": "El número Nequi debe ser un celular de 10 dígitos que empiece por 3.",
+        "key": "Escribe tu llave (celular, cédula, correo o @llave).",
+        "save": "No se pudieron guardar los datos. Intenta de nuevo."
+      }
     }
   },
   "teacher_evaluation": {
@@ -2062,5 +2094,14 @@
       "enCuentas": "En cuentas",
       "enCuentasAyuda": "Cuentas electrónicas"
     }
+  },
+  "bank_reminder": {
+    "title": "¿Desea actualizar la información bancaria para recibir sus pagos?",
+    "message": "Revise que su cuenta esté correcta: es la que usamos para pagarle la nómina de este mes.",
+    "current": "Cuenta registrada:",
+    "none": "Aún no tiene una cuenta bancaria registrada.",
+    "update": "Actualizar información",
+    "close": "Cerrar",
+    "wait": "Lea el mensaje. Los botones se habilitan en {{s}} s."
   }
 }

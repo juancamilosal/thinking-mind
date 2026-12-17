@@ -6,6 +6,12 @@ import { environment } from '../../../environments/environment';
 import { ResponseAPI } from '../models/ResponseAPI';
 import { TeacherPayroll, TeacherPayrollSummary, PayrollHistory } from '../models/Payroll';
 
+export interface DatosBancarios {
+  banco: string | null;
+  tipo_cuenta_bancaria: string | null;
+  numero_cuenta_bancaria: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -13,6 +19,16 @@ export class PayrollService {
   private apiUrl: string = environment.nomina_docente;
 
   constructor(private http: HttpClient) {}
+
+  /** Datos bancarios del docente que inició sesión. */
+  getDatosBancarios(): Observable<{ ok: boolean; message?: string; datos?: DatosBancarios }> {
+    return this.http.post<any>(environment.datos_bancarios_docente, { accion: 'consultar' });
+  }
+
+  /** Guarda banco, tipo de cuenta y número del docente que inició sesión (el servidor valida). */
+  guardarDatosBancarios(datos: DatosBancarios): Observable<{ ok: boolean; message?: string; datos?: DatosBancarios }> {
+    return this.http.post<any>(environment.datos_bancarios_docente, { accion: 'guardar', ...datos });
+  }
 
   createPayrollRecord(payrollData: TeacherPayroll): Observable<ResponseAPI<TeacherPayroll>> {
     return this.http.post<ResponseAPI<TeacherPayroll>>(this.apiUrl, payrollData);

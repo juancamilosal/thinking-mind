@@ -239,35 +239,45 @@
           @if (cargandoCuenta) {
             <p class="tm-ayuda"><span class="tm-giro tm-giro-azul" style="display:inline-block;vertical-align:middle;margin-right:6px"></span>Cargando cuenta bancaria…</p>
           }
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-x-5 gap-y-4">
-            <div>
-              <label for="banco" class="tm-etq">Banco</label>
-              <input type="text" id="banco" formControlName="banco" list="fu-bancos" class="tm-campo" placeholder="Ej: Bancolombia" autocomplete="off"
-                     [class.tm-campo-error]="userForm.errors?.['cuentaIncompleta'] && userForm.get('banco')?.touched && !userForm.get('banco')?.value">
-              <datalist id="fu-bancos">
-                @for (b of bancos; track b) { <option [value]="b"></option> }
-              </datalist>
-            </div>
-            <div>
-              <label for="tipoCuenta" class="tm-etq">Tipo de cuenta</label>
-              <select id="tipoCuenta" formControlName="tipoCuenta" class="tm-campo"
-                      [class.tm-campo-error]="userForm.errors?.['cuentaIncompleta'] && userForm.get('tipoCuenta')?.touched && !userForm.get('tipoCuenta')?.value">
-                <option value="">Seleccione…</option>
-                <option value="AHORROS">Ahorros</option>
-                <option value="CORRIENTE">Corriente</option>
-              </select>
-            </div>
-            <div>
-              <label for="numeroCuenta" class="tm-etq">Número de cuenta</label>
-              <input type="text" id="numeroCuenta" formControlName="numeroCuenta" class="tm-campo" inputmode="numeric" placeholder="Solo números" maxlength="20"
-                     [class.tm-campo-error]="(numeroCuenta?.invalid && numeroCuenta?.touched) || (userForm.errors?.['cuentaIncompleta'] && numeroCuenta?.touched && !numeroCuenta?.value)">
-              @if (numeroCuenta?.invalid && numeroCuenta?.touched) {
-                <p class="tm-err">Debe tener entre 6 y 20 dígitos, sin espacios ni guiones.</p>
+          @if (bancoAnterior) {
+            <p class="fu-banco-viejo">Tiene registrado <b>{{ bancoAnterior }}</b>. Ahora solo se usan Bancolombia, Nequi o Llave: elija uno para cambiarlo.</p>
+          }
+          <div class="mb-4">
+            <span class="tm-etq" id="fu-banco-etq">Banco</span>
+            <div class="fu-bancos" role="radiogroup" aria-labelledby="fu-banco-etq">
+              @for (b of bancos; track b) {
+                <button type="button" role="radio" class="fu-banco" [class.fu-banco-sel]="bancoSel === b" [attr.aria-checked]="bancoSel === b" (click)="elegirBanco(b)">{{ b }}</button>
               }
             </div>
           </div>
-          @if (userForm.errors?.['cuentaIncompleta'] && (userForm.get('banco')?.touched || userForm.get('tipoCuenta')?.touched || numeroCuenta?.touched)) {
-            <p class="tm-err">Complete el banco, el tipo y el número de cuenta, o deje los tres vacíos.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-4">
+            @if (pideTipoCuenta) {
+              <div>
+                <label for="tipoCuenta" class="tm-etq">Tipo de cuenta</label>
+                <select id="tipoCuenta" formControlName="tipoCuenta" class="tm-campo"
+                        [class.tm-campo-error]="userForm.errors?.['cuentaIncompleta'] && userForm.get('tipoCuenta')?.touched && !userForm.get('tipoCuenta')?.value">
+                  <option value="">Seleccione…</option>
+                  <option value="AHORROS">Ahorros</option>
+                  <option value="CORRIENTE">Corriente</option>
+                </select>
+              </div>
+            }
+            @if (bancoSel) {
+              <div>
+                <label for="numeroCuenta" class="tm-etq">{{ etiquetaNumero }}</label>
+                <input type="text" id="numeroCuenta" formControlName="numeroCuenta" class="tm-campo" autocomplete="off"
+                       [attr.inputmode]="bancoSel === 'Llave' ? 'text' : 'numeric'" [attr.maxlength]="bancoSel === 'Llave' ? 60 : 20"
+                       [class.tm-campo-error]="numeroCuenta?.touched && (userForm.errors?.['numeroCuentaInvalido'] || (userForm.errors?.['cuentaIncompleta'] && !numeroCuenta?.value))">
+                @if (numeroCuenta?.touched && userForm.errors?.['numeroCuentaInvalido']) {
+                  <p class="tm-err">{{ ayudaNumero }}</p>
+                } @else {
+                  <p class="tm-ayuda">{{ ayudaNumero }}</p>
+                }
+              </div>
+            }
+          </div>
+          @if (userForm.errors?.['cuentaIncompleta'] && (userForm.get('tipoCuenta')?.touched || numeroCuenta?.touched)) {
+            <p class="tm-err">Complete los datos de la cuenta bancaria, o déjelos vacíos.</p>
           }
         </div>
         }

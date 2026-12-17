@@ -27,6 +27,7 @@ import { environment } from '../../../../../environments/environment';
 import * as CryptoJS from 'crypto-js';
 import { PagoVariasCuentasComponent } from '../../../../components/pago-varias-cuentas/pago-varias-cuentas';
 import { textoEdicion } from '../../../../core/utils/edicion';
+import { datosClienteWompi } from '../../../../core/utils/datos-protegidos';
 
 declare var WidgetCheckout: any;
 
@@ -432,7 +433,12 @@ export class PaymentRecord implements OnInit {
   private searchStudentPayment(documentType: string, documentNumber: string): void {
     this.bloqueoAcudiente = null;
     this.student = [];
-    this.studentService.searchStudentPayment(documentType, documentNumber).subscribe((data: any) => {
+    // Si había un estudiante consultado (nombres ocultos), se limpian: el nuevo documento puede ser otro estudiante
+    if (this.estudianteProtegido) {
+      this.desbloquear(PaymentRecord.CAMPOS_ESTUDIANTE);
+      this.paymentForm.patchValue({ studentFirstName: '', studentLastName: '' }, { emitEvent: false });
+    }
+    this.studentService.searchStudentProtegido(documentType, documentNumber).subscribe((data: any) => {
       const responseData = data.data;
       const estudiantes: any[] = Array.isArray(responseData)
         ? responseData
@@ -464,6 +470,9 @@ export class PaymentRecord implements OnInit {
       const doc = (v: any) => String(v ?? '').replace(/\D/g, '');
       const docIngresado = doc(this.paymentForm.get('guardianDocumentNumber')?.value);
       if (docIngresado && doc(acudiente.numero_documento) === docIngresado) return false;
+      // La consulta protegida devuelve el documento del acudiente oculto: se compara ocultando el ingresado
+      const docAcudiente = String(acudiente.numero_documento ?? '').trim();
+      if (docIngresado && this.esOculto(docAcudiente) && this.ocultarDocumento(docIngresado) === docAcudiente) return false;
     }
     return this.fijarBloqueo(estudiante, esObjeto ? acudiente : null);
   }
@@ -497,6 +506,50 @@ export class PaymentRecord implements OnInit {
       guardianEmail: client.email || '',
       guardianAddress: client.direccion || ''
     });
+    this.bloquearOcultos(PaymentRecord.CAMPOS_ACUDIENTE);
+  }
+
+  // ===== Datos personales protegidos =====
+  // La consulta devuelve los datos ya registrados ocultos con *** (solo las primeras letras). Esos campos
+  // quedan de solo lectura: no se pueden editar ni se guardan (el servidor ignora los valores con ***).
+  private static readonly CAMPOS_ACUDIENTE = ['guardianFirstName', 'guardianLastName', 'guardianPhoneNumber', 'guardianEmail', 'guardianAddress'];
+  private static readonly CAMPOS_ESTUDIANTE = ['studentFirstName', 'studentLastName'];
+
+  /** true si el valor viene oculto con *** desde la consulta protegida. */
+  esOculto(valor: any): boolean {
+    return typeof valor === 'string' && valor.includes('*');
+  }
+
+  /** El valor solo si es real (no oculto); para enviarlo a Wompi o mostrarlo completo. */
+  private sinOcultos(valor: any): any {
+    return this.esOculto(valor) ? undefined : (valor || undefined);
+  }
+
+  get acudienteProtegido(): boolean {
+    return PaymentRecord.CAMPOS_ACUDIENTE.some(k => this.paymentForm.get(k)?.disabled);
+  }
+
+  get estudianteProtegido(): boolean {
+    return PaymentRecord.CAMPOS_ESTUDIANTE.some(k => this.paymentForm.get(k)?.disabled);
+  }
+
+  private bloquearOcultos(campos: string[]): void {
+    for (const k of campos) {
+      const c = this.paymentForm.get(k);
+      if (!c) continue;
+      if (this.esOculto(c.value)) c.disable({ emitEvent: false }); else c.enable({ emitEvent: false });
+    }
+  }
+
+  private desbloquear(campos: string[]): void {
+    for (const k of campos) this.paymentForm.get(k)?.enable({ emitEvent: false });
+  }
+
+  /** Ocultar un documento igual que la consulta protegida (primeros 2 y últimos 2). */
+  private ocultarDocumento(valor: any): string {
+    const s = String(valor ?? '').trim();
+    if (!s) return '';
+    return s.length > 4 ? s.slice(0, 2) + '*'.repeat(s.length - 4) + s.slice(-2) : '***';
   }
 
   private fillStudentFields(student: any): void {
@@ -515,6 +568,7 @@ export class PaymentRecord implements OnInit {
       studentGrupo: grupoValue,
       studentSchool: student.colegio || '',
     });
+    this.bloquearOcultos(PaymentRecord.CAMPOS_ESTUDIANTE);
 
     // Verificar si el colegio viene como objeto o como ID
     let schoolId = null;
@@ -571,6 +625,7 @@ export class PaymentRecord implements OnInit {
   }
 
   private clearGuardianFields(): void {
+    this.desbloquear(PaymentRecord.CAMPOS_ACUDIENTE);
     this.paymentForm.patchValue({
       guardianFirstName: '',
       guardianLastName: '',
@@ -581,6 +636,7 @@ export class PaymentRecord implements OnInit {
   }
 
   private clearStudentFields(): void {
+    this.desbloquear(PaymentRecord.CAMPOS_ESTUDIANTE);
     this.paymentForm.patchValue({
       studentFirstName: '',
       studentLastName: '',
@@ -654,6 +710,8 @@ export class PaymentRecord implements OnInit {
         const courseData = {
           id: cuenta.id,
           courseName: cuenta.curso_id?.nombre || 'N/A',
+          // Edición del programa (solo si la cuenta tiene una registrada)
+          edicion: (cuenta.edicion_programa ?? '') !== '' ? this.formatEdicion(cuenta.edicion_programa) : null,
           isInscription: isInscription,
           studentName: student ? `${student.nombre} ${student.apellido}` : `${cuenta.estudiante_id.nombre} ${cuenta.estudiante_id.apellido}`,
           studentDocumentType: student ? student.tipo_documento : cuenta.estudiante_id.tipo_documento,
@@ -775,6 +833,7 @@ export class PaymentRecord implements OnInit {
 
   showAddCourseFormView(): void {
     this.showAddCourseForm = true;
+    this.desbloquear(PaymentRecord.CAMPOS_ESTUDIANTE);
     this.paymentForm.patchValue({
       studentDocumentType: 'TI',
       studentDocumentNumber: '',
@@ -793,6 +852,17 @@ export class PaymentRecord implements OnInit {
     this.isSchoolSelected = false;
     this.availableEditions = [];
     this.selectedColegioCurso = null;
+    this.irAFormularioEstudiante();
+  }
+
+  /** Lleva la vista al formulario del estudiante y deja el cursor en su número de documento. */
+  private irAFormularioEstudiante(): void {
+    this.cdRef.detectChanges();
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      document.getElementById('pr-estudiante')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      (document.getElementById('studentDocumentNumber') as HTMLInputElement | null)?.focus({ preventScroll: true });
+    }, 120);
   }
 
   backToTableView(): void {
@@ -1174,92 +1244,8 @@ export class PaymentRecord implements OnInit {
         return;
       }
 
-      // Validación para el curso Will-Go (Segundo Hermano)
-      const willGoSegundoHermanoId = '2818d82d-25e3-4396-a964-1ae7bdc60054';
-      const willGoEstandarId = '98e183f7-a568-4992-b1e8-d2f00915a153';
-
-      // Validación para el curso Will-Go (Tercer Hermano)
-      const willGoTercerHermanoId = 'a218abdb-50e6-4b51-bc51-570e9efdfdc8';
-
-      if (courseId === willGoSegundoHermanoId) {
-        // Verificar si ya existe una cuenta PENDIENTE de Will-Go Segundo Hermano
-        if (this.clientData?.cuentas_cobrar) {
-          const hasPendingSegundoHermano = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-            cuenta.curso_id &&
-            cuenta.curso_id.id === willGoSegundoHermanoId &&
-            cuenta.estado === 'PENDIENTE'
-          );
-          if (hasPendingSegundoHermano) {
-            this.notificationData = {
-              title: 'Cuenta pendiente existente',
-              message: 'Tiene una cuenta Will-Go Segundo Hermano Pendiente.',
-              type: 'error'
-            };
-            this.showNotification = true;
-            this.resetCourseSelection();
-            return;
-          }
-        }
-
-        // Verificar si el acudiente tiene al menos una cuenta por cobrar del curso Will Go Estándar
-        if (!this.clientData || !this.clientData.cuentas_cobrar) {
-          this.showValidationNotification('Will Go Estandar');
-          this.resetCourseSelection();
-          return;
-        }
-
-        const hasWillGoEstandarPaid = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-          cuenta.curso_id &&
-          cuenta.curso_id.id === willGoEstandarId &&
-          (cuenta.pagos && cuenta.pagos.length > 0)
-        );
-
-        if (!hasWillGoEstandarPaid) {
-          this.showValidationNotification('Will Go Estandar');
-          this.resetCourseSelection();
-          return;
-        }
-      }
-
-      if (courseId === willGoTercerHermanoId) {
-        // Verificar si ya existe una cuenta PENDIENTE de Will-Go Tercer Hermano
-        if (this.clientData?.cuentas_cobrar) {
-          const hasPendingTercerHermano = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-            cuenta.curso_id &&
-            cuenta.curso_id.id === willGoTercerHermanoId &&
-            cuenta.estado === 'PENDIENTE'
-          );
-          if (hasPendingTercerHermano) {
-            this.notificationData = {
-              title: 'Cuenta pendiente existente',
-              message: 'Tiene una cuenta Will-Go Tercer Hermano Pendiente.',
-              type: 'error'
-            };
-            this.showNotification = true;
-            this.resetCourseSelection();
-            return;
-          }
-        }
-
-        // Verificar si el acudiente tiene al menos una cuenta por cobrar del curso Will Go (Segundo Hermano)
-        if (!this.clientData || !this.clientData.cuentas_cobrar) {
-          this.showValidationNotification('Will Go (Segundo Hermano)');
-          this.resetCourseSelection();
-          return;
-        }
-
-        const hasWillGoSegundoHermanoPaid = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-          cuenta.curso_id &&
-          cuenta.curso_id.id === willGoSegundoHermanoId &&
-          (cuenta.pagos && cuenta.pagos.length > 0)
-        );
-
-        if (!hasWillGoSegundoHermanoPaid) {
-          this.showValidationNotification('Will Go (Segundo Hermano)');
-          this.resetCourseSelection();
-          return;
-        }
-      }
+      // Segundo / tercer hermano: el requisito se revisa por edición cuando se conoce la edición elegida
+      // (ver cumpleRequisitoHermano en applySelectedColegioCurso)
 
       const selectedCourse = this.courses.find(course => course.id === courseId);
       if (selectedCourse) {
@@ -1339,6 +1325,10 @@ export class PaymentRecord implements OnInit {
 
   // Aplica el precio, la inscripción y la imagen a partir de una edición (colegio_curso) específica ya resuelta
   private applySelectedColegioCurso(selectedCourse: Course, match: any | null): void {
+    if (!this.cumpleRequisitoHermano(selectedCourse.id, match)) {
+      this.resetCourseSelection();
+      return;
+    }
     this.selectedColegioCurso = match;
     this.selectedCourseImageUrl = selectedCourse.img_url || null;
 
@@ -1459,7 +1449,7 @@ export class PaymentRecord implements OnInit {
       if (!control) return false;
       const value = control.value;
       const hasValue = typeof value === 'string' ? value.trim().length > 0 : !!value;
-      return control.valid && hasValue;
+      return (control.disabled || control.valid) && hasValue;
     });
   }
 
@@ -1476,14 +1466,62 @@ export class PaymentRecord implements OnInit {
     this.paymentForm.get('independentInstitution')?.setValue(value, { emitEvent: false });
   }
 
-  private showValidationNotification(requiredCourse: string): void {
-    this.notificationData = {
-      title: 'Requisito no cumplido',
-      message: `Para aplicar a este programa, debe haber comprado y pagado completamente el programa ${requiredCourse}.`,
-      type: 'error'
+  // ===== Will-Go segundo / tercer hermano =====
+  private static readonly WG_ESTANDAR = '98e183f7-a568-4992-b1e8-d2f00915a153';
+  private static readonly WG_SEGUNDO = '2818d82d-25e3-4396-a964-1ae7bdc60054';
+  private static readonly WG_TERCER = 'a218abdb-50e6-4b51-bc51-570e9efdfdc8';
+
+  /**
+   * Cada edición es independiente: para inscribir al segundo hermano debe existir una cuenta Will-Go
+   * pagada de la MISMA edición (y del mismo colegio, porque la numeración de ediciones es por colegio);
+   * para el tercero, una de segundo hermano de esa misma edición. Una cuenta de otra edición no sirve.
+   * Si no cumple, muestra el aviso y devuelve false.
+   */
+  private cumpleRequisitoHermano(courseId: string, colegioCurso: any | null): boolean {
+    const C = PaymentRecord;
+    const requerido = courseId === C.WG_SEGUNDO ? { id: C.WG_ESTANDAR, nombre: 'Will Go Estandar' }
+      : courseId === C.WG_TERCER ? { id: C.WG_SEGUNDO, nombre: 'Will Go (Segundo Hermano)' }
+      : null;
+    if (!requerido) return true;
+
+    const edicion = colegioCurso?.edicion ?? null;
+    const colegio = this.paymentForm.get('studentSchool')?.value || null;
+    const cuentas: any[] = this.clientData?.cuentas_cobrar || [];
+    const idCurso = (c: any) => c?.curso_id?.id || c?.curso_id;
+    const mismaEdicion = (c: any) => {
+      if (!this.editionsMatch(c?.edicion_programa ?? null, edicion)) return false;
+      const colegioCuenta = c?.estudiante_id?.colegio_id?.id || c?.estudiante_id?.colegio_id || null;
+      return !colegio || !colegioCuenta || String(colegioCuenta) === String(colegio);
     };
-    this.showNotification = true;
+    const anulada = (c: any) => ['DEVOLUCION', 'FONDOS TRASLADADOS'].includes(String(c?.estado || '').toUpperCase());
+    const textoEd = this.formatEdicion(edicion);
+
+    const pendiente = cuentas.some(c => idCurso(c) === courseId && c.estado === 'PENDIENTE' && mismaEdicion(c));
+    if (pendiente) {
+      this.notificationData = {
+        title: 'Cuenta pendiente existente',
+        message: `Tiene una cuenta ${courseId === C.WG_SEGUNDO ? 'Will-Go Segundo Hermano' : 'Will-Go Tercer Hermano'} pendiente en la ${textoEd}.`,
+        type: 'error'
+      };
+      this.showNotification = true;
+      return false;
+    }
+
+    const pagada = cuentas.some(c => idCurso(c) === requerido.id && mismaEdicion(c) && !anulada(c) &&
+      Array.isArray(c.pagos) && c.pagos.length > 0);
+    if (!pagada) {
+      this.notificationData = {
+        title: 'Requisito no cumplido',
+        message: `Para aplicar a este programa, debe haber comprado y pagado el programa ${requerido.nombre} en la misma edición (${textoEd}). ` +
+          'Cada edición es independiente: una cuenta pagada de otra edición no aplica.',
+        type: 'error'
+      };
+      this.showNotification = true;
+      return false;
+    }
+    return true;
   }
+
 
   private showCourseSchoolNotFoundNotification(): void {
     this.notificationData = {
@@ -1583,7 +1621,7 @@ export class PaymentRecord implements OnInit {
     const studentDocType = this.paymentForm.get('studentDocumentType')?.value;
     const studentDocNumber = this.paymentForm.get('studentDocumentNumber')?.value;
 
-    this.studentService.searchStudentPayment(studentDocType, studentDocNumber).subscribe({
+    this.studentService.searchStudentProtegido(studentDocType, studentDocNumber).subscribe({
       next: (data: any) => {
         const estudiantes: any[] = data?.data?.estudiante || [];
         this.studentId = estudiantes.length > 0 ? (estudiantes[0].id || null) : null;
@@ -1836,8 +1874,15 @@ export class PaymentRecord implements OnInit {
       }
 
       // Check if it's the same student (by document number)
-      const accountStudentDoc = cuenta.estudiante_id?.numero_documento;
-      if (String(accountStudentDoc ?? '').trim() !== String(selectedStudentDoc ?? '').trim()) {
+      // Mismo estudiante: por id si ya se consultó; si no, por documento (la consulta protegida lo trae oculto)
+      const idEstudiante = this.student?.[0]?.id;
+      const accountStudentId = cuenta.estudiante_id?.id || cuenta.estudiante_id;
+      const accountStudentDoc = String(cuenta.estudiante_id?.numero_documento ?? '').trim();
+      const docSeleccionado = String(selectedStudentDoc ?? '').trim();
+      const mismoEstudiante = idEstudiante && accountStudentId
+        ? String(accountStudentId) === String(idEstudiante)
+        : (accountStudentDoc === docSeleccionado || (this.esOculto(accountStudentDoc) && accountStudentDoc === this.ocultarDocumento(docSeleccionado)));
+      if (!mismoEstudiante) {
         return false;
       }
 
@@ -1948,7 +1993,7 @@ export class PaymentRecord implements OnInit {
     // Configurar los datos del modal con toda la información necesaria
     this.paymentModalData = {
       ...courseData,
-      clientName: this.clientData?.nombre + ' ' + this.clientData?.apellido,
+      clientName: `${this.clientData?.nombre || ''} ${this.clientData?.apellido || ''}`.trim(),
       clientDocumentType: this.paymentForm.get('guardianDocumentType')?.value,
       clientDocumentNumber: this.paymentForm.get('guardianDocumentNumber')?.value,
       clientEmail: this.clientData?.email || this.paymentForm.get('guardianEmail')?.value,
@@ -2074,14 +2119,14 @@ export class PaymentRecord implements OnInit {
       publicKey: this.wompiConfig.publicKey,
       signature: { integrity: signature },
       redirectUrl: this.wompiConfig.redirectUrl,
-      customerData: {
+      // Los datos que llegan ocultos con *** no se envían: el acudiente los diligencia en Wompi
+      customerData: datosClienteWompi({
         email: this.paymentModalData?.clientEmail,
         fullName: this.paymentModalData?.clientName,
         phoneNumber: this.paymentModalData?.clientPhone,
-        phoneNumberPrefix: '+57',
         legalId: this.paymentModalData?.clientDocumentNumber,
         legalIdType: this.paymentModalData?.clientDocumentType,
-      },
+      }),
     });
     checkout.open((result: any) => {
       this.closePaymentModal();

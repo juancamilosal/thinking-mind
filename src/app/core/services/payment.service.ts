@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { ResponseAPI } from '../models/ResponseAPI';
 import { PaymentModel } from '../models/AccountReceivable';
 import { environment } from '../../../environments/environment';
@@ -31,7 +32,17 @@ export class PaymentService {
     return this.http.get<ResponseAPI<any[]>>(this.apiUrl, { params });
   }
 
-  getPayments(page: number = 1, limit: number = 10, searchTerm?: string, startDate?: string, endDate?: string): Observable<ResponseAPI<PaymentModel[]>> {
+  /** Métodos de pago registrados, con cuántos pagos tiene cada uno. */
+  getMetodosPago(): Observable<{ metodo: string; total: number }[]> {
+    const params = { 'aggregate[count]': '*', 'groupBy[]': 'metodo_pago', limit: '-1' };
+    return this.http.get<ResponseAPI<any[]>>(this.apiUrl, { params }).pipe(
+      map(r => (r.data || [])
+        .filter(x => x.metodo_pago)
+        .map(x => ({ metodo: String(x.metodo_pago), total: Number(x.count) || 0 })))
+    );
+  }
+
+  getPayments(page: number = 1, limit: number = 10, searchTerm?: string, startDate?: string, endDate?: string, metodos?: string[]): Observable<ResponseAPI<PaymentModel[]>> {
     let params: any = {
       page: page.toString(),
       limit: limit.toString(),
@@ -48,6 +59,9 @@ export class PaymentService {
     }
     if (endDate) {
       params['filter[fecha_pago][_lte]'] = endDate + 'T23:59:59';
+    }
+    if (metodos && metodos.length) {
+      params['filter[metodo_pago][_in]'] = metodos.join(',');
     }
     params['sort'] = '-fecha_pago';
 

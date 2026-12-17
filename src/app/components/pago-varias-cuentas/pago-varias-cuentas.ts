@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import * as CryptoJS from 'crypto-js';
 import { PaymentService } from '../../core/services/payment.service';
 import { environment } from '../../../environments/environment';
+import { datosClienteWompi } from '../../core/utils/datos-protegidos';
 
 /** Cuenta pendiente tal como la devuelve el flujo "Crear Pago Agrupado". */
 export interface CuentaGrupo {
@@ -209,14 +210,14 @@ export class PagoVariasCuentasComponent implements OnInit {
       publicKey: wompi.publicKey,
       signature: { integrity },
       redirectUrl: wompi.redirectUrl,
-      customerData: {
+      // Los datos que llegan ocultos con *** no se envían: el acudiente los diligencia en Wompi
+      customerData: datosClienteWompi({
         email: this.cliente.email,
         fullName: this.cliente.nombre,
         phoneNumber: this.cliente.celular,
-        phoneNumberPrefix: '+57',
         legalId: this.cliente.numeroDocumento,
         legalIdType: this.cliente.tipoDocumento,
-      },
+      }),
     });
     this.enviando = false;
     checkout.open((result: any) => {

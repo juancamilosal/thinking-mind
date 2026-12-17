@@ -12,6 +12,7 @@ import { ConfirmationService } from '../../../../../core/services/confirmation.s
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { StorageServices } from '../../../../../core/services/storage.services';
 import { ClientService } from '../../../../../core/services/client.service';
+import { StudentService } from '../../../../../core/services/student.service';
 import { DOCUMENT_TYPE } from '../../../../../core/const/DocumentTypeConst';
 import { TrasladoFondosComponent } from '../traslado-fondos/traslado-fondos';
 import { ESTADO_PAGO_TRASLADADO, ESTADO_TRASLADADA, METODO_TRASLADO } from '../../../../../core/services/traslado-fondos.service';
@@ -235,7 +236,8 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     private notificationService: NotificationService,
     private route: ActivatedRoute,
     private router: Router,
-    private clientService: ClientService
+    private clientService: ClientService,
+    private studentService: StudentService
   ) {}
 
   abrirEdicion(): void {
@@ -323,6 +325,114 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
       this.notificationService.showError('Error', 'No se pudo guardar la información. Inténtalo nuevamente.');
     } finally {
       this.guardandoEdicion = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ===== Editar estudiante =====
+  mostrarEdicionEstudiante = false;
+  guardandoEstudiante = false;
+  edicionEstudiante = { tipo_documento: '', numero_documento: '', nombre: '', apellido: '', fecha_nacimiento: '', grado: '', email: '' };
+  /** Estudiante que ya tiene el número de documento que se intentó guardar. */
+  estudianteDuplicado: { nombre: string; documento: string } | null = null;
+
+  getStudentFullName(): string {
+    const s = this.student;
+    if (!s) return this.account?.studentName || 'N/A';
+    return `${s.nombre || ''} ${s.apellido || ''}`.trim() || 'N/A';
+  }
+
+  getStudentSchool(): string {
+    const col: any = this.student?.colegio_id;
+    if (col && typeof col === 'object' && col.nombre) return col.nombre;
+    return this.account?.schoolName || this.student?.colegio_independiente || 'N/A';
+  }
+
+  abrirEdicionEstudiante(): void {
+    const s = this.student;
+    if (!s?.id) {
+      this.notificationService.showWarning('Advertencia', 'Esta cuenta no tiene un estudiante asociado.');
+      return;
+    }
+    this.edicionEstudiante = {
+      tipo_documento: s.tipo_documento || 'TI',
+      numero_documento: s.numero_documento || '',
+      nombre: s.nombre || '',
+      apellido: s.apellido || '',
+      fecha_nacimiento: (s.fecha_nacimiento || '').slice(0, 10),
+      grado: s.grado != null ? String(s.grado) : '',
+      email: s.email || ''
+    };
+    this.estudianteDuplicado = null;
+    this.mostrarEdicionEstudiante = true;
+    this.cdr.detectChanges();
+  }
+
+  cerrarEdicionEstudiante(): void {
+    if (this.guardandoEstudiante) return;
+    this.mostrarEdicionEstudiante = false;
+    this.estudianteDuplicado = null;
+    this.cdr.detectChanges();
+  }
+
+  async guardarEdicionEstudiante(): Promise<void> {
+    if (this.guardandoEstudiante) return;
+    const s = this.student;
+    if (!s?.id) return;
+    const limpio = (v: any) => String(v ?? '').trim();
+    const e = this.edicionEstudiante;
+    const datos = {
+      tipo_documento: limpio(e.tipo_documento),
+      numero_documento: limpio(e.numero_documento),
+      nombre: limpio(e.nombre),
+      apellido: limpio(e.apellido),
+      fecha_nacimiento: limpio(e.fecha_nacimiento),
+      grado: limpio(e.grado),
+      email: limpio(e.email).toLowerCase()
+    };
+    if (!datos.numero_documento || !datos.nombre || !datos.apellido) {
+      this.notificationService.showWarning('Advertencia', 'Documento, nombre y apellido del estudiante son obligatorios');
+      return;
+    }
+    if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) {
+      this.notificationService.showWarning('Advertencia', 'El email no es válido');
+      return;
+    }
+
+    const actual: any = { ...s, fecha_nacimiento: limpio(s.fecha_nacimiento).slice(0, 10), grado: s.grado != null ? String(s.grado) : '' };
+    const cambios: any = {};
+    (Object.keys(datos) as (keyof typeof datos)[]).forEach(k => {
+      if (datos[k] !== limpio(actual[k])) cambios[k] = datos[k] === '' && (k === 'fecha_nacimiento' || k === 'email' || k === 'grado') ? null : datos[k];
+    });
+    if (!Object.keys(cambios).length) {
+      this.cerrarEdicionEstudiante();
+      return;
+    }
+
+    this.guardandoEstudiante = true;
+    this.cdr.detectChanges();
+    try {
+      if ('numero_documento' in cambios) {
+        const r = await firstValueFrom(this.studentService.buscarPorNumeroDocumento(datos.numero_documento));
+        const otro: any = (r?.data || []).find((x: any) => String(x.id) !== String(s.id));
+        if (otro) {
+          this.estudianteDuplicado = {
+            nombre: `${otro.nombre || ''} ${otro.apellido || ''}`.trim() || 'Estudiante',
+            documento: `${otro.tipo_documento || ''} ${otro.numero_documento || ''}`.trim()
+          };
+          return;
+        }
+      }
+      await firstValueFrom(this.studentService.updateStudent(s.id, cambios));
+      Object.assign(s, cambios);
+      this.account.studentName = `${s.nombre || ''} ${s.apellido || ''}`.trim();
+      this.notificationService.showSuccess('Éxito', 'La información del estudiante se actualizó.');
+      this.llamarFuncion.emit();
+      this.mostrarEdicionEstudiante = false;
+    } catch {
+      this.notificationService.showError('Error', 'No se pudo guardar la información del estudiante. Inténtalo nuevamente.');
+    } finally {
+      this.guardandoEstudiante = false;
       this.cdr.detectChanges();
     }
   }
@@ -1380,7 +1490,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     const estudiante = this.idDe(this.account?.estudiante_id);
     const cliente = this.idDe(this.account?.cliente_id);
     if (!this.esCuentaHermano || !estudiante || !cliente) return;
-    this.accountService.getValidacionHermano(estudiante, cliente).subscribe(v => {
+    this.accountService.getValidacionHermano(estudiante, cliente, (this.account as any)?.edicion_programa ?? null).subscribe(v => {
       this.validacionPrevia = v;
       this.cdr.markForCheck();
       this.cdr.detectChanges();
@@ -1423,7 +1533,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     this.confirmationService.showConfirmation({
       title: 'Validar cuenta',
       message: `La cuenta de ${estudiante} quedará pagada y al acudiente le llegará la confirmación de la inscripción. ` +
-        'El documento queda guardado: si vuelve a inscribirlo como hermano, la cuenta pasará a pagada automáticamente.',
+        'El documento queda guardado para esta edición: si vuelve a inscribirlo como hermano en la misma edición, la cuenta pasará a pagada automáticamente. En otra edición se debe validar de nuevo.',
       confirmText: 'Validar cuenta',
       cancelText: 'Cancelar',
       type: 'info'

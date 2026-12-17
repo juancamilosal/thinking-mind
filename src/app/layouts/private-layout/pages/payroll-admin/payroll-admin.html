@@ -238,7 +238,7 @@
                 </div>
                 @if (c.numero) {
                   <div class="nm-cuenta-inf">
-                    <span>{{ c.banco }} · {{ textoTipoCuenta(c.tipo) }} · <b>{{ c.numero }}</b></span>
+                    <span>{{ c.banco }}@if (c.tipo) { · {{ textoTipoCuenta(c.tipo) }}} · <b>{{ c.numero }}</b></span>
                     <button type="button" class="nm-copiar" (click)="copiarCuenta(c.numero)" title="Copiar número de cuenta" aria-label="Copiar número de cuenta">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
                     </button>

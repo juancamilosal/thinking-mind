@@ -12,11 +12,12 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import {SidebarAyoComponent} from '../../components/sidebar-ayo/sidebar-ayo.component';
 import { TokenRefreshService } from '../../core/services/token-refresh.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { AvisoDatosBancariosComponent } from '../../components/aviso-datos-bancarios/aviso-datos-bancarios';
 
 @Component({
   selector: 'app-private-layout-ayo',
   standalone: true,
-  imports: [RouterOutlet, SidebarAyoComponent, HeaderComponent, NotificationModalComponent, ConfirmationModalComponent, NgClass, TranslateModule],
+  imports: [RouterOutlet, SidebarAyoComponent, HeaderComponent, NotificationModalComponent, ConfirmationModalComponent, NgClass, TranslateModule, AvisoDatosBancariosComponent],
   templateUrl: './private-layout-ayo.html'
 })
 export class PrivateLayoutAyo implements OnInit, AfterViewInit {

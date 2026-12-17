@@ -275,6 +275,49 @@ export class EdicionesArchivadasService {
     );
   }
 
+  /**
+   * Cuenta las devoluciones (cuentas del programa en estado DEVOLUCION) de cada edición del historial.
+   * Se hace con una sola consulta y se reparte con las mismas reglas que cuentasDeEdicion.
+   * Deja el resultado en e.devoluciones de cada edición.
+   */
+  contarDevoluciones(ediciones: any[]): Observable<any[]> {
+    if (!ediciones.length) return of(ediciones);
+    const params: any = {
+      'filter[estado][_eq]': 'DEVOLUCION',
+      'filter[es_inscripcion][_eq]': 'FALSE',
+      fields: 'id,curso_id,edicion_programa,fecha_archivado,estudiante_id.colegio_id',
+      limit: '-1'
+    };
+    const id = EdicionesArchivadasService.id;
+    return this.http.get<ResponseAPI<any[]>>(environment.accountsReceivable, { params }).pipe(
+      map(r => {
+        const devs = r.data || [];
+        for (const e of ediciones) {
+          const curso = id(e.curso_id);
+          let deEdicion: any[];
+          if (EdicionesArchivadasService.esProgramaCompleto(e)) {
+            // Archivo del programa completo: las cuentas marcadas en ese momento
+            const t = new Date(e.fecha_archivado).getTime();
+            deEdicion = devs.filter(c => id(c.curso_id) === curso && c.fecha_archivado &&
+              Math.abs(new Date(c.fecha_archivado).getTime() - t) <= 2000);
+          } else {
+            const clave = EdicionesArchivadasService.claveEdicion(e.edicion);
+            const independiente = !!e?.id_colegios_cursos?.programa_independiente;
+            const colegio = id(e.colegio_id);
+            deEdicion = devs.filter(c => id(c.curso_id) === curso &&
+              EdicionesArchivadasService.claveEdicion(c.edicion_programa) === clave &&
+              (independiente || id(c.estudiante_id?.colegio_id) === colegio));
+          }
+          e.devoluciones = deEdicion.length;
+          e.devolucionesIds = deEdicion.map(c => c.id);
+        }
+        return ediciones;
+      }),
+      // Si no se pueden contar, el historial se muestra igual (sin el dato)
+      catchError(() => of(ediciones))
+    );
+  }
+
   /** Estudiantes (cuentas del programa) de una edición archivada o finalizada. */
   estudiantesDeEdicion(h: any): Observable<any[]> {
     return this.cuentasDeEdicion(h, EdicionesArchivadasService.CAMPOS_ESTUDIANTE);

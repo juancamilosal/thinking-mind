@@ -48,6 +48,11 @@ import {Roles} from '../../../../../core/const/Roles';
     .fu-cuenta-cab { margin-bottom: 12px; }
     .fu-cuenta-cab h4 { font-size: 13.5px; font-weight: 600; color: #0F172A; }
     .fu-cuenta-cab span { font-size: 12px; color: #64748B; }
+    .fu-bancos { display: grid; grid-template-columns: repeat(3, minmax(0, 140px)); gap: 8px; }
+    .fu-banco { height: 42px; padding: 0 4px; border: 1px solid #E2E8F0; border-radius: 10px; background: #fff; font-size: 13px; font-weight: 600; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: border-color .15s, background .15s; }
+    .fu-banco:hover { border-color: #94A3B8; }
+    .fu-banco-sel { border: 2px solid #2563EB; background: #EFF6FF; color: #1D4ED8; }
+    .fu-banco-viejo { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 12.5px; }
     @media (max-width: 640px) { .tm-pie .tm-btn { flex: 1; } }
   `]
 })
@@ -72,11 +77,8 @@ export class FormUser implements OnInit {
   isLoadingSchools = false;
   isSchoolSelected = false;
   protected readonly roles = Roles;
-  /** Bancos y billeteras más usados en Colombia (se puede escribir otro). */
-  readonly bancos = ['Bancolombia', 'Banco de Bogotá', 'Davivienda', 'BBVA Colombia', 'Banco de Occidente', 'Banco Popular',
-    'Banco AV Villas', 'Banco Caja Social', 'Scotiabank Colpatria', 'Banco Agrario', 'Itaú', 'Banco Falabella',
-    'Banco Pichincha', 'Bancoomeva', 'Banco GNB Sudameris', 'Banco Finandina', 'Banco Serfinanza', 'Banco W',
-    'Bancamía', 'Banco Mundo Mujer', 'Lulo Bank', 'Nu Colombia', 'Nequi', 'Daviplata', 'RappiPay', 'Confiar', 'Movii'];
+  /** Medios de pago permitidos para la nómina (los mismos que ve el docente en AYO). */
+  readonly bancos = ['Bancolombia', 'Nequi', 'Llave'];
   cargandoCuenta = false;
   /** En edición, la cuenta solo se muestra y se guarda si se pudo leer (no todos los roles tienen permiso). */
   cuentaDisponible = true;
@@ -109,11 +111,51 @@ export class FormUser implements OnInit {
     return this.selectedRole?.id === Roles.TEACHER || n.includes('docente') || n.includes('teacher');
   }
 
-  /** Si se diligencia algún dato de la cuenta, deben estar los tres. */
+  /** Banco elegido en el formulario. */
+  get bancoSel(): string { return String(this.userForm.get('banco')?.value ?? '').trim(); }
+
+  /** Banco guardado antes que ya no está entre las opciones (p. ej. BBVA Colombia). */
+  get bancoAnterior(): string | null {
+    const b = this.bancoSel;
+    return b && !this.bancos.includes(b) ? b : null;
+  }
+
+  /** Solo Bancolombia (y bancos anteriores) llevan tipo de cuenta. */
+  get pideTipoCuenta(): boolean { return this.bancoSel === 'Bancolombia' || !!this.bancoAnterior; }
+
+  get etiquetaNumero(): string {
+    return this.bancoSel === 'Nequi' ? 'Número de celular Nequi' : this.bancoSel === 'Llave' ? 'Llave' : 'Número de cuenta';
+  }
+
+  get ayudaNumero(): string {
+    if (this.bancoSel === 'Nequi') return 'Celular de 10 dígitos que empiece por 3.';
+    if (this.bancoSel === 'Llave') return 'Llave Bre-B: celular, cédula, correo o @llave.';
+    if (this.bancoSel === 'Bancolombia') return 'Solo números, entre 9 y 12 dígitos.';
+    return 'Solo números, entre 6 y 20 dígitos.';
+  }
+
+  /** Mismas reglas que valida el flujo del docente. */
+  private static numeroValido(banco: string, numero: string): boolean {
+    const n = numero.replace(/[\s-]/g, '');
+    if (banco === 'Bancolombia') return /^\d{9,12}$/.test(n);
+    if (banco === 'Nequi') return /^3\d{9}$/.test(n);
+    if (banco === 'Llave') return /^[A-Za-z0-9@._+-]{3,60}$/.test(n);
+    return /^\d{6,20}$/.test(n);
+  }
+
+  /** Si se diligencia algún dato de la cuenta: banco y número siempre, y tipo solo para Bancolombia. */
   private static cuentaCompleta(g: AbstractControl) {
     const v = (k: string) => String(g.get(k)?.value ?? '').trim();
-    const llenos = ['banco', 'tipoCuenta', 'numeroCuenta'].filter(k => v(k)).length;
-    return llenos === 0 || llenos === 3 ? null : { cuentaIncompleta: true };
+    const banco = v('banco'), tipo = v('tipoCuenta'), numero = v('numeroCuenta');
+    if (!banco && !tipo && !numero) return null;
+    const conTipo = banco !== 'Nequi' && banco !== 'Llave';
+    if (!banco || !numero || (conTipo && !tipo)) return { cuentaIncompleta: true };
+    return FormUser.numeroValido(banco, numero) ? null : { numeroCuentaInvalido: true };
+  }
+
+  elegirBanco(banco: string): void {
+    if (this.bancoSel === banco) return;
+    this.userForm.patchValue({ banco, tipoCuenta: '', numeroCuenta: '' });
   }
 
   private cargarCuentaBancaria(): void {
@@ -133,16 +175,22 @@ export class FormUser implements OnInit {
   /** Datos de la cuenta bancaria para guardar (vacíos se guardan como null). */
   private datosCuenta(): any {
     const t = (k: string) => String(this.userForm.get(k)?.value ?? '').trim() || null;
-    return { banco: t('banco'), tipo_cuenta_bancaria: t('tipoCuenta'), numero_cuenta_bancaria: t('numeroCuenta') };
+    const banco = t('banco');
+    const numero = t('numeroCuenta');
+    return {
+      banco,
+      tipo_cuenta_bancaria: this.pideTipoCuenta ? t('tipoCuenta') : null,
+      numero_cuenta_bancaria: numero && banco !== 'Llave' ? numero.replace(/[\s-]/g, '') : numero
+    };
   }
 
   private cuentaInvalida(): boolean {
     ['banco', 'tipoCuenta', 'numeroCuenta'].forEach(k => this.userForm.get(k)?.markAsTouched());
     if (this.userForm.errors?.['cuentaIncompleta']) {
-      this.errorMessage = 'Complete el banco, el tipo y el número de cuenta, o deje los tres vacíos.';
+      this.errorMessage = 'Complete los datos de la cuenta bancaria, o déjelos vacíos.';
       return true;
     }
-    if (this.userForm.get('numeroCuenta')?.invalid || this.userForm.get('banco')?.invalid) {
+    if (this.userForm.errors?.['numeroCuentaInvalido'] || this.userForm.get('banco')?.invalid) {
       this.errorMessage = 'Revise los datos de la cuenta bancaria.';
       return true;
     }
@@ -168,7 +216,7 @@ export class FormUser implements OnInit {
       valorHora: ['', [Validators.min(0)]],
       banco: ['', [Validators.maxLength(100)]],
       tipoCuenta: [''],
-      numeroCuenta: ['', [Validators.pattern(/^[0-9]{6,20}$/)]]
+      numeroCuenta: ['', [Validators.maxLength(60)]]
     }, { validators: [this.createPasswordMatchValidator(), FormUser.cuentaCompleta] });
 
     // Hacer el campo de colegio requerido solo para ciertos roles

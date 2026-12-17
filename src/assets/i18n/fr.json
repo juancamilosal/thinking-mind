@@ -315,6 +315,38 @@
       "of": "sur",
       "results": "résultats",
       "perPage": "Afficher :"
+    },
+    "bank": {
+      "title": "Mes coordonnées bancaires",
+      "subtitle": "Compte sur lequel Thinking Mind verse votre salaire. Vous seul pouvez le modifier.",
+      "bank": "Banque",
+      "type": "Type de compte",
+      "savings": "Épargne",
+      "checking": "Courant",
+      "accountNumber": "Numéro de compte",
+      "nequiNumber": "Numéro de téléphone Nequi",
+      "keyNumber": "Clé",
+      "keyHint": "Votre clé Bre-B : téléphone, numéro d'identité, e-mail ou @clé.",
+      "accountHint": "Chiffres uniquement, généralement 11.",
+      "nequiHint": "Numéro de téléphone à 10 chiffres enregistré sur Nequi.",
+      "edit": "Modifier",
+      "add": "Ajouter les coordonnées bancaires",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "saved": "Coordonnées bancaires enregistrées.",
+      "empty": "Vous n'avez pas encore enregistré vos coordonnées bancaires.",
+      "oldBank": "Vous avez {{banco}} enregistré. Seuls Bancolombia, Nequi ou Llave sont acceptés : mettez à jour vos coordonnées.",
+      "loading": "Chargement des coordonnées bancaires…",
+      "choose": "Sélectionnez",
+      "errors": {
+        "bank": "Sélectionnez Bancolombia, Nequi ou Llave.",
+        "type": "Sélectionnez le type de compte.",
+        "account": "Le numéro de compte doit contenir uniquement des chiffres (généralement 11).",
+        "nequi": "Le numéro Nequi doit être un téléphone à 10 chiffres commençant par 3.",
+        "key": "Saisissez votre clé (téléphone, numéro d'identité, e-mail ou @clé).",
+        "save": "Impossible d'enregistrer. Réessayez."
+      }
     }
   },
   "teacher_evaluation": {
@@ -2062,5 +2094,14 @@
       "enCuentas": "Sur les comptes",
       "enCuentasAyuda": "Comptes électroniques"
     }
+  },
+  "bank_reminder": {
+    "title": "Souhaitez-vous mettre à jour vos coordonnées bancaires pour recevoir vos paiements ?",
+    "message": "Vérifiez que votre compte est correct : c'est celui que nous utilisons pour verser le salaire de ce mois.",
+    "current": "Compte enregistré :",
+    "none": "Vous n'avez pas encore de compte bancaire enregistré.",
+    "update": "Mettre à jour",
+    "close": "Fermer",
+    "wait": "Lisez le message. Les boutons seront activés dans {{s}} s."
   }
 }
