@@ -305,3 +305,10 @@ select.pr-inp { appearance: none; -webkit-appearance: none; padding-right: 38px;
 .pc-autoriza a { color: #2563EB; font-weight: 600; text-decoration: underline; white-space: nowrap; }
 .pr-legal { display: flex; justify-content: center; gap: 8px 18px; flex-wrap: wrap; padding: 18px 16px 26px; font-size: 12.5px; color: #64748B; }
 .pr-legal a { color: #2563EB; font-weight: 600; }
+#pr-estudiante { scroll-margin-top: 88px; }
+.pr-curso-prog .pr-edicion { flex-shrink: 0; font-size: 12px; font-weight: 600; color: var(--pr-color); background: color-mix(in srgb, var(--pr-color) 10%, #fff); border: 1px solid color-mix(in srgb, var(--pr-color) 25%, #fff); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+@media (max-width: 480px) {
+  .pr-curso-prog:has(.pr-edicion) { flex-wrap: wrap; }
+  .pr-curso-prog:has(.pr-edicion) > div { flex-basis: calc(100% - 30px); }
+  .pr-curso-prog .pr-edicion { margin-left: 30px; }
+}

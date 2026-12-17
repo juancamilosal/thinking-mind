@@ -654,6 +654,8 @@ export class PaymentRecord implements OnInit {
         const courseData = {
           id: cuenta.id,
           courseName: cuenta.curso_id?.nombre || 'N/A',
+          // Edición del programa (solo si la cuenta tiene una registrada)
+          edicion: (cuenta.edicion_programa ?? '') !== '' ? this.formatEdicion(cuenta.edicion_programa) : null,
           isInscription: isInscription,
           studentName: student ? `${student.nombre} ${student.apellido}` : `${cuenta.estudiante_id.nombre} ${cuenta.estudiante_id.apellido}`,
           studentDocumentType: student ? student.tipo_documento : cuenta.estudiante_id.tipo_documento,
@@ -793,6 +795,17 @@ export class PaymentRecord implements OnInit {
     this.isSchoolSelected = false;
     this.availableEditions = [];
     this.selectedColegioCurso = null;
+    this.irAFormularioEstudiante();
+  }
+
+  /** Lleva la vista al formulario del estudiante y deja el cursor en su número de documento. */
+  private irAFormularioEstudiante(): void {
+    this.cdRef.detectChanges();
+    if (typeof document === 'undefined') return;
+    setTimeout(() => {
+      document.getElementById('pr-estudiante')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      (document.getElementById('studentDocumentNumber') as HTMLInputElement | null)?.focus({ preventScroll: true });
+    }, 120);
   }
 
   backToTableView(): void {

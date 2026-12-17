@@ -218,7 +218,7 @@
 
             <!-- Información del Estudiante -->
             @if (!showRegisteredCourses || showAddCourseForm) {
-              <div class="tm-tarjeta pr-est" style="overflow:visible;position:relative;z-index:30">
+              <div class="tm-tarjeta pr-est" id="pr-estudiante" style="overflow:visible;position:relative;z-index:30">
                 <div class="tm-tarjeta-cab">
                   <div class="pr-sec">
                     <span class="pr-sec-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.42A12.08 12.08 0 0119 14.9c0 .7-.06 1.38-.16 2.05A11.95 11.95 0 0112 20.06a11.95 11.95 0 01-6.84-3.11A12.1 12.1 0 015 14.9c0-1.5.27-2.93.84-4.32L12 14z"/></svg></span>
@@ -636,6 +636,7 @@
                       <span class="pr-mini">Programa registrado</span>
                       <b>{{ courseData.courseName }}</b>
                     </div>
+                    @if (courseData.edicion) { <span class="pr-edicion">{{ courseData.edicion }}</span> }
                     @if (courseData.isInscription) { <span class="pr-insc">Inscripción</span> }
                   </div>
 
