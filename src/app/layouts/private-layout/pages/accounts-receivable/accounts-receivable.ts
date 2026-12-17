@@ -1099,12 +1099,20 @@ export class AccountsReceivable implements OnInit {
       () => {
         this.accountService.deleteAccountReceivable(accountId).subscribe({
           next: () => {
-            // Eliminar la cuenta de la lista principal
+            // Quitar la cuenta de la tabla al instante, sin perder búsqueda, filtros ni página
+            const eraLaUltimaDeLaPagina = this.accounts.length === 1 && this.currentPage > 1;
+            this.accounts = this.accounts.filter(account => account.id !== accountId);
             this.allAccounts = this.allAccounts.filter(account => account.id !== accountId);
+            this.totalItems = Math.max(0, this.totalItems - 1);
+            if (eraLaUltimaDeLaPagina) this.currentPage--;
 
-            // Refiltrar todas las cuentas
-            this.filterAccountsByStatus();
-            this.updatePagination();
+            // Recargar la página actual con los mismos filtros para completar la tabla y los totales
+            if (this.isRector && this.userColegioId) {
+              this.loadRectorAccounts();
+            } else {
+              this.applyFilters();
+            }
+            this.loadTotals();
 
 
             // Si la cuenta eliminada era la seleccionada, cerrar el detalle

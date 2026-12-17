@@ -463,8 +463,12 @@ export class AccountsReceivableAyo implements OnInit {
       () => {
         this.accountService.deleteAccountReceivable(accountId).subscribe({
           next: () => {
+            // Quitar la cuenta al instante y recargar la misma página con los mismos filtros
+            const eraLaUltimaDeLaPagina = this.accounts.length === 1 && this.currentPage > 1;
             this.accounts = this.accounts.filter(a => a.id !== accountId);
-            this.totalItems--;
+            this.totalItems = Math.max(0, this.totalItems - 1);
+            if (eraLaUltimaDeLaPagina) this.currentPage--;
+            this.applyFilters();
             this.notificationService.showSuccess('Cuenta eliminada', 'La cuenta por cobrar ha sido eliminada exitosamente.');
             
             if (this.selectedAccount && this.selectedAccount.id === accountId) {
