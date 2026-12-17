@@ -1174,92 +1174,8 @@ export class PaymentRecord implements OnInit {
         return;
       }
 
-      // Validación para el curso Will-Go (Segundo Hermano)
-      const willGoSegundoHermanoId = '2818d82d-25e3-4396-a964-1ae7bdc60054';
-      const willGoEstandarId = '98e183f7-a568-4992-b1e8-d2f00915a153';
-
-      // Validación para el curso Will-Go (Tercer Hermano)
-      const willGoTercerHermanoId = 'a218abdb-50e6-4b51-bc51-570e9efdfdc8';
-
-      if (courseId === willGoSegundoHermanoId) {
-        // Verificar si ya existe una cuenta PENDIENTE de Will-Go Segundo Hermano
-        if (this.clientData?.cuentas_cobrar) {
-          const hasPendingSegundoHermano = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-            cuenta.curso_id &&
-            cuenta.curso_id.id === willGoSegundoHermanoId &&
-            cuenta.estado === 'PENDIENTE'
-          );
-          if (hasPendingSegundoHermano) {
-            this.notificationData = {
-              title: 'Cuenta pendiente existente',
-              message: 'Tiene una cuenta Will-Go Segundo Hermano Pendiente.',
-              type: 'error'
-            };
-            this.showNotification = true;
-            this.resetCourseSelection();
-            return;
-          }
-        }
-
-        // Verificar si el acudiente tiene al menos una cuenta por cobrar del curso Will Go Estándar
-        if (!this.clientData || !this.clientData.cuentas_cobrar) {
-          this.showValidationNotification('Will Go Estandar');
-          this.resetCourseSelection();
-          return;
-        }
-
-        const hasWillGoEstandarPaid = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-          cuenta.curso_id &&
-          cuenta.curso_id.id === willGoEstandarId &&
-          (cuenta.pagos && cuenta.pagos.length > 0)
-        );
-
-        if (!hasWillGoEstandarPaid) {
-          this.showValidationNotification('Will Go Estandar');
-          this.resetCourseSelection();
-          return;
-        }
-      }
-
-      if (courseId === willGoTercerHermanoId) {
-        // Verificar si ya existe una cuenta PENDIENTE de Will-Go Tercer Hermano
-        if (this.clientData?.cuentas_cobrar) {
-          const hasPendingTercerHermano = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-            cuenta.curso_id &&
-            cuenta.curso_id.id === willGoTercerHermanoId &&
-            cuenta.estado === 'PENDIENTE'
-          );
-          if (hasPendingTercerHermano) {
-            this.notificationData = {
-              title: 'Cuenta pendiente existente',
-              message: 'Tiene una cuenta Will-Go Tercer Hermano Pendiente.',
-              type: 'error'
-            };
-            this.showNotification = true;
-            this.resetCourseSelection();
-            return;
-          }
-        }
-
-        // Verificar si el acudiente tiene al menos una cuenta por cobrar del curso Will Go (Segundo Hermano)
-        if (!this.clientData || !this.clientData.cuentas_cobrar) {
-          this.showValidationNotification('Will Go (Segundo Hermano)');
-          this.resetCourseSelection();
-          return;
-        }
-
-        const hasWillGoSegundoHermanoPaid = this.clientData.cuentas_cobrar.some((cuenta: any) =>
-          cuenta.curso_id &&
-          cuenta.curso_id.id === willGoSegundoHermanoId &&
-          (cuenta.pagos && cuenta.pagos.length > 0)
-        );
-
-        if (!hasWillGoSegundoHermanoPaid) {
-          this.showValidationNotification('Will Go (Segundo Hermano)');
-          this.resetCourseSelection();
-          return;
-        }
-      }
+      // Segundo / tercer hermano: el requisito se revisa por edición cuando se conoce la edición elegida
+      // (ver cumpleRequisitoHermano en applySelectedColegioCurso)
 
       const selectedCourse = this.courses.find(course => course.id === courseId);
       if (selectedCourse) {
@@ -1339,6 +1255,10 @@ export class PaymentRecord implements OnInit {
 
   // Aplica el precio, la inscripción y la imagen a partir de una edición (colegio_curso) específica ya resuelta
   private applySelectedColegioCurso(selectedCourse: Course, match: any | null): void {
+    if (!this.cumpleRequisitoHermano(selectedCourse.id, match)) {
+      this.resetCourseSelection();
+      return;
+    }
     this.selectedColegioCurso = match;
     this.selectedCourseImageUrl = selectedCourse.img_url || null;
 
@@ -1476,14 +1396,62 @@ export class PaymentRecord implements OnInit {
     this.paymentForm.get('independentInstitution')?.setValue(value, { emitEvent: false });
   }
 
-  private showValidationNotification(requiredCourse: string): void {
-    this.notificationData = {
-      title: 'Requisito no cumplido',
-      message: `Para aplicar a este programa, debe haber comprado y pagado completamente el programa ${requiredCourse}.`,
-      type: 'error'
+  // ===== Will-Go segundo / tercer hermano =====
+  private static readonly WG_ESTANDAR = '98e183f7-a568-4992-b1e8-d2f00915a153';
+  private static readonly WG_SEGUNDO = '2818d82d-25e3-4396-a964-1ae7bdc60054';
+  private static readonly WG_TERCER = 'a218abdb-50e6-4b51-bc51-570e9efdfdc8';
+
+  /**
+   * Cada edición es independiente: para inscribir al segundo hermano debe existir una cuenta Will-Go
+   * pagada de la MISMA edición (y del mismo colegio, porque la numeración de ediciones es por colegio);
+   * para el tercero, una de segundo hermano de esa misma edición. Una cuenta de otra edición no sirve.
+   * Si no cumple, muestra el aviso y devuelve false.
+   */
+  private cumpleRequisitoHermano(courseId: string, colegioCurso: any | null): boolean {
+    const C = PaymentRecord;
+    const requerido = courseId === C.WG_SEGUNDO ? { id: C.WG_ESTANDAR, nombre: 'Will Go Estandar' }
+      : courseId === C.WG_TERCER ? { id: C.WG_SEGUNDO, nombre: 'Will Go (Segundo Hermano)' }
+      : null;
+    if (!requerido) return true;
+
+    const edicion = colegioCurso?.edicion ?? null;
+    const colegio = this.paymentForm.get('studentSchool')?.value || null;
+    const cuentas: any[] = this.clientData?.cuentas_cobrar || [];
+    const idCurso = (c: any) => c?.curso_id?.id || c?.curso_id;
+    const mismaEdicion = (c: any) => {
+      if (!this.editionsMatch(c?.edicion_programa ?? null, edicion)) return false;
+      const colegioCuenta = c?.estudiante_id?.colegio_id?.id || c?.estudiante_id?.colegio_id || null;
+      return !colegio || !colegioCuenta || String(colegioCuenta) === String(colegio);
     };
-    this.showNotification = true;
+    const anulada = (c: any) => ['DEVOLUCION', 'FONDOS TRASLADADOS'].includes(String(c?.estado || '').toUpperCase());
+    const textoEd = this.formatEdicion(edicion);
+
+    const pendiente = cuentas.some(c => idCurso(c) === courseId && c.estado === 'PENDIENTE' && mismaEdicion(c));
+    if (pendiente) {
+      this.notificationData = {
+        title: 'Cuenta pendiente existente',
+        message: `Tiene una cuenta ${courseId === C.WG_SEGUNDO ? 'Will-Go Segundo Hermano' : 'Will-Go Tercer Hermano'} pendiente en la ${textoEd}.`,
+        type: 'error'
+      };
+      this.showNotification = true;
+      return false;
+    }
+
+    const pagada = cuentas.some(c => idCurso(c) === requerido.id && mismaEdicion(c) && !anulada(c) &&
+      Array.isArray(c.pagos) && c.pagos.length > 0);
+    if (!pagada) {
+      this.notificationData = {
+        title: 'Requisito no cumplido',
+        message: `Para aplicar a este programa, debe haber comprado y pagado el programa ${requerido.nombre} en la misma edición (${textoEd}). ` +
+          'Cada edición es independiente: una cuenta pagada de otra edición no aplica.',
+        type: 'error'
+      };
+      this.showNotification = true;
+      return false;
+    }
+    return true;
   }
+
 
   private showCourseSchoolNotFoundNotification(): void {
     this.notificationData = {

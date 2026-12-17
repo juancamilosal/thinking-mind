@@ -484,11 +484,18 @@ export class AccountReceivableService {
     );
   }
 
-  /** Validación de parentesco ya registrada para este estudiante con este acudiente (la más reciente). */
-  getValidacionHermano(estudianteId: string, clienteId: string): Observable<any | null> {
+  /**
+   * Validación de parentesco ya registrada para este estudiante con este acudiente en la MISMA edición
+   * (la más reciente). Cada edición es independiente: una validación de otra edición no se reutiliza.
+   */
+  getValidacionHermano(estudianteId: string, clienteId: string, edicion: string | null): Observable<any | null> {
+    const ed = edicion === null || edicion === undefined ? '' : String(edicion).trim();
     const params: any = {
       'filter[estudiante_id][_eq]': estudianteId,
       'filter[cliente_id][_eq]': clienteId,
+      ...(ed
+        ? { 'filter[cuenta_cobrar_id][edicion_programa][_eq]': ed }
+        : { 'filter[cuenta_cobrar_id][edicion_programa][_null]': 'true' }),
       fields: 'id,date_created,documento.id,documento.filename_download,documento.type,user_created.first_name,user_created.last_name,cuenta_cobrar_id',
       sort: '-date_created',
       limit: '1'

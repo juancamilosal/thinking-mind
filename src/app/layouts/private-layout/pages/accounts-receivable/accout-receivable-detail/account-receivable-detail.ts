@@ -1490,7 +1490,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     const estudiante = this.idDe(this.account?.estudiante_id);
     const cliente = this.idDe(this.account?.cliente_id);
     if (!this.esCuentaHermano || !estudiante || !cliente) return;
-    this.accountService.getValidacionHermano(estudiante, cliente).subscribe(v => {
+    this.accountService.getValidacionHermano(estudiante, cliente, (this.account as any)?.edicion_programa ?? null).subscribe(v => {
       this.validacionPrevia = v;
       this.cdr.markForCheck();
       this.cdr.detectChanges();
@@ -1533,7 +1533,7 @@ export class AccountReceivableDetailComponent implements OnInit, OnChanges {
     this.confirmationService.showConfirmation({
       title: 'Validar cuenta',
       message: `La cuenta de ${estudiante} quedará pagada y al acudiente le llegará la confirmación de la inscripción. ` +
-        'El documento queda guardado: si vuelve a inscribirlo como hermano, la cuenta pasará a pagada automáticamente.',
+        'El documento queda guardado para esta edición: si vuelve a inscribirlo como hermano en la misma edición, la cuenta pasará a pagada automáticamente. En otra edición se debe validar de nuevo.',
       confirmText: 'Validar cuenta',
       cancelText: 'Cancelar',
       type: 'info'
