@@ -1,8 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { StorageServices } from '../../../../core/services/storage.services';
-import { PayrollService } from '../../../../core/services/payroll.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { PayrollService, DatosBancarios } from '../../../../core/services/payroll.service';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { FormsModule } from '@angular/forms';
 
 export interface PayrollSummary {
   valorPorHora: number;
@@ -24,7 +25,7 @@ export interface PaymentHistory {
 @Component({
   selector: 'app-payroll-teacher',
   standalone: true,
-  imports: [CommonModule, TranslateModule],
+  imports: [CommonModule, TranslateModule, FormsModule],
   templateUrl: './payroll-teacher.html',
   styleUrl: './payroll-teacher.css'
 })
@@ -50,12 +51,120 @@ export class PayrollTeacher implements OnInit {
   itemsPerPageOptions = [5, 10, 15, 20, 100, 200, 300];
   Math = Math;
 
+  // Datos bancarios (solo Bancolombia, Nequi o Llave)
+  readonly bancos = ['Bancolombia', 'Nequi', 'Llave'];
+  datosBancarios: DatosBancarios | null = null;
+  cargandoBanco = true;
+  editandoBanco = false;
+  guardandoBanco = false;
+  errorBanco = '';
+  okBanco = false;
+  form: DatosBancarios = { banco: '', tipo_cuenta_bancaria: '', numero_cuenta_bancaria: '' };
+
   constructor(
-    private payrollService: PayrollService
+    private payrollService: PayrollService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
     this.loadPayrollData();
+    this.cargarDatosBancarios();
+  }
+
+  cargarDatosBancarios(): void {
+    this.cargandoBanco = true;
+    this.payrollService.getDatosBancarios().subscribe({
+      next: (r) => { this.datosBancarios = r?.ok ? (r.datos || null) : null; this.cargandoBanco = false; },
+      error: () => { this.datosBancarios = null; this.cargandoBanco = false; }
+    });
+  }
+
+  /** El banco guardado es uno de los permitidos (si no, hay que elegir uno nuevo). */
+  get bancoPermitido(): boolean {
+    return !!this.datosBancarios?.banco && this.bancos.includes(this.datosBancarios.banco);
+  }
+
+  get tieneDatosBancarios(): boolean {
+    return !!this.datosBancarios?.banco && !!this.datosBancarios?.numero_cuenta_bancaria;
+  }
+
+  editarBanco(): void {
+    const d = this.datosBancarios;
+    this.form = {
+      banco: d?.banco && this.bancos.includes(d.banco) ? d.banco : '',
+      tipo_cuenta_bancaria: d?.tipo_cuenta_bancaria || '',
+      numero_cuenta_bancaria: d?.banco && this.bancos.includes(d.banco) ? (d.numero_cuenta_bancaria || '') : ''
+    };
+    this.errorBanco = '';
+    this.okBanco = false;
+    this.editandoBanco = true;
+  }
+
+  cancelarBanco(): void {
+    this.editandoBanco = false;
+    this.errorBanco = '';
+  }
+
+  elegirBanco(banco: string): void {
+    if (this.form.banco !== banco) {
+      this.form = { banco, tipo_cuenta_bancaria: '', numero_cuenta_bancaria: '' };
+      this.errorBanco = '';
+    }
+  }
+
+  /** Validación rápida en pantalla (el servidor vuelve a validar). */
+  private validarBanco(): string {
+    const n = String(this.form.numero_cuenta_bancaria || '').trim();
+    if (!this.form.banco) return 'payroll_teacher.bank.errors.bank';
+    if (this.form.banco === 'Bancolombia') {
+      if (!this.form.tipo_cuenta_bancaria) return 'payroll_teacher.bank.errors.type';
+      if (!/^\d{9,12}$/.test(n.replace(/[\s-]/g, ''))) return 'payroll_teacher.bank.errors.account';
+    } else if (this.form.banco === 'Nequi') {
+      if (!/^3\d{9}$/.test(n.replace(/[\s-]/g, ''))) return 'payroll_teacher.bank.errors.nequi';
+    } else if (!/^[A-Za-z0-9@._+-]{3,60}$/.test(n.replace(/\s/g, ''))) {
+      return 'payroll_teacher.bank.errors.key';
+    }
+    return '';
+  }
+
+  guardarBanco(): void {
+    const error = this.validarBanco();
+    if (error) { this.errorBanco = this.translate.instant(error); return; }
+    this.guardandoBanco = true;
+    this.errorBanco = '';
+    const datos: DatosBancarios = {
+      banco: this.form.banco,
+      tipo_cuenta_bancaria: this.form.banco === 'Bancolombia' ? this.form.tipo_cuenta_bancaria : null,
+      numero_cuenta_bancaria: String(this.form.numero_cuenta_bancaria || '').trim()
+    };
+    this.payrollService.guardarDatosBancarios(datos).subscribe({
+      next: (r) => {
+        this.guardandoBanco = false;
+        if (r?.ok) {
+          this.datosBancarios = r.datos || datos;
+          this.editandoBanco = false;
+          this.okBanco = true;
+        } else {
+          this.errorBanco = r?.message || this.translate.instant('payroll_teacher.bank.errors.save');
+        }
+      },
+      error: () => {
+        this.guardandoBanco = false;
+        this.errorBanco = this.translate.instant('payroll_teacher.bank.errors.save');
+      }
+    });
+  }
+
+  tipoCuentaTexto(tipo: string | null | undefined): string {
+    if (tipo === 'AHORROS') return this.translate.instant('payroll_teacher.bank.savings');
+    if (tipo === 'CORRIENTE') return this.translate.instant('payroll_teacher.bank.checking');
+    return '';
+  }
+
+  etiquetaNumero(banco: string | null | undefined): string {
+    if (banco === 'Nequi') return 'payroll_teacher.bank.nequiNumber';
+    if (banco === 'Llave') return 'payroll_teacher.bank.keyNumber';
+    return 'payroll_teacher.bank.accountNumber';
   }
 
   loadPayrollData(): void {

@@ -61,6 +61,8 @@ export const environment = {
   search_cliente: apiUrl + 'flows/trigger/f88c7b92-e1b2-4a50-851d-9afb8c971c19',
   search_student: apiUrl + 'flows/trigger/08fe708c-06b9-4da1-95f2-448cf5015b10',
   // Consultas del formulario público de inscripción y pago: devuelven los datos personales ocultos con ***
+  // Datos bancarios del docente de AYO que inició sesión (consultar / guardar)
+  datos_bancarios_docente: apiUrl + 'flows/trigger/688434bd-84ed-47a3-80a7-6db28a18772f',
   search_cliente_protegido: apiUrl + 'flows/trigger/8f0c9c11-99fc-4842-a52d-5b8e67a14017',
   search_student_protegido: apiUrl + 'flows/trigger/8b163857-6e4b-42f6-8c02-7815439ed415',
   list_student_school: apiUrl + 'flows/trigger/b843f482-7a50-4a5a-8d93-f78a04fc2b80',

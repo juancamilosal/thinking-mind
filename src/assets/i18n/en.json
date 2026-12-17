@@ -315,6 +315,38 @@
       "of": "of",
       "results": "results",
       "perPage": "Show:"
+    },
+    "bank": {
+      "title": "My bank details",
+      "subtitle": "Account where Thinking Mind pays your payroll. Only you can change it.",
+      "bank": "Bank",
+      "type": "Account type",
+      "savings": "Savings",
+      "checking": "Checking",
+      "accountNumber": "Account number",
+      "nequiNumber": "Nequi phone number",
+      "keyNumber": "Key",
+      "keyHint": "Your Bre-B key: phone, ID number, email or @key.",
+      "accountHint": "Numbers only, usually 11 digits.",
+      "nequiHint": "10-digit phone number registered in Nequi.",
+      "edit": "Edit",
+      "add": "Add bank details",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "saved": "Bank details saved.",
+      "empty": "You haven't added your bank details yet.",
+      "oldBank": "You have {{banco}} registered. Only Bancolombia, Nequi or Llave are accepted now: please update your details.",
+      "loading": "Loading bank details…",
+      "choose": "Select",
+      "errors": {
+        "bank": "Select Bancolombia, Nequi or Llave.",
+        "type": "Select the account type.",
+        "account": "The account number must contain only numbers (usually 11 digits).",
+        "nequi": "The Nequi number must be a 10-digit phone number starting with 3.",
+        "key": "Enter your key (phone, ID number, email or @key).",
+        "save": "The details could not be saved. Please try again."
+      }
     }
   },
   "teacher_evaluation": {
