@@ -2094,5 +2094,14 @@
       "enCuentas": "In accounts",
       "enCuentasAyuda": "Electronic accounts"
     }
+  },
+  "bank_reminder": {
+    "title": "Would you like to update your bank details to receive your payments?",
+    "message": "Please check that your account is correct: it's the one we use to pay this month's payroll.",
+    "current": "Registered account:",
+    "none": "You don't have a bank account registered yet.",
+    "update": "Update information",
+    "close": "Close",
+    "wait": "Please read the message. The buttons will be enabled in {{s}} s."
   }
 }

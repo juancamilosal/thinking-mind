@@ -2094,5 +2094,14 @@
       "enCuentas": "Sur les comptes",
       "enCuentasAyuda": "Comptes électroniques"
     }
+  },
+  "bank_reminder": {
+    "title": "Souhaitez-vous mettre à jour vos coordonnées bancaires pour recevoir vos paiements ?",
+    "message": "Vérifiez que votre compte est correct : c'est celui que nous utilisons pour verser le salaire de ce mois.",
+    "current": "Compte enregistré :",
+    "none": "Vous n'avez pas encore de compte bancaire enregistré.",
+    "update": "Mettre à jour",
+    "close": "Fermer",
+    "wait": "Lisez le message. Les boutons seront activés dans {{s}} s."
   }
 }

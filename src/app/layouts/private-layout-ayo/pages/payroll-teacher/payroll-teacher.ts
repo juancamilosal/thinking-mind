@@ -4,6 +4,7 @@ import { StorageServices } from '../../../../core/services/storage.services';
 import { PayrollService, DatosBancarios } from '../../../../core/services/payroll.service';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 
 export interface PayrollSummary {
   valorPorHora: number;
@@ -63,7 +64,9 @@ export class PayrollTeacher implements OnInit {
 
   constructor(
     private payrollService: PayrollService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private route: ActivatedRoute,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
@@ -74,9 +77,21 @@ export class PayrollTeacher implements OnInit {
   cargarDatosBancarios(): void {
     this.cargandoBanco = true;
     this.payrollService.getDatosBancarios().subscribe({
-      next: (r) => { this.datosBancarios = r?.ok ? (r.datos || null) : null; this.cargandoBanco = false; },
+      next: (r) => {
+        this.datosBancarios = r?.ok ? (r.datos || null) : null;
+        this.cargandoBanco = false;
+        this.abrirSiViene();
+      },
       error: () => { this.datosBancarios = null; this.cargandoBanco = false; }
     });
+  }
+
+  /** Si llega desde el recordatorio (?banco=editar), abre el formulario y lo muestra. */
+  private abrirSiViene(): void {
+    if (this.route.snapshot.queryParamMap.get('banco') !== 'editar') return;
+    this.editarBanco();
+    this.router.navigate([], { relativeTo: this.route, queryParams: { banco: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    setTimeout(() => document.getElementById('datos-bancarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   }
 
   /** El banco guardado es uno de los permitidos (si no, hay que elegir uno nuevo). */

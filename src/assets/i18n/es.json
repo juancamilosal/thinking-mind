@@ -2094,5 +2094,14 @@
       "enCuentas": "En cuentas",
       "enCuentasAyuda": "Cuentas electrónicas"
     }
+  },
+  "bank_reminder": {
+    "title": "¿Desea actualizar la información bancaria para recibir sus pagos?",
+    "message": "Revise que su cuenta esté correcta: es la que usamos para pagarle la nómina de este mes.",
+    "current": "Cuenta registrada:",
+    "none": "Aún no tiene una cuenta bancaria registrada.",
+    "update": "Actualizar información",
+    "close": "Cerrar",
+    "wait": "Lea el mensaje. Los botones se habilitan en {{s}} s."
   }
 }
