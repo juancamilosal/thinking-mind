@@ -100,3 +100,44 @@
 
 // El avatar va dentro de .tm-per, cuya regla de <span> lo pintaría gris: se fuerza el texto blanco
 .tm-per .tm-avatar { color: #fff; font-size: 12px; }
+
+// Filtro por método de pago (casillas)
+.pg-metodos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 14px;
+}
+
+.pg-metodos-eti { font-size: 12px; font-weight: 600; color: #64748B; margin-right: 4px; }
+
+.pg-metodo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--tm-borde);
+  border-radius: 999px;
+  padding: 5px 11px 5px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #334155;
+  background: #fff;
+  cursor: pointer;
+  user-select: none;
+
+  input { width: 14px; height: 14px; accent-color: #2563EB; cursor: pointer; margin: 0; }
+  small { color: #94A3B8; font-size: 11px; }
+  &:hover { border-color: #CBD5E1; }
+  &.on { border-color: #2563EB; background: #EFF6FF; color: #1D4ED8; small { color: #60A5FA; } }
+}
+
+.pg-metodos-limpiar {
+  border: 0;
+  background: none;
+  color: #2563EB;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}

@@ -28,6 +28,10 @@ export class Payments implements OnInit, OnDestroy {
   startDate: string = '';
   endDate: string = '';
 
+  // Filtro por método de pago (casillas)
+  metodosPago: { metodo: string; total: number }[] = [];
+  metodosSeleccionados: string[] = [];
+
   // Propiedades de paginación Directus
   currentPage = 1;
   itemsPerPage = 10;
@@ -63,6 +67,28 @@ export class Payments implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadPaymentsPage();
     this.loadWompiTariffs();
+    this.paymentService.getMetodosPago().subscribe({
+      next: (m) => this.metodosPago = m.sort((a, b) => this.formatPaymentMethod(a.metodo).localeCompare(this.formatPaymentMethod(b.metodo), 'es')),
+      error: () => this.metodosPago = []
+    });
+  }
+
+  metodoMarcado(metodo: string): boolean {
+    return this.metodosSeleccionados.includes(metodo);
+  }
+
+  toggleMetodo(metodo: string): void {
+    this.metodosSeleccionados = this.metodoMarcado(metodo)
+      ? this.metodosSeleccionados.filter(m => m !== metodo)
+      : [...this.metodosSeleccionados, metodo];
+    this.currentPage = 1;
+    this.loadPaymentsPage();
+  }
+
+  limpiarMetodos(): void {
+    this.metodosSeleccionados = [];
+    this.currentPage = 1;
+    this.loadPaymentsPage();
   }
 
   loadWompiTariffs(): void {
@@ -156,7 +182,8 @@ export class Payments implements OnInit, OnDestroy {
       this.itemsPerPage,
       this.searchTerm.trim() || undefined,
       this.startDate || undefined,
-      this.endDate || undefined
+      this.endDate || undefined,
+      this.metodosSeleccionados
     ).subscribe({
       next: (response: ResponseAPI<PaymentModel[]>) => {
         this.payments = response.data || [];
@@ -255,7 +282,8 @@ export class Payments implements OnInit, OnDestroy {
         limite,
         filtrado ? this.searchTerm.trim() || undefined : undefined,
         filtrado ? this.startDate || undefined : undefined,
-        filtrado ? this.endDate || undefined : undefined
+        filtrado ? this.endDate || undefined : undefined,
+        filtrado ? this.metodosSeleccionados : undefined
       ));
       if (pagos.length === 0) {
         this.notificationService.showWarning('Sin datos', 'No hay pagos para descargar.');
@@ -367,11 +395,12 @@ export class Payments implements OnInit, OnDestroy {
     if (this.searchTerm.trim()) f.push(`Búsqueda: «${this.searchTerm.trim()}»`);
     if (this.startDate) f.push(`Desde ${this.startDate}`);
     if (this.endDate) f.push(`Hasta ${this.endDate}`);
+    if (this.metodosSeleccionados.length) f.push(`Método de pago: ${this.metodosSeleccionados.map(m => this.formatPaymentMethod(m)).join(', ')}`);
     return f;
   }
 
   get hayFiltros(): boolean {
-    return !!(this.searchTerm.trim() || this.startDate || this.endDate);
+    return !!(this.searchTerm.trim() || this.startDate || this.endDate || this.metodosSeleccionados.length);
   }
 
   /** Suma de los pagos aprobados (PAGADO) de la página cargada. */
@@ -433,6 +462,12 @@ export class Payments implements OnInit, OnDestroy {
     }
     if (method === 'BANCOLOMBIA_COLLECT') {
       return 'CORRESPONSAL BANCARIO';
+    }
+    if (method === 'BANCOLOMBIA_BNPL') {
+      return 'BANCOLOMBIA BNPL';
+    }
+    if (method === 'SU_PLUS') {
+      return 'SU+ PAY';
     }
     return method;
   }

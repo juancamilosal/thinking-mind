@@ -83,6 +83,21 @@
         <button type="button" class="tm-chip" (click)="clearDateFilters()">Limpiar fechas</button>
       }
     </div>
+    @if (metodosPago.length) {
+      <div class="pg-metodos" role="group" aria-label="Filtrar por método de pago">
+        <span class="pg-metodos-eti">Método de pago</span>
+        @for (m of metodosPago; track m.metodo) {
+          <label class="pg-metodo" [class.on]="metodoMarcado(m.metodo)">
+            <input type="checkbox" [checked]="metodoMarcado(m.metodo)" (change)="toggleMetodo(m.metodo)">
+            <span>{{ formatPaymentMethod(m.metodo) }}</span>
+            <small>{{ formatNumber(m.total) }}</small>
+          </label>
+        }
+        @if (metodosSeleccionados.length) {
+          <button type="button" class="pg-metodos-limpiar" (click)="limpiarMetodos()">Quitar filtro ({{ metodosSeleccionados.length }})</button>
+        }
+      </div>
+    }
 
     @if (isLoading) {
       <div class="tm-tabla-cont">
